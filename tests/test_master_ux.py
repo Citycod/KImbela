@@ -166,25 +166,28 @@ def test_promotional_carousel_has_both_slides_and_resilient_controls():
     assert 'class="kb-carousel-arrow next"' in dashboard
     assert 'class="kb-carousel-dots"' in dashboard
 
-    # Slide 1: Welcome with group image
+    # Slide 1: Welcome banner artwork
     assert 'kb-carousel-slide-welcome' in dashboard
     assert 'Welcome to Kimbela!' in dashboard
     assert 'Connect, share and be part of something bigger.' in dashboard
     assert 'Start Posting &rarr;' in dashboard
-    assert 'assets/img/peeps.jpeg' in dashboard
+    assert 'assets/img/banner-welcome.jpg' in dashboard
 
-    # Slide 2: Advertise with promo copy and vector artwork
+    # Slide 2: Advertise banner artwork
     assert 'kb-carousel-slide-ad' in dashboard
     assert 'Advertise on Kimbela' in dashboard
     assert 'Reach thousands of customers and grow your business today.' in dashboard
     assert 'Start Advertising →' in dashboard
-    assert 'kb-carousel-ad-art' in dashboard
+    assert 'assets/img/banner-advertise-wide.jpg' in dashboard
+    assert 'assets/img/banner-marketplace.jpg' in dashboard
+    assert 'assets/img/banner-matchmaking.jpg' in dashboard
+    assert 'assets/img/banner-advertise-square.jpg' in dashboard
 
     # CSS track & slide dimensioning for smooth hardware-accelerated transitions
     assert ".kb-carousel-track {" in css
     assert "width: 200%;" in css
     assert "flex: 0 0 50%;" in css
-    assert ".kb-carousel-ad-art {" in css
+    assert ".kb-carousel-full-img {" in css
 
     # JS controller resiliency
     assert "initKimbelaCarouselBootstrap" in dashboard

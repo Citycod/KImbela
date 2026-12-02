@@ -19,7 +19,7 @@
   rel="stylesheet" />
 
 <!-- Dashboard Redesign Override -->
-<link href="{{ url_for('static', filename='assets/css/dashboard_redesign.css', v='mobile-polish-v2') }}"
+<link href="{{ url_for('static', filename='assets/css/dashboard_redesign.css', v='mobile-polish-v3') }}"
   rel="stylesheet" />
 
 <!-- External CSS -->
@@ -305,7 +305,7 @@ placement='dashboard-top') %}
 
     <!-- Rocket Promo Card -->
     {% set vertical_banner = dashboard_ads.get('vertical_banner') if dashboard_ads else None %}
-    <div class="kb-sidebar-promo-card vertical-ad-banner {% if vertical_banner %}has-dashboard-ad{% endif %}">
+    <div class="kb-sidebar-promo-card vertical-ad-banner {% if vertical_banner %}has-dashboard-ad{% else %}kb-promo-image-card{% endif %}">
       {% if vertical_banner %}
       <a class="dashboard-ad-link" href="{{ vertical_banner.target_url }}" target="_blank" rel="noopener">
         {% if vertical_banner.media_type == 'video' %}
@@ -317,35 +317,10 @@ placement='dashboard-top') %}
         {% endif %}
       </a>
       {% else %}
-      <div class="kb-sidebar-promo-rocket" aria-hidden="true">
-        <svg width="40" height="40" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="rocketGrad" x1="20" y1="10" x2="50" y2="46" gradientUnits="userSpaceOnUse">
-              <stop stop-color="#fb7185"/>
-              <stop offset="0.5" stop-color="#e11d48"/>
-              <stop offset="1" stop-color="#be123c"/>
-            </linearGradient>
-            <linearGradient id="flameGrad" x1="14" y1="46" x2="26" y2="60" gradientUnits="userSpaceOnUse">
-              <stop stop-color="#fbbf24"/>
-              <stop offset="1" stop-color="#ef4444"/>
-            </linearGradient>
-            <filter id="rocketShadow" x="6" y="6" width="52" height="52" filterUnits="userSpaceOnUse">
-              <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#e11d48" flood-opacity="0.25"/>
-            </filter>
-          </defs>
-          <path d="M22 42L14 56C14 56 20 54 24 58L28 44" fill="url(#flameGrad)"/>
-          <path d="M18 36L10 46L22 44" fill="#9f1239"/>
-          <path d="M36 18L46 10L44 22" fill="#9f1239"/>
-          <path d="M48 16C48 16 46 34 26 44L20 38C30 18 48 16 48 16Z" fill="url(#rocketGrad)" filter="url(#rocketShadow)"/>
-          <circle cx="34" cy="28" r="4.5" fill="#ffffff"/>
-          <circle cx="34" cy="28" r="3" fill="#38bdf8"/>
-        </svg>
-      </div>
-      <div class="kb-sidebar-promo-inner">
-        <h3 class="kb-sidebar-promo-title">Boost your product today!</h3>
-        <p class="kb-sidebar-promo-desc">Grow your brand and reach more people on Kimbela.</p>
-        <a class="kb-sidebar-promo-cta" href="{{ url_for('payments.dashboard_ad_package', placement='dashboard-vertical') }}">Learn more &rarr;</a>
-      </div>
+      <a class="kb-promo-image-link" href="{{ url_for('payments.dashboard_ad_package', placement='dashboard-vertical') }}" aria-label="Promote Your Business Today! Start Advertising">
+        <img src="{{ url_for('static', filename='assets/img/banner-advertise-square.jpg') }}" alt="Promote Your Business Today! Get noticed. Reach more people. Grow your business. Start Advertising" class="kb-promo-banner-img" loading="lazy" />
+        <span class="sr-only">Boost your product today! Grow your brand and reach more people on Kimbela. Learn more &rarr;</span>
+      </a>
       {% endif %}
     </div>
   </aside>
@@ -402,87 +377,40 @@ placement='dashboard-top') %}
       <div class="kb-carousel-track-wrapper">
         <div class="kb-carousel-track track">
           <!-- Slide 1: Welcome to Kimbela! -->
-          <div class="kb-carousel-slide kb-carousel-slide-welcome slide" role="group" aria-roledescription="slide" aria-label="1 of 2: Welcome to Kimbela">
-            <div class="kb-carousel-decor-wave" aria-hidden="true"></div>
-            <div class="kb-carousel-content cap">
-              <h2 class="kb-carousel-title">Welcome to Kimbela!</h2>
-              <p class="kb-carousel-desc">Connect, share and be part of something bigger.</p>
-              <button type="button" class="kb-carousel-cta cta" onclick="window.openModal('postModal')">
-                Start Posting &rarr;
-              </button>
-            </div>
-            <div class="kb-carousel-visual">
-              <div class="kb-carousel-friends-wrap">
-                <span class="kb-carousel-sparkle">&#10024;</span>
-                <img src="{{ url_for('static', filename='assets/img/peeps.jpeg') }}" alt="Welcome to Kimbela - Connect with friends" class="kb-carousel-friends-img" loading="eager" />
-              </div>
-            </div>
+          <div class="kb-carousel-slide kb-carousel-slide-welcome kb-carousel-slide-artwork slide" role="group" aria-roledescription="slide" aria-label="1 of 2: Welcome to Kimbela">
+            <button type="button" class="kb-carousel-full-link" onclick="window.openModal('postModal')" aria-label="Welcome to Kimbela! Meet. Connect. Belong. Start Posting">
+              <img src="{{ url_for('static', filename='assets/img/banner-welcome.jpg') }}" alt="Welcome to Kimbela - Meet. Connect. Belong." class="kb-carousel-full-img" loading="eager" />
+              <span class="sr-only">Welcome to Kimbela! Connect, share and be part of something bigger. Start Posting &rarr;</span>
+            </button>
           </div>
 
           <!-- Slide 2: Advertise on Kimbela -->
-          <div class="kb-carousel-slide kb-carousel-slide-ad slide" role="group" aria-roledescription="slide" aria-label="2 of 2: Advertise on Kimbela">
+          <div class="kb-carousel-slide kb-carousel-slide-ad {% if not top_banner_new %}kb-carousel-slide-artwork{% endif %} slide" role="group" aria-roledescription="slide" aria-label="2 of 2: Advertise on Kimbela">
+            {% if top_banner_new %}
             <div class="kb-carousel-decor-wave" aria-hidden="true"></div>
             <div class="kb-carousel-content cap">
-              <span class="kb-hero-pill sp" style="display:none">{{ 'SPONSORED' if top_banner_new else 'FEATURED' }}</span>
-              <h2 class="kb-carousel-title kb-hero-title">{{ top_banner_new.title if top_banner_new else 'Advertise on Kimbela' }}</h2>
-              <p class="kb-carousel-desc kb-hero-desc">
-                {% if top_banner_new and top_banner_new.description %}
-                {{ top_banner_new.description }}
-                {% else %}
-                Reach thousands of customers and grow your business today.
-                {% endif %}
-              </p>
-              <a href="{{ top_banner_url_new }}" class="kb-carousel-cta kb-hero-cta cta" {% if top_banner_new %}target="_blank" rel="noopener"{% endif %}>
-                {{ top_banner_new.call_to_action if top_banner_new and top_banner_new.call_to_action else 'Start Advertising →' }}
+              <span class="kb-hero-pill sp" style="display:none">SPONSORED</span>
+              <h2 class="kb-carousel-title kb-hero-title">{{ top_banner_new.title }}</h2>
+              {% if top_banner_new.description %}
+              <p class="kb-carousel-desc kb-hero-desc">{{ top_banner_new.description }}</p>
+              {% endif %}
+              <a href="{{ top_banner_url_new }}" class="kb-carousel-cta kb-hero-cta cta" target="_blank" rel="noopener">
+                {{ top_banner_new.call_to_action if top_banner_new.call_to_action else 'Start Advertising →' }}
               </a>
             </div>
             <div class="kb-carousel-visual kb-hero-image">
-              {% if top_banner_new and top_banner_new.image_url %}
+              {% if top_banner_new.image_url %}
               <div class="kb-carousel-friends-wrap">
                 <img src="{{ top_banner_new.image_url }}" alt="{{ top_banner_new.title }}" class="kb-carousel-friends-img" loading="lazy" />
               </div>
-              {% else %}
-              <div class="kb-carousel-ad-art" aria-hidden="true">
-                <svg width="170" height="150" viewBox="0 0 170 150" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <defs>
-                    <linearGradient id="adArtBg" x1="0" y1="0" x2="170" y2="150" gradientUnits="userSpaceOnUse">
-                      <stop stop-color="#ffffff"/>
-                      <stop offset="1" stop-color="#ffe4e6"/>
-                    </linearGradient>
-                    <linearGradient id="adMegaGrad" x1="20" y1="20" x2="120" y2="120" gradientUnits="userSpaceOnUse">
-                      <stop stop-color="#fb7185"/>
-                      <stop offset="0.5" stop-color="#e11d48"/>
-                      <stop offset="1" stop-color="#9f1239"/>
-                    </linearGradient>
-                    <linearGradient id="adChartGrad" x1="80" y1="30" x2="150" y2="90" gradientUnits="userSpaceOnUse">
-                      <stop stop-color="#a855f7"/>
-                      <stop offset="1" stop-color="#6366f1"/>
-                    </linearGradient>
-                    <filter id="adMegaShadow" x="15" y="25" width="140" height="110" filterUnits="userSpaceOnUse">
-                      <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#e11d48" flood-opacity="0.25"/>
-                    </filter>
-                  </defs>
-                  <rect x="75" y="25" width="80" height="60" rx="14" fill="#ffffff" stroke="#f1f5f9" stroke-width="2" filter="drop-shadow(0 4px 12px rgba(0,0,0,0.06))"/>
-                  <rect x="85" y="60" width="10" height="15" rx="3" fill="#cbd5e1"/>
-                  <rect x="100" y="50" width="10" height="25" rx="3" fill="#cbd5e1"/>
-                  <rect x="115" y="42" width="10" height="33" rx="3" fill="#cbd5e1"/>
-                  <rect x="130" y="35" width="10" height="40" rx="3" fill="url(#adChartGrad)"/>
-                  <path d="M88 56L104 46L118 40L135 32" stroke="#e11d48" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                  <g filter="url(#adMegaShadow)">
-                    <path d="M42 55L95 32V98L42 75V55Z" fill="url(#adMegaGrad)"/>
-                    <rect x="24" y="55" width="18" height="20" rx="4" fill="#9f1239"/>
-                    <ellipse cx="95" cy="65" rx="9" ry="33" fill="#fda4af"/>
-                    <ellipse cx="95" cy="65" rx="5" ry="24" fill="#ffe4e6"/>
-                    <path d="M50 72V98C50 102 54 105 58 103L66 99C69 97.5 71 94.5 71 91V70" fill="#881337"/>
-                  </g>
-                  <path d="M112 48C118 53 122 60 122 65C122 70 118 77 112 82" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
-                  <path d="M124 38C134 46 138 56 138 65C138 74 134 84 124 92" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.8"/>
-                  <polygon points="40,25 43,33 51,33 45,38 47,46 40,41 33,46 35,38 29,33 37,33" fill="#fbbf24"/>
-                  <polygon points="148,18 150,23 155,23 151,26 152,31 148,28 144,31 145,26 141,23 146,23" fill="#fbbf24"/>
-                </svg>
-              </div>
               {% endif %}
             </div>
+            {% else %}
+            <a href="{{ top_banner_url_new }}" class="kb-carousel-full-link" aria-label="Advertise on Kimbela - Promote Your Business Today! Start Advertising">
+              <img src="{{ url_for('static', filename='assets/img/banner-advertise-wide.jpg') }}" alt="Promote Your Business Today! Get noticed. Reach more people. Grow your business. Start Advertising" class="kb-carousel-full-img" loading="lazy" />
+              <span class="sr-only">Advertise on Kimbela. Reach thousands of customers and grow your business today. Start Advertising →</span>
+            </a>
+            {% endif %}
           </div>
         </div>
       </div>
@@ -1132,12 +1060,10 @@ placement='dashboard-top') %}
             {% endif %}
           </a>
           {% else %}
-          <div class="p-5 text-center">
-            <div class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-rose-50 text-[#f76f69] mb-2"><i class="bi bi-megaphone-fill"></i></div>
-            <h4 class="text-base font-bold text-gray-900">Promote on Kimbela</h4>
-            <p class="text-xs text-gray-500 mt-1 mb-3">Reach active shoppers, professionals, and creators with sponsored placements.</p>
-            <a class="inline-flex items-center px-4 py-1.5 rounded-xl text-xs font-semibold text-white bg-[#f76f69] hover:bg-[#e65d57] transition-colors" href="{{ url_for('payments.dashboard_ad_package', placement='dashboard-vertical') }}">Start advertising</a>
-          </div>
+          <a class="kb-promo-image-link" href="{{ url_for('payments.dashboard_ad_package', placement='dashboard-vertical') }}" aria-label="Promote on Kimbela - Start advertising">
+            <img src="{{ url_for('static', filename='assets/img/banner-advertise-wide.jpg') }}" alt="Promote Your Business Today! Get noticed. Reach more people. Grow your business. Start Advertising" class="kb-promo-banner-img" loading="lazy" />
+            <span class="sr-only">Promote on Kimbela. Reach active shoppers, professionals, and creators with sponsored placements. Start advertising</span>
+          </a>
           {% endif %}
         </div>
         {% endif %}
@@ -1218,12 +1144,10 @@ placement='dashboard-top') %}
             {% endif %}
           </a>
           {% else %}
-          <div class="p-5 text-center">
-            <div class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-rose-50 text-[#f76f69] mb-2"><i class="bi bi-stars"></i></div>
-            <h4 class="text-base font-bold text-gray-900">Featured Showcase</h4>
-            <p class="text-xs text-gray-500 mt-1 mb-3">Highlight your brand, product, or profile to thousands of members.</p>
-            <a class="inline-flex items-center px-4 py-1.5 rounded-xl text-xs font-semibold text-white bg-[#f76f69] hover:bg-[#e65d57] transition-colors" href="{{ url_for('payments.dashboard_ad_package', placement='dashboard-spotlight') }}">Start advertising</a>
-          </div>
+          <a class="kb-promo-image-link" href="{{ url_for('payments.dashboard_ad_package', placement='dashboard-spotlight') }}" aria-label="Featured Showcase - Start advertising">
+            <img src="{{ url_for('static', filename='assets/img/banner-advertise-wide.jpg') }}" alt="Promote Your Business Today! Get noticed. Reach more people. Grow your business. Start Advertising" class="kb-promo-banner-img" loading="lazy" />
+            <span class="sr-only">Featured Showcase. Highlight your brand, product, or profile to thousands of members. Start advertising</span>
+          </a>
           {% endif %}
         </div>
         {% endif %}
@@ -1375,51 +1299,23 @@ placement='dashboard-top') %}
 
     <!-- Card 1: Marketplace Card -->
     <div class="marketplace-banner mb-4">
-      <div class="kb-right-market-visual" aria-hidden="true">
-        <svg width="52" height="52" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="bagGrad" x1="14" y1="20" x2="50" y2="60" gradientUnits="userSpaceOnUse">
-              <stop stop-color="#f43f5e"/>
-              <stop offset="0.5" stop-color="#e11d48"/>
-              <stop offset="1" stop-color="#9f1239"/>
-            </linearGradient>
-            <filter id="bagShadow" x="8" y="14" width="48" height="50" filterUnits="userSpaceOnUse">
-              <feDropShadow dx="0" dy="3" stdDeviation="3.5" flood-color="#e11d48" flood-opacity="0.25"/>
-            </filter>
-          </defs>
-          <path d="M24 22V15C24 10.5817 27.5817 7 32 7C36.4183 7 40 10.5817 40 15V22" stroke="#be123c" stroke-width="3.5" stroke-linecap="round"/>
-          <path d="M14 20L18 56C18.2 57.8 19.8 59 21.6 59H42.4C44.2 59 45.8 57.8 46 56L50 20C50.2 18.2 48.8 17 47 17H17C15.2 17 13.8 18.2 14 20Z" fill="url(#bagGrad)" filter="url(#bagShadow)"/>
-          <path d="M18 22L20 48C20 49 20.8 50 21.8 50H23L21 22H18Z" fill="#ffffff" opacity="0.3"/>
-        </svg>
-      </div>
-      <div class="kb-right-market-info">
-        <h3 class="kb-right-market-title">Shop the Kimbela Marketplace</h3>
-        <p class="kb-right-market-desc">Discover amazing deals and support local brands.</p>
-        <a class="kb-right-market-cta marketplace-cta" href="{{ url_for('market.main_market') }}">Explore now &rarr;</a>
-      </div>
+      <a class="kb-promo-image-link" href="{{ url_for('market.main_market') }}" aria-label="Shop the Kimbela Marketplace - Explore the Market">
+        <img src="{{ url_for('static', filename='assets/img/banner-marketplace.jpg') }}" alt="Kimbela Marketplace - Shop the Kimbela market. Trending Items, Verified Sellers, Great Deals. Explore the Market" class="kb-promo-banner-img" loading="lazy" />
+        <span class="sr-only">Shop the Kimbela Marketplace. Discover amazing deals and support local brands. Explore now &rarr;</span>
+      </a>
     </div>
 
     <!-- Card 2: Matchmaking Card -->
     <div class="matchmaking-banner mt-4">
-      <div class="kb-right-match-star" aria-hidden="true">
-        <i class="bi bi-star-fill"></i>
-      </div>
-      <div class="kb-right-match-heart" aria-hidden="true">
-        <i class="bi bi-heart"></i>
-      </div>
-      <div class="kb-right-match-inner">
-        <h3 class="kb-right-match-title">Find your perfect match on Kimbela</h3>
-        <p class="kb-right-match-desc">Connect with like-minded people in your community, or boost your profile to increase your matchmaking visibility.</p>
-        <div class="matchmaking-actions" style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.5rem;">
-          <a class="kb-right-match-cta matchmaking-cta primary" href="{{ url_for('match.requests') }}">Start Your Profile &rarr;</a>
-          <a class="matchmaking-cta ghost" href="{{ url_for('match.view_requests') }}" style="display:none;">Find Your Match</a>
-        </div>
-      </div>
+      <a class="kb-promo-image-link" href="{{ url_for('match.requests') }}" aria-label="Find your perfect match on Kimbela - Start Matching">
+        <img src="{{ url_for('static', filename='assets/img/banner-matchmaking.jpg') }}" alt="Matchmaking - Find Your Perfect Match on Kimbela. Connect with people who share your interests, values and vibe. Start Matching" class="kb-promo-banner-img" loading="lazy" />
+        <span class="sr-only">Find your perfect match on Kimbela. Connect with like-minded people in your community, or boost your profile to increase your matchmaking visibility. Start Your Profile &rarr;</span>
+      </a>
     </div>
 
     <!-- Card 3: Advertising Card -->
     {% set spotlight_banner = dashboard_ads.get('spotlight_banner') if dashboard_ads else None %}
-    <div class="right-ad-banner-2 mt-4 kb-right-ad-card {% if spotlight_banner %}has-dashboard-ad{% endif %}">
+    <div class="right-ad-banner-2 mt-4 kb-right-ad-card {% if spotlight_banner %}has-dashboard-ad{% else %}kb-promo-image-card{% endif %}">
       {% if spotlight_banner %}
       <a class="dashboard-ad-link" href="{{ spotlight_banner.target_url }}" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:1.1rem;text-decoration:none;color:inherit;width:100%;">
         {% if spotlight_banner.image_url %}
@@ -1434,35 +1330,10 @@ placement='dashboard-top') %}
         </div>
       </a>
       {% else %}
-      <div class="kb-right-ad-visual" aria-hidden="true">
-        <svg width="50" height="50" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="megaGrad" x1="14" y1="16" x2="48" y2="48" gradientUnits="userSpaceOnUse">
-              <stop stop-color="#fb7185"/>
-              <stop offset="0.5" stop-color="#e11d48"/>
-              <stop offset="1" stop-color="#be123c"/>
-            </linearGradient>
-            <linearGradient id="hornGrad" x1="44" y1="12" x2="52" y2="44" gradientUnits="userSpaceOnUse">
-              <stop stop-color="#ffffff"/>
-              <stop offset="1" stop-color="#ffe4e6"/>
-            </linearGradient>
-            <filter id="megaShadow" x="8" y="10" width="48" height="48" filterUnits="userSpaceOnUse">
-              <feDropShadow dx="0" dy="3" stdDeviation="3.5" flood-color="#e11d48" flood-opacity="0.25"/>
-            </filter>
-          </defs>
-          <path d="M22 24L46 14V42L22 32V24Z" fill="url(#megaGrad)" filter="url(#megaShadow)"/>
-          <rect x="14" y="24" width="8" height="8" rx="2" fill="#be123c"/>
-          <ellipse cx="46" cy="28" rx="4" ry="14" fill="url(#hornGrad)"/>
-          <path d="M26 31V45C26 46.5 27.5 48 29 47L33 45C34 44.5 34.5 43.5 34.5 42.5V30" fill="#9f1239"/>
-          <path d="M54 20C56 22 57 25 57 28C57 31 56 34 54 36" stroke="#fb7185" stroke-width="2.5" stroke-linecap="round"/>
-          <path d="M58 16C61 19.5 62.5 23.5 62.5 28C62.5 32.5 61 36.5 58 40" stroke="#f43f5e" stroke-width="2.5" stroke-linecap="round"/>
-        </svg>
-      </div>
-      <div class="kb-right-ad-info">
-        <h3 class="kb-right-ad-title">Boost your product today!</h3>
-        <p class="kb-right-ad-desc">Get your brand seen by active Kimbela shoppers and creators.</p>
-        <a class="kb-right-ad-cta right-ad-2-cta" href="{{ url_for('payments.dashboard_ad_package', placement='dashboard-spotlight') }}">Start advertising &rarr;</a>
-      </div>
+      <a class="kb-promo-image-link" href="{{ url_for('payments.dashboard_ad_package', placement='dashboard-spotlight') }}" aria-label="Promote Your Business Today! Start Advertising">
+        <img src="{{ url_for('static', filename='assets/img/banner-advertise-square.jpg') }}" alt="Promote Your Business Today! Get noticed. Reach more people. Grow your business. Start Advertising" class="kb-promo-banner-img" loading="lazy" />
+        <span class="sr-only">Boost your product today! Get your brand seen by active Kimbela shoppers and creators. Start advertising &rarr;</span>
+      </a>
       {% endif %}
     </div>
 
