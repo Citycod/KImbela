@@ -188,7 +188,17 @@ def test_promotional_carousel_has_both_slides_and_resilient_controls():
     assert "width: 200%;" in css
     assert "flex: 0 0 50%;" in css
     assert ".kb-carousel-full-img {" in css
+    assert "aspect-ratio: 8 / 3 !important;" in css
 
     # JS controller resiliency
     assert "initKimbelaCarouselBootstrap" in dashboard
     assert "translate3d" in dashboard
+
+    # Create/Edit post modal keeps Post Now footer pinned inside viewport
+    assert 'id="postModal"' in dashboard
+    assert 'modal-footer flex-shrink-0' in dashboard
+    assert 'max-h-[65vh]' not in dashboard
+    assert "#postModal .modal-dialog," in css
+    assert "max-height: calc(100dvh - 1.5rem) !important;" in css
+    assert "#postModal .modal-body," in css
+    assert "overflow-y: auto !important;" in css

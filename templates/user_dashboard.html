@@ -19,7 +19,7 @@
   rel="stylesheet" />
 
 <!-- Dashboard Redesign Override -->
-<link href="{{ url_for('static', filename='assets/css/dashboard_redesign.css', v='mobile-polish-v3') }}"
+<link href="{{ url_for('static', filename='assets/css/dashboard_redesign.css', v='mobile-polish-v4') }}"
   rel="stylesheet" />
 
 <!-- External CSS -->
@@ -401,13 +401,13 @@ placement='dashboard-top') %}
             <div class="kb-carousel-visual kb-hero-image">
               {% if top_banner_new.image_url %}
               <div class="kb-carousel-friends-wrap">
-                <img src="{{ top_banner_new.image_url }}" alt="{{ top_banner_new.title }}" class="kb-carousel-friends-img" loading="lazy" />
+                <img src="{{ top_banner_new.image_url }}" alt="{{ top_banner_new.title }}" class="kb-carousel-friends-img" loading="eager" />
               </div>
               {% endif %}
             </div>
             {% else %}
             <a href="{{ top_banner_url_new }}" class="kb-carousel-full-link" aria-label="Advertise on Kimbela - Promote Your Business Today! Start Advertising">
-              <img src="{{ url_for('static', filename='assets/img/banner-advertise-wide.jpg') }}" alt="Promote Your Business Today! Get noticed. Reach more people. Grow your business. Start Advertising" class="kb-carousel-full-img" loading="lazy" />
+              <img src="{{ url_for('static', filename='assets/img/banner-advertise-wide.jpg') }}" alt="Promote Your Business Today! Get noticed. Reach more people. Grow your business. Start Advertising" class="kb-carousel-full-img" loading="eager" />
               <span class="sr-only">Advertise on Kimbela. Reach thousands of customers and grow your business today. Start Advertising →</span>
             </a>
             {% endif %}
@@ -1784,8 +1784,8 @@ placement='dashboard-top') %}
 <div class="modal fixed inset-0 z-[10000] flex items-center justify-center bg-black bg-opacity-50 hidden py-2"
   id="postModal">
   <div
-    class="modal-dialog bg-white rounded-2xl shadow-strong w-full max-w-lg sm:max-w-md md:max-w-lg mx-4 max-h-[65vh] overflow-hidden flex flex-col">
-    <div class="modal-header p-3 sm:p-4 border-b border-fb-border flex justify-between items-center">
+    class="modal-dialog bg-white rounded-2xl shadow-strong w-full max-w-lg sm:max-w-md md:max-w-lg mx-4 overflow-hidden flex flex-col">
+    <div class="modal-header flex-shrink-0 p-3 sm:p-4 border-b border-fb-border flex justify-between items-center">
       <h3 class="text-lg sm:text-xl font-semibold">Create Post</h3>
       <button type="button" class="p-1.5 sm:p-2 rounded-full hover:bg-fb-gray transition-colors"
         onclick="closeModal('postModal')">
@@ -1794,7 +1794,7 @@ placement='dashboard-top') %}
     </div>
 
     <form method="POST" enctype="multipart/form-data" action="{{ url_for('user.user_dashboard') }}" id="createPostForm"
-      class="flex flex-col flex-1 min-h-0" autocomplete="off">
+      class="flex flex-col flex-1 min-h-0 overflow-hidden" autocomplete="off">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
       <input type="hidden" name="gif_url" id="selectedGifUrl" value="" />
       <input type="hidden" name="post_location" id="postLocationInput" value="" />
@@ -1880,7 +1880,7 @@ placement='dashboard-top') %}
         </div>
       </div>
 
-      <div class="modal-footer p-3 sm:p-4 border-t border-fb-border">
+      <div class="modal-footer flex-shrink-0 p-3 sm:p-4 border-t border-fb-border bg-white">
         <button type="submit"
           class="w-full py-2.5 sm:py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-lg font-semibold hover:from-blue-700 hover:to-purple-700 transition-colors text-sm sm:text-base shadow-md">
           <span class="flex items-center justify-center">
@@ -1896,18 +1896,18 @@ placement='dashboard-top') %}
 
 <!-- Edit Post Modal -->
 <!-- Edit Post Modal - Ultra Compact -->
-<div class="modal fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 hidden" id="editPostModal">
-  <div class="modal-dialog bg-white rounded-2xl shadow-strong w-full max-w-lg sm:max-w-md md:max-w-lg mx-4">
-    <div class="modal-header p-3 sm:p-4 border-b border-fb-border flex justify-between items-center">
+<div class="modal fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 hidden py-2" id="editPostModal">
+  <div class="modal-dialog bg-white rounded-2xl shadow-strong w-full max-w-lg sm:max-w-md md:max-w-lg mx-4 overflow-hidden flex flex-col">
+    <div class="modal-header flex-shrink-0 p-3 sm:p-4 border-b border-fb-border flex justify-between items-center">
       <h3 class="text-lg sm:text-xl font-semibold">Edit Post</h3>
       <button type="button" class="p-1.5 sm:p-2 rounded-full hover:bg-fb-gray transition-colors"
         onclick="closeModal('editPostModal')">
         <i class="bi bi-x-lg text-sm sm:text-base"></i>
       </button>
     </div>
-    <form id="editPostForm">
+    <form id="editPostForm" class="flex flex-col flex-1 min-h-0 overflow-hidden">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
-      <div class="modal-body p-3 sm:p-4">
+      <div class="modal-body p-3 sm:p-4 overflow-y-auto flex-1 min-h-0">
         <textarea name="content"
           class="w-full border-0 focus:ring-0 focus:outline-none text-base sm:text-lg resize-y text-left min-h-[80px] max-h-[500px] overflow-y-auto whitespace-pre-wrap"
           rows="3" oninput="this.style.height = ''; this.style.height = Math.min(this.scrollHeight, 500) + 'px'"
@@ -1915,7 +1915,7 @@ placement='dashboard-top') %}
         <!-- Compact Media Preview -->
         <div id="editMediaPreview" class="mt-2"></div>
       </div>
-      <div class="modal-footer p-3 sm:p-4 border-t border-fb-border">
+      <div class="modal-footer flex-shrink-0 p-3 sm:p-4 border-t border-fb-border bg-white">
         <button type="submit"
           class="w-full py-2.5 sm:py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors text-sm sm:text-base">
           Save
@@ -2846,7 +2846,7 @@ Happy Birthday! Wishing you all the happiness in the world! 🎉🎁</textarea>
   (function initKimbelaCarouselBootstrap() {
     function setupCarousel() {
       const container = document.getElementById("kbWelcomeCarousel");
-      if (!container) return;
+      if (!container || container.dataset.kbCarouselInit === "1") return;
       const track = container.querySelector(".kb-carousel-track");
       const slides = container.querySelectorAll(".kb-carousel-slide");
       const dots = container.querySelectorAll(".kb-carousel-dot");
@@ -2854,25 +2854,33 @@ Happy Birthday! Wishing you all the happiness in the world! 🎉🎁</textarea>
       const nextBtn = container.querySelector(".kb-carousel-arrow.next");
       if (!track || slides.length < 2) return;
 
+      container.dataset.kbCarouselInit = "1";
+
       let currentIndex = 0;
       let timer = null;
-      const autoInterval = 6000;
+      const autoInterval = 4000;
       const numSlides = slides.length;
 
       // Defensive inline styling to guarantee exact slide sizing across all browser engines
       track.style.display = "flex";
       track.style.width = (numSlides * 100) + "%";
-      slides.forEach((s) => {
+      track.style.transition = "transform 0.55s cubic-bezier(0.25, 1, 0.5, 1)";
+      track.style.willChange = "transform";
+      slides.forEach((s, i) => {
         s.style.flex = "0 0 " + (100 / numSlides) + "%";
         s.style.width = (100 / numSlides) + "%";
         s.style.maxWidth = (100 / numSlides) + "%";
         s.style.minWidth = (100 / numSlides) + "%";
+        s.setAttribute("aria-hidden", i === 0 ? "false" : "true");
       });
 
       function goToSlide(index) {
         currentIndex = (index + numSlides) % numSlides;
         const shiftPercent = currentIndex * (100 / numSlides);
         track.style.transform = `translate3d(-${shiftPercent}%, 0, 0)`;
+        slides.forEach((slide, i) => {
+          slide.setAttribute("aria-hidden", i === currentIndex ? "false" : "true");
+        });
         dots.forEach((dot, i) => {
           dot.classList.toggle("active", i === currentIndex);
           dot.setAttribute("aria-selected", i === currentIndex ? "true" : "false");
@@ -2889,6 +2897,7 @@ Happy Birthday! Wishing you all the happiness in the world! 🎉🎁</textarea>
 
       function startTimer() {
         stopTimer();
+        if (document.hidden) return;
         timer = setInterval(nextSlide, autoInterval);
       }
 
@@ -2904,6 +2913,7 @@ Happy Birthday! Wishing you all the happiness in the world! 🎉🎁</textarea>
           e.preventDefault();
           e.stopPropagation();
           nextSlide();
+          if (e.detail > 0 && typeof nextBtn.blur === "function") nextBtn.blur();
           startTimer();
         });
       }
@@ -2913,6 +2923,7 @@ Happy Birthday! Wishing you all the happiness in the world! 🎉🎁</textarea>
           e.preventDefault();
           e.stopPropagation();
           prevSlide();
+          if (e.detail > 0 && typeof prevBtn.blur === "function") prevBtn.blur();
           startTimer();
         });
       }
@@ -2922,15 +2933,31 @@ Happy Birthday! Wishing you all the happiness in the world! 🎉🎁</textarea>
           e.preventDefault();
           e.stopPropagation();
           goToSlide(idx);
+          if (e.detail > 0 && typeof dot.blur === "function") dot.blur();
           startTimer();
         });
       });
 
-      // Pause on hover & focus
-      container.addEventListener("mouseenter", stopTimer);
-      container.addEventListener("mouseleave", startTimer);
-      container.addEventListener("focusin", stopTimer);
-      container.addEventListener("focusout", startTimer);
+      // Pause on desktop mouse hover only (avoid sticky synthetic mouseenter on touch devices)
+      if ("PointerEvent" in window) {
+        container.addEventListener("pointerenter", function(e) {
+          if (e.pointerType === "mouse") stopTimer();
+        });
+        container.addEventListener("pointerleave", function(e) {
+          if (e.pointerType === "mouse") startTimer();
+        });
+      }
+
+      container.addEventListener("focusin", function(e) {
+        if (e.target && typeof e.target.matches === "function" && e.target.matches(":focus-visible")) {
+          stopTimer();
+        }
+      });
+      container.addEventListener("focusout", function() {
+        if (!container.contains(document.activeElement)) {
+          startTimer();
+        }
+      });
 
       // Touch swipe support for mobile
       let touchStartX = 0;
@@ -2960,6 +2987,16 @@ Happy Birthday! Wishing you all the happiness in the world! 🎉🎁</textarea>
           startTimer();
         }
       }, { passive: true });
+
+      container.addEventListener("touchcancel", startTimer, { passive: true });
+
+      document.addEventListener("visibilitychange", function() {
+        if (document.hidden) {
+          stopTimer();
+        } else {
+          startTimer();
+        }
+      });
 
       // Keyboard navigation
       container.addEventListener("keydown", function(e) {
@@ -4872,10 +4909,9 @@ Happy Birthday! Wishing you all the happiness in the world! 🎉🎁</textarea>
       margin-top: 0 !important;
     }
 
-    /* Sidebar ads hidden on mobile (since sidebar is hidden) */
-    .sidebar-ad-banner,
-    .vertical-ad-banner,
-    .right-ad-banner-2 {
+    /* Left sidebar ads hidden on mobile (since left sidebar collapses into drawer) */
+    .kb-left-sidebar .sidebar-ad-banner,
+    .kb-left-sidebar .vertical-ad-banner {
       display: none !important;
     }
 
@@ -5187,13 +5223,13 @@ Happy Birthday! Wishing you all the happiness in the world! 🎉🎁</textarea>
 
   /* Compact fallback sidebar banners on desktop when no image/video ad is present */
   @media (min-width: 1100px) {
-    .sidebar-ad-banner:not(.has-dashboard-ad) {
+    .sidebar-ad-banner:not(.has-dashboard-ad):not(.kb-promo-image-card):not(:has(.kb-promo-image-link)) {
       min-height: 260px !important;
       max-height: none !important;
       padding: 18px !important;
     }
 
-    .vertical-ad-banner:not(.has-dashboard-ad) {
+    .vertical-ad-banner:not(.has-dashboard-ad):not(.kb-promo-image-card):not(:has(.kb-promo-image-link)) {
       min-height: 380px !important;
       max-height: none !important;
       display: flex !important;
@@ -5203,7 +5239,7 @@ Happy Birthday! Wishing you all the happiness in the world! 🎉🎁</textarea>
       padding: 56px 22px 22px !important;
     }
 
-    .right-ad-banner-2:not(.has-dashboard-ad) {
+    .right-ad-banner-2:not(.has-dashboard-ad):not(.kb-promo-image-card):not(:has(.kb-promo-image-link)) {
       min-height: unset !important;
       max-height: none !important;
       padding: 22px 18px 24px !important;

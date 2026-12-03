@@ -272,3 +272,208 @@ test('hidden ad system schedules no cycle and duplicate impression writes are su
   await runtime.system.trackAdImpression(5);
   assert.deepEqual(runtime.requests, ['/api/ads/5/impression']);
 });
+
+test('welcome carousel auto-slides on interval and ignores touch hover pauses', () => {
+  const userDashboardHtml = fs.readFileSync(
+    path.resolve(__dirname, '../../templates/user_dashboard.html'),
+    'utf8',
+  );
+  const startIdx = userDashboardHtml.indexOf('(function initKimbelaCarouselBootstrap()');
+  const endIdx = userDashboardHtml.indexOf('</script>', startIdx);
+  const carouselScript = userDashboardHtml.slice(startIdx, endIdx);
+
+  function createClassList(initial = []) {
+    const classes = new Set(initial);
+    return {
+      toggle(name, force) {
+        if (force === undefined) {
+          if (classes.has(name)) {
+            classes.delete(name);
+            return false;
+          }
+          classes.add(name);
+          return true;
+        }
+        if (force) classes.add(name);
+        else classes.delete(name);
+        return Boolean(force);
+      },
+      contains(name) {
+        return classes.has(name);
+      },
+    };
+  }
+
+  function createMockEl(initialClasses = []) {
+    const listeners = {};
+    const attrs = {};
+    return {
+      dataset: {},
+      style: {},
+      classList: createClassList(initialClasses),
+      setAttribute(k, v) { attrs[k] = String(v); },
+      getAttribute(k) { return attrs[k]; },
+      addEventListener(type, fn) { (listeners[type] = listeners[type] || []).push(fn); },
+      dispatch(type, event = {}) { (listeners[type] || []).forEach(fn => fn(event)); },
+      contains() { return false; },
+      matches() { return false; },
+      blur() {},
+    };
+  }
+
+  const track = createMockEl(['kb-carousel-track']);
+  const slides = [createMockEl(['kb-carousel-slide']), createMockEl(['kb-carousel-slide'])];
+  const dots = [createMockEl(['kb-carousel-dot', 'active']), createMockEl(['kb-carousel-dot'])];
+  const prevBtn = createMockEl(['kb-carousel-arrow', 'prev']);
+  const nextBtn = createMockEl(['kb-carousel-arrow', 'next']);
+  const container = createMockEl(['kb-carousel-banner']);
+
+  container.querySelector = (sel) => {
+    if (sel === '.kb-carousel-track') return track;
+    if (sel === '.kb-carousel-arrow.prev') return prevBtn;
+    if (sel === '.kb-carousel-arrow.next') return nextBtn;
+    return null;
+  };
+  container.querySelectorAll = (sel) => {
+    if (sel === '.kb-carousel-slide') return slides;
+    if (sel === '.kb-carousel-dot') return dots;
+    return [];
+  };
+
+  const docListeners = {};
+  const activeTimers = new Map();
+  let nextTimerId = 1;
+
+  const mockDocument = {
+    readyState: 'complete',
+    hidden: false,
+    activeElement: null,
+    getElementById(id) { return id === 'kbWelcomeCarousel' ? container : null; },
+    addEventListener(type, fn) { (docListeners[type] = docListeners[type] || []).push(fn); },
+  };
+
+  const sandbox = {
+    document: mockDocument,
+    window: { PointerEvent: function PointerEvent() {} },
+    setInterval(fn, ms) {
+      const id = nextTimerId++;
+      activeTimers.set(id, { fn, ms });
+      return id;
+    },
+    clearInterval(id) {
+      activeTimers.delete(id);
+    },
+  };
+  sandbox.window.document = mockDocument;
+
+  vm.runInNewContext(carouselScript, sandbox);
+
+  assert.equal(activeTimers.size, 1);
+  const [firstTimer] = Array.from(activeTimers.values());
+  assert.equal(firstTimer.ms, 4000);
+
+  // Touch pointerenter must NOT stop auto-sliding
+  container.dispatch('pointerenter', { pointerType: 'touch' });
+  assert.equal(activeTimers.size, 1);
+
+  // Auto-advance advances slide 0 -> slide 1 -> slide 0
+  firstTimer.fn();
+  assert.equal(track.style.transform, 'translate3d(-50%, 0, 0)');
+  assert.equal(slides[0].getAttribute('aria-hidden'), 'true');
+  assert.equal(slides[1].getAttribute('aria-hidden'), 'false');
+  assert.equal(dots[1].classList.contains('active'), true);
+
+  firstTimer.fn();
+  assert.equal(track.style.transform, 'translate3d(-0%, 0, 0)');
+  assert.equal(dots[0].classList.contains('active'), true);
+
+  // Mouse pointerenter pauses and pointerleave resumes
+  container.dispatch('pointerenter', { pointerType: 'mouse' });
+  assert.equal(activeTimers.size, 0);
+  container.dispatch('pointerleave', { pointerType: 'mouse' });
+  assert.equal(activeTimers.size, 1);
+
+  // Hidden tab pauses and visible tab resumes
+  mockDocument.hidden = true;
+  (docListeners.visibilitychange || []).forEach(fn => fn());
+  assert.equal(activeTimers.size, 0);
+  mockDocument.hidden = false;
+  (docListeners.visibilitychange || []).forEach(fn => fn());
+  assert.equal(activeTimers.size, 1);
+});
+
+test('notification link with data-kb-toggle navigates when no dropdown menu exists', () => {
+  const dropdownCode = dashboardSource.slice(
+    dashboardSource.indexOf('const Dropdown ='),
+    dashboardSource.indexOf('// POST SYSTEM'),
+  );
+  const docListeners = {};
+  const otherClasses = new Set();
+  const menuClasses = new Set(['hidden']);
+  const menuEl = {
+    id: 'postMenu',
+    classList: {
+      add(c) { menuClasses.add(c); },
+      toggle(c) {
+        if (menuClasses.has(c)) menuClasses.delete(c);
+        else menuClasses.add(c);
+      },
+      contains(c) { return menuClasses.has(c); },
+    },
+  };
+  const otherMenuEl = {
+    id: 'otherMenu',
+    classList: {
+      add(c) { otherClasses.add(c); },
+    },
+  };
+
+  const sandbox = {
+    document: {
+      addEventListener(type, fn) { docListeners[type] = fn; },
+      querySelectorAll(sel) { return sel === '.dropdown-menu' ? [otherMenuEl, menuEl] : []; },
+    },
+    Groups: { load() {} },
+  };
+  vm.runInNewContext(`${dropdownCode}\nDropdown.init();`, sandbox);
+
+  // Case 1: Bell link (#notificationDropdown) has no .dropdown / .dropdown-menu -> must NOT call preventDefault
+  const bellTarget = {
+    closest(sel) {
+      if (sel === '[data-kb-toggle="dropdown"]') return bellTarget;
+      return null;
+    },
+  };
+  let bellPrevented = false;
+  let bellStopped = false;
+  docListeners.click({
+    target: bellTarget,
+    preventDefault() { bellPrevented = true; },
+    stopPropagation() { bellStopped = true; },
+  });
+  assert.equal(bellPrevented, false);
+  assert.equal(bellStopped, false);
+
+  // Case 2: Actual dropdown button with .dropdown-menu still prevents default and toggles menu
+  const dropdownContainer = {
+    querySelector(sel) { return sel === '.dropdown-menu' ? menuEl : null; },
+  };
+  const menuToggleTarget = {
+    closest(sel) {
+      if (sel === '[data-kb-toggle="dropdown"]') return menuToggleTarget;
+      if (sel === '.dropdown') return dropdownContainer;
+      return null;
+    },
+  };
+  let menuPrevented = false;
+  let menuStopped = false;
+  docListeners.click({
+    target: menuToggleTarget,
+    preventDefault() { menuPrevented = true; },
+    stopPropagation() { menuStopped = true; },
+  });
+  assert.equal(menuPrevented, true);
+  assert.equal(menuStopped, true);
+  assert.equal(menuClasses.has('hidden'), false);
+  assert.equal(otherClasses.has('hidden'), true);
+});

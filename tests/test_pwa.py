@@ -237,3 +237,104 @@ def test_dashboard_timezone_sync_only_posts_when_browser_value_changed():
 
     assert "const storedTimezone = {{ current_user.timezone|tojson }};" in source
     assert "if (tz && tz !== storedTimezone)" in source
+
+
+def test_manifest_start_url_launches_branded_pwa_splash(client):
+    manifest = client.get("/static/manifest.json").get_json()
+    assert manifest["start_url"] == "/pwa/launch"
+    assert manifest["display"] == "standalone"
+    assert manifest["background_color"] == "#fffdfb"
+    assert manifest["theme_color"] == "#7c3aed"
+
+
+def test_pwa_launch_unauthenticated_shows_splash_and_routes_to_login(client):
+    for _ in range(2):  # Fresh and returning PWA launches while logged out
+        response = client.get("/pwa/launch")
+        assert response.status_code == 200
+        assert "no-store" in response.headers["Cache-Control"]
+        assert "max-age=0" in response.headers["Cache-Control"]
+        assert "Cookie" in response.headers["Vary"]
+
+        html = response.get_data(as_text=True)
+        assert "assets/img/favy.png" in html
+        assert "KIMBELA" in html
+        assert "Meet. Connect. Belong." in html
+        assert "Loading your community..." in html
+        assert 'data-destination="/login"' in html
+        assert 'data-authenticated="false"' in html
+        assert "prefers-reduced-motion: reduce" in html
+        assert "viewport-fit=cover" in html
+        assert "100dvh" in html
+
+    # Safe internal deep link passes to /login?next=..., external open-redirect is rejected
+    safe_next = client.get("/pwa/launch?next=/groups/1").get_data(as_text=True)
+    assert 'data-destination="/login?next=/groups/1"' in safe_next
+
+    unsafe_next = client.get("/pwa/launch?next=//evil.com").get_data(as_text=True)
+    assert 'data-destination="/login"' in unsafe_next
+
+
+def test_pwa_launch_authenticated_routes_to_dashboard_and_is_passive(client, user, db):
+    from models import ActivityLog
+
+    with client.session_transaction() as sess:
+        sess["_user_id"] = str(user.id)
+        sess["_fresh"] = True
+
+    ActivityLog.query.delete()
+    db.session.commit()
+
+    response = client.get("/pwa/launch")
+    assert response.status_code == 200
+    assert "no-store" in response.headers["Cache-Control"]
+    html = response.get_data(as_text=True)
+    assert 'data-destination="/user_dashboard"' in html
+    assert 'data-authenticated="true"' in html
+    assert ActivityLog.query.count() == 0
+
+    # Deep link preserved for authenticated launch
+    deep_html = client.get("/pwa/launch?next=/groups/5").get_data(as_text=True)
+    assert 'data-destination="/groups/5"' in deep_html
+
+    # Existing /login route still redirects authenticated users directly to dashboard
+    login_redirect = client.get("/login", follow_redirects=False)
+    assert login_redirect.status_code == 302
+    assert "/user_dashboard" in login_redirect.location
+
+
+def test_public_homepage_preserved_and_login_flow_intact(client, user, monkeypatch):
+    monkeypatch.setattr("authentication.authenticate.send_login_alert_email", lambda *a, **k: None)
+
+    home = client.get("/")
+    assert home.status_code == 200
+    home_html = home.get_data(as_text=True)
+    assert "Kimbela - Meet. Connect. Belong" in home_html
+    assert "kimbela_pwa_launched" in home_html
+
+    login_page = client.get("/login")
+    assert login_page.status_code == 200
+    login_html = login_page.get_data(as_text=True)
+    for token in (
+        "Welcome Back",
+        "Sign In",
+        'id="email"',
+        'id="password"',
+        'id="togglePassword"',
+        'id="remember"',
+        "/forgot-password",
+        "Join Kimbela",
+        "assets/img/kim.png",
+    ):
+        assert token in login_html
+
+    post_login = client.post(
+        "/login",
+        data={"email": user.email, "password": "StrongPassw0rd!"},
+        follow_redirects=False,
+    )
+    assert post_login.status_code == 302
+    assert "/user_dashboard" in post_login.location
+
+    logout_resp = client.get("/logout", follow_redirects=False)
+    assert logout_resp.status_code == 302
+    assert "/login" in logout_resp.location

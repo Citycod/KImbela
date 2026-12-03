@@ -518,3 +518,16 @@ def test_dashboard_sidebar_priority_and_banner_order_are_preserved(client, user)
     assert "spotlight_banner.target_url" in right_sidebar_source
     assert "dashboard-spotlight" in right_sidebar_source
     assert 'class="dashboard-ad-link"' in right_sidebar_source
+
+    css_source = (REPO_ROOT / "static/assets/css/dashboard_redesign.css").read_text()
+    assert ".kb-right-sidebar > * {" in css_source
+    right_children_rule = css_source.split(".kb-right-sidebar > * {", 1)[1].split("}", 1)[0]
+    assert "flex-shrink: 0 !important;" in right_children_rule
+
+    promo_image_rule = css_source.split(".right-ad-banner-2:has(.kb-promo-image-link) {", 1)[1].split("}", 1)[0]
+    assert "flex-shrink: 0 !important;" in promo_image_rule
+    assert "height: auto !important;" in promo_image_rule
+
+    # Inline responsive rules must not hide right-sidebar Card 3 on mobile or pad image cards on desktop
+    assert ".kb-left-sidebar .vertical-ad-banner {" in dashboard_source
+    assert ".right-ad-banner-2:not(.has-dashboard-ad):not(.kb-promo-image-card):not(:has(.kb-promo-image-link))" in dashboard_source

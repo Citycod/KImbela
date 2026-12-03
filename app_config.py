@@ -444,6 +444,7 @@ def create_app():
         "/api/pwa/unsubscribe",
         "/sw.js",
         "/offline",
+        "/pwa/launch",
     }
 
     def is_passive_request():

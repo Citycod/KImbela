@@ -659,3 +659,121 @@ test('push subscription changes are replaced and sent to open clients', async ()
     'https://push.example/replacement',
   );
 });
+
+test('splash launch route fetches network-first without caching HTML and evicts v6 caches on activate', async () => {
+  const networkResponse = createResponse('<html>splash</html>');
+  const worker = loadWorker({
+    fetch: async () => networkResponse,
+    cacheNames: ['kimbela-precache-v6', 'kimbela-static-v6', 'other-cache'],
+  });
+  let activatePromise;
+  worker.handlers.activate({ waitUntil: promise => { activatePromise = promise; } });
+  await activatePromise;
+  assert.deepEqual(worker.deletedCaches.sort(), [
+    'kimbela-precache-v6',
+    'kimbela-static-v6',
+  ]);
+
+  const navEvent = createFetchEvent({
+    method: 'GET',
+    mode: 'navigate',
+    url: 'https://kimbela.test/pwa/launch',
+    headers: { has: () => false },
+  });
+  worker.handlers.fetch(navEvent);
+  assert.equal(await navEvent.getResponse(), networkResponse);
+  assert.deepEqual(worker.cachePuts, []);
+});
+
+test('splash script uses location.replace and shortens delay for reduced motion', () => {
+  const splashTemplate = fs.readFileSync(
+    path.resolve(__dirname, '../../templates/pwa_splash.html'),
+    'utf8',
+  );
+  const scriptBody = splashTemplate
+    .slice(splashTemplate.lastIndexOf('<script>') + '<script>'.length, splashTemplate.lastIndexOf('</script>'))
+    .replace('{{ destination|tojson }}', '"/login"');
+
+  const timeouts = [];
+  const replacedUrls = [];
+  const stored = {};
+  const shellClasses = new Set();
+
+  const sandbox = {
+    document: {
+      getElementById(id) {
+        return id === 'kimbelaSplashShell'
+          ? { classList: { add(name) { shellClasses.add(name); } } }
+          : null;
+      },
+    },
+    sessionStorage: {
+      setItem(k, v) { stored[k] = String(v); },
+    },
+    window: {
+      matchMedia: () => ({ matches: true }),
+      setTimeout(fn, ms) {
+        timeouts.push({ fn, ms });
+        return timeouts.length;
+      },
+      location: {
+        replace(url) { replacedUrls.push(url); },
+      },
+    },
+  };
+
+  vm.runInNewContext(scriptBody, sandbox);
+  assert.equal(stored.kimbela_pwa_launched, '1');
+  assert.equal(timeouts.length, 1);
+  assert.equal(timeouts[0].ms, 400);
+
+  timeouts[0].fn();
+  assert.equal(timeouts.length, 2);
+  assert.equal(timeouts[1].ms, 0);
+  timeouts[1].fn();
+  assert.deepEqual(replacedUrls, ['/login']);
+  assert.equal(shellClasses.has('is-leaving'), false);
+});
+
+test('homepage standalone guard ignores normal browser tabs and redirects cold standalone launches', () => {
+  const indexTemplate = fs.readFileSync(
+    path.resolve(__dirname, '../../templates/index.html'),
+    'utf8',
+  );
+  const start = indexTemplate.indexOf('<script>', indexTemplate.indexOf('name="keywords"')) + '<script>'.length;
+  const end = indexTemplate.indexOf('</script>', start);
+  const guardScript = indexTemplate
+    .slice(start, end)
+    .replace('{{ url_for("user.pwa_launch") }}', '/pwa/launch');
+
+  // Normal browser visit: must NOT redirect
+  const normalReplaced = [];
+  vm.runInNewContext(guardScript, {
+    document: { referrer: '' },
+    sessionStorage: { getItem: () => null, setItem() {} },
+    window: {
+      navigator: {},
+      matchMedia: () => ({ matches: false }),
+      location: { replace(url) { normalReplaced.push(url); } },
+    },
+  });
+  assert.deepEqual(normalReplaced, []);
+
+  // Cold standalone launch on legacy bookmark at "/": redirects once to /pwa/launch
+  const standaloneReplaced = [];
+  const sessionStore = {};
+  vm.runInNewContext(guardScript, {
+    document: { referrer: '' },
+    sessionStorage: {
+      getItem: k => sessionStore[k] || null,
+      setItem(k, v) { sessionStore[k] = String(v); },
+    },
+    window: {
+      navigator: { standalone: true },
+      matchMedia: () => ({ matches: true }),
+      location: { replace(url) { standaloneReplaced.push(url); } },
+    },
+  });
+  assert.deepEqual(standaloneReplaced, ['/pwa/launch']);
+  assert.equal(sessionStore.kimbela_pwa_launched, '1');
+});
