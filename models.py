@@ -775,6 +775,7 @@ class Post(db.Model):
         db.Index("idx_posts_group_id", "group_id"),
         # Timestamp indexes (very important for sorting)
         db.Index("idx_posts_created_at", "created_at"),
+        db.Index("idx_posts_video_uploaded_at", "video_uploaded_at"),
         # Composite indexes
         db.Index("idx_posts_author_created", "author_id", "created_at"),
         db.Index("idx_posts_group_created", "group_id", "created_at"),
@@ -792,6 +793,7 @@ class Post(db.Model):
     content = db.Column(db.Text, nullable=False)
     image = db.Column(db.String(255))
     video = db.Column(db.String(255))
+    video_uploaded_at = db.Column(db.DateTime, nullable=True)
     gif = db.Column(db.String(255), nullable=True)
     location = db.Column(db.String(255), nullable=True)
     created_at = db.Column(db.DateTime, default=utcnow)
@@ -825,6 +827,10 @@ class Post(db.Model):
     @property
     def uuid(self):
         return self.public_id
+
+    @property
+    def is_video_expired(self):
+        return self.video == "expired"
 
     @property
     def comments_count(self):
@@ -895,6 +901,37 @@ class Post(db.Model):
             .all()
         )
         return dict(breakdown)
+
+
+@event.listens_for(Post, "before_insert")
+def _stamp_post_video_uploaded_at_on_insert(mapper, connection, target):
+    """Stamp video_uploaded_at automatically when a new post includes a local video."""
+    if (
+        target.video
+        and isinstance(target.video, str)
+        and target.video.startswith("/uploads/video/")
+        and target.video_uploaded_at is None
+    ):
+        target.video_uploaded_at = utcnow()
+
+
+@event.listens_for(Post, "before_update")
+def _stamp_post_video_uploaded_at_on_update(mapper, connection, target):
+    """Update video_uploaded_at only when Post.video actually changes."""
+    from sqlalchemy import inspect as sa_inspect
+
+    state = sa_inspect(target)
+    video_hist = state.attrs.video.history
+    if not video_hist.has_changes():
+        return
+
+    new_video = target.video
+    if new_video and isinstance(new_video, str) and new_video.startswith("/uploads/video/"):
+        ts_hist = state.attrs.video_uploaded_at.history
+        if not ts_hist.has_changes() or target.video_uploaded_at is None:
+            target.video_uploaded_at = utcnow()
+    elif not new_video:
+        target.video_uploaded_at = None
 
 
 # @event.listens_for(FriendRequest, "after_insert")

@@ -284,6 +284,8 @@ def record_login_activity(user, metadata):
             )
         )
 
+    user.is_online = True
+    user.last_seen = metadata["login_time"]
     db.session.commit()
 
 
@@ -877,7 +879,10 @@ def login():
 
         # === Login successful ===
         login_metadata = build_login_metadata(remember=remember)
+        session.permanent = True
         login_user(user, remember=remember)
+        user.is_online = True
+        user.last_seen = login_metadata["login_time"]
 
         try:
             record_login_activity(user, login_metadata)

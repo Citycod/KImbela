@@ -177,15 +177,37 @@
                 randomizationFactor: 0.5
             });
 
+            let presenceHeartbeatTimer = null;
+            function sendPresenceHeartbeat() {
+                const visible = typeof document === 'undefined' || document.visibilityState !== 'hidden';
+                if (socket && socket.connected && visible && window.currentUserId) {
+                    socket.emit('presence_heartbeat', { user_id: window.currentUserId });
+                }
+            }
+
             socket.on('connect', () => {
                 if (window.currentUserId) {
                     socket.emit('user_connected', { user_id: window.currentUserId });
+                }
+                const scheduleInterval = typeof window.setInterval === 'function'
+                    ? window.setInterval.bind(window)
+                    : (typeof setInterval === 'function' ? setInterval : null);
+                if (!presenceHeartbeatTimer && scheduleInterval) {
+                    presenceHeartbeatTimer = scheduleInterval(sendPresenceHeartbeat, 120000);
                 }
                 const shouldRefresh = hasConnected || refreshAfterConnect;
                 hasConnected = true;
                 refreshAfterConnect = false;
                 if (shouldRefresh) refreshMessagingState();
             });
+
+            if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+                document.addEventListener('visibilitychange', () => {
+                    if (document.visibilityState === 'visible') {
+                        sendPresenceHeartbeat();
+                    }
+                });
+            }
 
             socket.on('connect_error', () => {
                 refreshAfterConnect = true;
@@ -1509,7 +1531,9 @@
     window.closeGifPicker = function() { closeGifPicker(); };
     window.openGifPicker = function() { openGifPicker(); };
 
-    window.addEventListener('pageshow', function() {
-        updateUnreadBadge(true);
-    });
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+        window.addEventListener('pageshow', function() {
+            updateUnreadBadge(true);
+        });
+    }
 })();

@@ -215,6 +215,9 @@ def get_friends_for_messaging():
         )
         latest_by_friend_id = {row.friend_id: row for row in latest_rows}
 
+        from users.user import get_user_presence_status
+
+        now = utcnow()
         friends = []
         for friend in visible_friends:
             summary = latest_by_friend_id.get(friend.id)
@@ -224,6 +227,7 @@ def get_friends_for_messaging():
                 if summary and len(summary.content) > 50
                 else summary.content if summary else None
             )
+            presence_status = get_user_presence_status(friend, now=now)
 
             friends.append(
                 {
@@ -231,7 +235,8 @@ def get_friends_for_messaging():
                     "name": friend.full_name,
                     "avatar": friend.profile_pic
                     or url_for("static", filename="assets/img/default-avatar.png"),
-                    "online": friend.is_online,
+                    "online": presence_status == "online",
+                    "presence_status": presence_status,
                     "last_seen": friend.last_seen.isoformat() if friend.last_seen else None,
                     "last_message": last_message_text,
                     "last_message_time": last_message_time,

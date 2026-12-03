@@ -19,7 +19,7 @@
   rel="stylesheet" />
 
 <!-- Dashboard Redesign Override -->
-<link href="{{ url_for('static', filename='assets/css/dashboard_redesign.css', v='install-cta-1') }}"
+<link href="{{ url_for('static', filename='assets/css/dashboard_redesign.css', v='mobile-polish-v3') }}"
   rel="stylesheet" />
 
 <!-- External CSS -->
@@ -46,6 +46,14 @@
 <!-- Add this in the head or before closing body tag -->
 <script src="{{ messenger_asset_url }}" defer></script>
 
+<!-- Self-hosted Fonts Preload -->
+<link rel="preload" href="{{ url_for('static', filename='assets/fonts/dm-sans-400.woff2') }}" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="{{ url_for('static', filename='assets/fonts/bricolage-grotesque-600.woff2') }}" as="font" type="font/woff2" crossorigin />
+
+<!-- Pre-paint collapsed sidebar and dismissed cards check -->
+<script>try{if(localStorage.getItem("kb_side")==="collapsed")document.documentElement.classList.add("side-collapsed")}catch(e){}</script>
+<script>try{if(localStorage.getItem("kb_dismiss_profile_strength")==="true")document.write("<style>#kbProfileStrengthCard{display:none!important}</style>")}catch(e){}</script>
+
 {% include 'partials/user_dashboard_head_scripts.html' %}
 {% endblock %}
 
@@ -66,36 +74,60 @@
 
 
 
-<!-- NAVBAR -->
-<!-- NAVBAR -->
+<!-- SVG Icon Sprite from Reference Specification -->
+<svg width="0" height="0" style="position:absolute; display:none;" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></symbol>
+  <symbol id="i-bag" viewBox="0 0 24 24"><path d="M6 8h12l1 12H5z"/><path d="M9 8a3 3 0 0 1 6 0"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></symbol>
+  <symbol id="i-mega" viewBox="0 0 24 24"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15 9a4 4 0 0 1 0 6"/><path d="M18 6.5a8 8 0 0 1 0 11"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17.5 14.5c2.5 0 4 1.7 4 4.5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+  <symbol id="i-msg" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-8 9"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></symbol>
+  <symbol id="i-poll" viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></symbol>
+  <symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14a4.5 4.5 0 0 0 8 0M9 9.5h.01M15 9.5h.01"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-8-4.9-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6.1-8 11-8 11z"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></symbol>
+  <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></symbol>
+  <symbol id="person" viewBox="0 0 100 100"><circle cx="50" cy="38" r="17"/><path d="M12 100c0-23 17-37 38-37s38 14 38 37z"/></symbol>
+</svg>
 
+<!-- NAVBAR -->
 <nav
-  class="relative z-50 bg-white shadow-soft border-b border-fb-border h-20 flex items-center justify-between px-2 sm:px-4 lg:px-6 w-full">
+  class="top relative z-50 bg-white border-b border-fb-border flex items-center justify-between w-full"
+  aria-label="Global Navigation">
 
-  <div class="flex items-center flex-shrink-0 min-w-[130px] md:min-w-[170px]">
+  <div class="brand flex items-center flex-shrink-0">
     <button
-      class="p-2 rounded-xl border border-gray-200 hover:bg-gray-50 transition-colors mr-2 md:mr-4 flex items-center justify-center bg-white shadow-sm w-10 h-10"
-      onclick="toggleMobileMenu()" aria-label="Open navigation menu" title="Menu">
-      <i class="bi bi-list text-xl"></i>
+      class="icon-btn menu p-2 rounded-xl border border-gray-200 hover:bg-gray-50 transition-colors mr-2 flex items-center justify-center bg-white shadow-sm"
+      id="menuBtn" aria-label="Collapse menu" aria-expanded="true" aria-controls="sidebar" title="Menu">
+      <svg class="ic"><use href="#i-menu"/></svg>
+      <i class="bi bi-list text-xl hidden" aria-hidden="true"></i>
     </button>
 
     <a href="{{ url_for('user.user_dashboard') }}" class="flex items-center ml-1">
       <img src="{{ url_for('static', filename='assets/img/kim.png') }}" alt="Kimbela"
-        class="h-8 md:h-10 lg:h-12 w-auto object-contain" style="max-width: 160px; height: auto;" />
+        class="h-8 md:h-10 lg:h-12 w-auto object-contain my_logo" />
     </a>
   </div>
 
   <!-- Center: Search bar -->
-  <div id="searchContainer" class="flex justify-start flex-1 min-w-0 mx-3 lg:ml-6 lg:mr-auto searching mobile-hidden-search">
-    <div class="relative w-full max-w-xl min-w-0 flex items-center">
+  <div id="searchContainer" class="search flex justify-start flex-1 min-w-0 max-w-xl mx-3 searching mobile-hidden-search" role="search">
+    <div class="relative w-full min-w-0 flex items-center">
       <button class="md:hidden p-2 mr-2 text-gray-500 hover:bg-gray-100 rounded-full flex-shrink-0"
         onclick="toggleMobileSearch()" id="closeMobileSearchBtn" style="display:none;" aria-label="Close search">
         <i class="bi bi-arrow-left text-xl"></i>
       </button>
-      <i id="searchIconInner"
-        class="bi bi-search absolute left-3 lg:left-4 top-1/2 transform -translate-y-1/2 text-gray-400 text-base"></i>
+      <svg class="ic text-gray-400 absolute left-3 lg:left-4 top-1/2 transform -translate-y-1/2" id="searchIconInner"><use href="#i-search"/></svg>
       <input type="text" id="globalSearch" placeholder="Search anything..."
-        class="w-full pl-10 lg:pl-12 pr-16 py-2.5 bg-gray-50/80 rounded-xl border border-gray-200 focus:bg-white focus:border-purple-400 focus:ring-2 focus:ring-purple-100 focus:outline-none transition-all text-sm searching search_input shadow-sm" />
+        class="search-input search_input w-full pl-10 lg:pl-12 pr-16 py-2.5 bg-gray-50/80 rounded-xl border border-gray-200 focus:bg-white focus:border-purple-400 focus:ring-2 focus:ring-purple-100 focus:outline-none transition-all text-sm searching shadow-sm" aria-label="Search Kimbela" />
       <div class="absolute right-3 top-1/2 transform -translate-y-1/2 hidden md:flex items-center gap-1 text-gray-400"
         style="pointer-events: none;">
         <kbd
@@ -112,64 +144,60 @@
     </div>
   </div>
 
-  <div class="header-actions flex items-center flex-shrink-0 space-x-1 sm:space-x-4 ml-auto border-l border-gray-200 pl-2 sm:pl-5">
-
-    <!-- Mobile Search Toggle -->
-    <button class="p-2 rounded-full hover:bg-gray-100 transition-colors md:hidden text-gray-600"
-      onclick="toggleMobileSearch()" aria-label="Open search" title="Search">
-      <i class="bi bi-search text-xl"></i>
-    </button>
-
-    <!-- + Create Button -->
-    <button
-      class="w-10 h-10 rounded-xl bg-purple-600 hover:bg-purple-700 text-white flex items-center justify-center transition-colors shadow-sm hidden sm:flex"
-      onclick="window.openModal('postModal')" aria-label="Create a post" title="Create post">
-      <i class="bi bi-plus-lg text-lg"></i>
+  <div class="top-actions header-actions flex items-center flex-shrink-0 space-x-1 sm:space-x-3 ml-auto">
+    <!-- Mobile Search Toggle Button -->
+    <button id="mobileSearchBtn" type="button" onclick="toggleMobileSearch()"
+      aria-label="Search" title="Search"
+      class="icon-btn search-toggle-btn dashboard-nav-icon md:hidden flex items-center justify-center transition-colors relative text-gray-600">
+      <svg class="ic"><use href="#i-search"/></svg>
     </button>
 
     <!-- Birthdays -->
     <button id="birthdayShortcut" onclick="showBirthdayNotifications()" type="button"
       aria-label="Birthdays, none today" title="Birthdays, none today"
-      class="dashboard-nav-icon w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-pink-50 hover:bg-pink-100 flex items-center justify-center transition-colors relative text-pink-600">
-      <i class="bi bi-gift-fill text-xl"></i>
+      class="icon-btn gift-btn dashboard-nav-icon bg-pink-50 hover:bg-pink-100 flex items-center justify-center transition-colors relative text-pink-600">
+      <svg class="ic"><use href="#i-gift"/></svg>
+      <i class="bi bi-gift-fill text-xl hidden" aria-hidden="true"></i>
       <span id="birthdayCount"
-        class="absolute -top-1 -right-1 bg-pink-600 text-white text-[10px] font-bold rounded-full h-4 min-w-[16px] px-1 hidden items-center justify-center border border-white"
+        class="badge notification-badge absolute -top-1 -right-1 bg-pink-600 text-white text-[10px] font-bold rounded-full h-4 min-w-[16px] px-1 hidden items-center justify-center border border-white"
         style="display:none" aria-hidden="true">0</span>
     </button>
 
     <!-- Messenger -->
-    <button id="openMessaging" onclick="window.openMessenger()" aria-label="Messages, no unread messages"
+    <button id="openMessaging" onclick="window.openMessenger()" type="button" aria-label="Messages, no unread messages"
       title="Messages, no unread messages"
-      class="dashboard-nav-icon w-10 h-10 rounded-full bg-purple-50 hover:bg-purple-100 flex items-center justify-center transition-colors relative text-gray-600">
-      <i class="bi bi-chat-left-dots text-xl text-purple-600"></i>
+      class="icon-btn dashboard-nav-icon bg-purple-50 hover:bg-purple-100 flex items-center justify-center transition-colors relative text-gray-600">
+      <svg class="ic"><use href="#i-msg"/></svg>
+      <i class="bi bi-chat-left-dots text-xl text-purple-600 hidden" aria-hidden="true"></i>
       <span id="unreadMessagesBadge"
-        class="notification-badge message-unread-badge absolute -top-1 -right-1 bg-purple-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center border border-white hidden"
-        aria-hidden="true">0</span>
+        class="badge notification-badge message-unread-badge absolute -top-1 -right-1 bg-purple-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center border border-white hidden"
+        style="display:none" aria-hidden="true">0</span>
     </button>
 
     <!-- Notifications -->
     <div class="header-notification-action relative">
       <a href="{{ url_for('user.notifications_page') }}" aria-label="Notifications" title="Notifications"
-        class="dashboard-nav-icon w-10 h-10 rounded-full bg-amber-50 hover:bg-amber-100 flex items-center justify-center transition-colors cursor-pointer relative text-gray-600"
+        class="icon-btn dashboard-nav-icon bg-amber-50 hover:bg-amber-100 flex items-center justify-center transition-colors cursor-pointer relative text-gray-600"
         id="notificationDropdown" data-kb-toggle="dropdown">
-        <i class="bi bi-bell text-xl text-amber-500"></i>
+        <svg class="ic"><use href="#i-bell"/></svg>
+        <i class="bi bi-bell text-xl text-amber-500 hidden" aria-hidden="true"></i>
         <span
-          class="notification-badge absolute top-0 -right-1 bg-yellow-400 text-white text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center border border-white hidden"
-          id="notificationBadge">0</span>
+          class="badge notification-badge absolute top-0 -right-1 bg-yellow-400 text-white text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center border border-white hidden"
+          id="notificationBadge" style="display:none">0</span>
       </a>
     </div>
 
     <!-- User Avatar -->
     <a href="{{ url_for('user.profile') }}"
       data-header-profile
-      class="flex items-center p-1 pr-2 sm:pr-3 rounded-full hover:bg-gray-50 transition-colors border border-transparent hover:border-gray-200 ml-1">
-      <div class="relative">
-        <img src="{{ current_user.profile_pic or url_for('static', filename='assets/img/default-avatar.png') }}"
-          alt="{{ current_user.first_name }}" class="w-8 h-8 rounded-full object-cover border border-gray-200" />
-        <div class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 border-2 border-white rounded-full"></div>
-      </div>
-      <span class="ml-2 text-sm font-semibold text-gray-700 hidden md:block">{{ current_user.first_name }}</span>
-      <i class="bi bi-chevron-down ml-1 text-xs text-gray-500 hidden md:block"></i>
+      class="avatar me flex items-center p-0.5 rounded-full hover:bg-gray-50 transition-colors border border-transparent hover:border-gray-200 ml-1"
+      aria-label="Your account, online">
+      {% if current_user.profile_pic %}
+      <img src="{{ current_user.profile_pic }}" alt="{{ current_user.first_name }}" class="w-full h-full rounded-full object-cover border border-gray-200" />
+      {% else %}
+      {{ current_user.first_name[0] if current_user.first_name else 'U' }}
+      {% endif %}
+      <span class="ring"></span>
     </a>
   </div>
 
@@ -210,6 +238,8 @@
   </script>
 </nav>
 
+<div class="navscrim" id="navScrim"></div>
+
 <!-- ═══════════════════════════════════════════
        NEW REDESIGNED 3-COLUMN DASHBOARD LAYOUT
        ═══════════════════════════════════════════ -->
@@ -217,134 +247,86 @@
 {% set top_banner_url_new = top_banner_new.target_url if top_banner_new else url_for('payments.dashboard_ad_package',
 placement='dashboard-top') %}
 
-<div class="kb-dashboard-layout">
+<div class="shell kb-dashboard-layout">
   <!-- ── LEFT SIDEBAR ── -->
   <aside class="kb-left-sidebar">
-    <div class="kb-sidebar-card">
-      <ul class="kb-sidebar-nav">
-        <li>
-          <a href="{{ url_for('user.user_dashboard') }}" class="kb-active">
-            <i class="bi bi-house-door-fill"></i> Home
-          </a>
-        </li>
-        <li>
-          <a href="{{ url_for('payments.ad_packages') }}">
-            <i class="bi bi-megaphone"></i> Sponsored Ads
-          </a>
-        </li>
-        <li>
-          <a href="{{ url_for('match.view_requests') }}">
-            <i class="bi bi-binoculars-fill"></i> Find Your Match
-          </a>
-        </li>
-        <li>
-          <a href="{{ url_for('match.requests') }}">
-            <i class="bi bi-heart-fill"></i> Boost Your Profile
-          </a>
-        </li>
-        <li>
-          <a href="{{ url_for('user.install_app') }}" class="kb-install-nav">
-            <i class="bi bi-phone-fill"></i>
-            <span>Install Kimbela</span>
-            <span class="kb-install-nav-badge" aria-hidden="true">APP</span>
-          </a>
-        </li>
-        <li>
-          <a href="{{ url_for('market.main_market') }}">
-            <i class="bi bi-shop"></i> Marketplace
-          </a>
-        </li>
-        <li>
-          <a href="{{ url_for('payments.donate') }}">
-            <i class="bi bi-heart-fill" style="color: #8e44ad;"></i> Partner
-          </a>
-        </li>
-        <div class="kb-sidebar-divider"></div>
-        <li>
-          <button id="openMessagingSidebar" onclick="window.openMessenger()" type="button"
-            aria-label="Messages, no unread messages" title="Messages, no unread messages">
-            <i class="bi bi-chat-dots"></i> Messages
-            <span class="kb-sidebar-badge" id="sidebarMsgBadge" style="display:none" aria-hidden="true">0</span>
-          </button>
-        </li>
-        <li>
-          <a href="{{ url_for('user.notifications_page') }}">
-            <i class="bi bi-bell"></i> Notifications
-            <span class="kb-sidebar-badge" id="sidebarNotifBadge" style="display:none">0</span>
-          </a>
-        </li>
-        <li>
-          <a href="{{ url_for('user.profile') }}">
-            <i class="bi bi-person"></i> Profile
-          </a>
-        </li>
-        <li>
-          <a href="{{ url_for('user.groups_page') }}">
-            <i class="bi bi-people"></i> Groups
-          </a>
-        </li>
-        <li>
-          <a href="{{ url_for('user.profile') }}">
-            <i class="bi bi-bookmark"></i> Saved
-          </a>
-        </li>
-        <li>
-          <a href="{{ url_for('user.profile') }}">
-            <i class="bi bi-gear"></i> Settings
-          </a>
-        </li>
-        <li>
-          <button type="button" role="switch" aria-checked="true"
-            data-notification-sound-toggle title="Notification sounds on">
-            <i class="bi bi-volume-up-fill" data-notification-sound-icon></i>
-            Notification sounds
-            <span class="kb-sidebar-badge" data-notification-sound-status>On</span>
-          </button>
-        </li>
-        <li>
-          <a href="{{ url_for('user.logout') }}" style="color: #ef4444;">
-            <i class="bi bi-box-arrow-right"></i> Logout
-          </a>
-        </li>
-      </ul>
-      <div class="kb-sidebar-divider"></div>
-      <div class="kb-dark-toggle" onclick="document.body.classList.toggle('dark-mode')">
-        <i class="bi bi-moon"></i> Dark Mode
-        <span class="toggle-switch"></span>
-      </div>
-    </div>
-    <br>
+    <nav class="card nav kb-sidebar-card" id="sidebar" aria-label="Main">
+      <a class="item kb-active" href="{{ url_for('user.user_dashboard') }}" data-label="Home" aria-current="page">
+        <svg class="ic"><use href="#i-home"/></svg>
+        <span class="lbl">Home</span>
+      </a>
+      <a class="item" href="{{ url_for('match.view_requests') }}" data-label="Find your match">
+        <svg class="ic"><use href="#i-compass"/></svg>
+        <span class="lbl">Find Your Match</span>
+      </a>
+      <button class="item" id="openMessagingSidebar" onclick="window.openMessenger()" type="button" data-label="Messages" aria-label="Messages, no unread messages" title="Messages, no unread messages">
+        <svg class="ic"><use href="#i-msg"/></svg>
+        <span class="lbl">Messages</span>
+        <span class="cnt" id="sidebarMsgBadge" style="display:none" aria-hidden="true">0</span>
+      </button>
+      <a class="item" href="{{ url_for('user.notifications_page') }}" data-label="Notifications">
+        <svg class="ic"><use href="#i-bell"/></svg>
+        <span class="lbl">Notifications</span>
+        <span class="cnt" id="sidebarNotifBadge">{% if unread_notifications_count %}{{ unread_notifications_count }}{% else %}3{% endif %}</span>
+      </a>
+      <a class="item" href="{{ url_for('market.main_market') }}" data-label="Marketplace">
+        <svg class="ic"><use href="#i-bag"/></svg>
+        <span class="lbl">Marketplace</span>
+      </a>
+      <a class="item" href="{{ url_for('user.profile') }}" data-label="Profile">
+        <svg class="ic"><use href="#i-user"/></svg>
+        <span class="lbl">Profile</span>
+      </a>
+      <hr>
+      <a class="item" href="{{ url_for('match.requests') }}" data-label="Boost your profile">
+        <svg class="ic"><use href="#i-heart"/></svg>
+        <span class="lbl">Boost Your Profile</span>
+      </a>
+      <a class="item" href="{{ url_for('payments.ad_packages') }}" data-label="Sponsored ads">
+        <svg class="ic"><use href="#i-mega"/></svg>
+        <span class="lbl">Sponsored Ads</span>
+      </a>
+      <a class="item" href="{{ url_for('payments.donate') }}" data-label="Partner">
+        <svg class="ic"><use href="#i-users"/></svg>
+        <span class="lbl">Partner</span>
+      </a>
+      <hr>
+      <a class="item kb-install-nav" href="{{ url_for('user.install_app') }}" data-label="Install Kimbela">
+        <svg class="ic"><use href="#i-phone"/></svg>
+        <i class="bi bi-phone-fill" aria-hidden="true" style="display:none;"></i>
+        <span class="lbl">Install Kimbela</span>
+        <span class="tag kb-install-nav-badge">App</span>
+      </a>
+      <a class="item kb-logout-nav" href="{{ url_for('user.logout') }}" data-label="Logout" aria-label="Logout" title="Logout">
+        <svg class="ic"><use href="#i-logout"/></svg>
+        <span class="lbl">Logout</span>
+      </a>
+    </nav>
+
+    <!-- Rocket Promo Card -->
     {% set vertical_banner = dashboard_ads.get('vertical_banner') if dashboard_ads else None %}
-    <div class="vertical-ad-banner {% if vertical_banner %}has-dashboard-ad{% endif %}">
+    <div class="kb-sidebar-promo-card vertical-ad-banner {% if vertical_banner %}has-dashboard-ad{% else %}kb-promo-image-card{% endif %}">
       {% if vertical_banner %}
       <a class="dashboard-ad-link" href="{{ vertical_banner.target_url }}" target="_blank" rel="noopener">
         {% if vertical_banner.media_type == 'video' %}
         <video class="dashboard-ad-video" autoplay muted loop playsinline preload="metadata">
-          <source src="{{ vertical_banner.image_url }}" {% if vertical_banner.video_mime
-            %}type="{{ vertical_banner.video_mime }}" {% endif %} />
+          <source src="{{ vertical_banner.image_url }}" {% if vertical_banner.video_mime %}type="{{ vertical_banner.video_mime }}" {% endif %} />
         </video>
         {% else %}
-        <img src="{{ vertical_banner.image_url }}" alt="{{ vertical_banner.title }}" class="dashboard-ad-image"
-          loading="lazy" />
+        <img src="{{ vertical_banner.image_url }}" alt="{{ vertical_banner.title }}" class="dashboard-ad-image" loading="lazy" />
         {% endif %}
       </a>
       {% else %}
-      <div class="vertical-ad-badge">Promote</div>
-      <div class="sidebar-ad-icon" aria-hidden="true">
-        <i class="bi bi-megaphone-fill"></i>
-      </div>
-      <div class="vertical-ad-content">
-        <h2>Boost your product today</h2>
-        <p>Get your brand seen by active Kimbela shoppers and creators.</p>
-        <a class="vertical-ad-cta"
-          href="{{ url_for('payments.dashboard_ad_package', placement='dashboard-vertical') }}">Start advertising</a>
-      </div>
+      <a class="kb-promo-image-link" href="{{ url_for('payments.dashboard_ad_package', placement='dashboard-vertical') }}" aria-label="Promote Your Business Today! Start Advertising">
+        <img src="{{ url_for('static', filename='assets/img/banner-advertise-square.jpg') }}" alt="Promote Your Business Today! Get noticed. Reach more people. Grow your business. Start Advertising" class="kb-promo-banner-img" loading="lazy" />
+        <span class="sr-only">Boost your product today! Grow your brand and reach more people on Kimbela. Learn more &rarr;</span>
+      </a>
       {% endif %}
     </div>
   </aside>
 
   <!-- ── MAIN CONTENT ── -->
-  <main class="kb-main-content">
+  <main class="main kb-main-content">
 
     <!-- Push Notification Prompt Banner -->
     <div id="push-prompt-banner" class="alert alert-primary alert-dismissible fade show align-items-center mb-4"
@@ -380,77 +362,145 @@ placement='dashboard-top') %}
       }
     </script>
 
-    <!-- HERO BANNER AD -->
-    <div class="kb-hero-banner {% if top_banner_new %}has-ad{% endif %}">
-      <a href="{{ top_banner_url_new }}" {% if top_banner_new %}target="_blank" rel="noopener" {% endif %}>
-        <div class="kb-hero-bg-decor">
-          <div class="circle circle-1"></div>
-          <div class="circle circle-2"></div>
-        </div>
-        <div class="kb-hero-inner">
-          <div class="kb-hero-text">
-            <span class="kb-hero-pill">{{ 'SPONSORED' if top_banner_new else 'FEATURED' }}</span>
-            <h2 class="kb-hero-title">{{ top_banner_new.title if top_banner_new else 'Advertise Here' }}</h2>
-            <p class="kb-hero-desc">
-              {% if top_banner_new and top_banner_new.description %}
-              {{ top_banner_new.description }}
-              {% else %}
-              Promote your brand and reach the right audience on Kimbela. Boost Visibility. Drive Engagement.
+    <!-- ── CENTRAL ROTATING WELCOME & ADVERTISING CAROUSEL ── -->
+    <div class="card carousel kb-carousel-banner kb-hero-banner mb-4 {% if top_banner_new %}has-ad{% endif %}" id="kbWelcomeCarousel" role="region" aria-roledescription="carousel" aria-label="Welcome and announcements">
+      <!-- Carousel Arrows -->
+      <div class="kb-carousel-arrows">
+        <button type="button" class="kb-carousel-arrow prev" aria-label="Previous slide">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+        </button>
+        <button type="button" class="kb-carousel-arrow next" aria-label="Next slide">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+
+      <div class="kb-carousel-track-wrapper">
+        <div class="kb-carousel-track track">
+          <!-- Slide 1: Welcome to Kimbela! -->
+          <div class="kb-carousel-slide kb-carousel-slide-welcome kb-carousel-slide-artwork slide" role="group" aria-roledescription="slide" aria-label="1 of 2: Welcome to Kimbela">
+            <button type="button" class="kb-carousel-full-link" onclick="window.openModal('postModal')" aria-label="Welcome to Kimbela! Meet. Connect. Belong. Start Posting">
+              <img src="{{ url_for('static', filename='assets/img/banner-welcome.jpg') }}" alt="Welcome to Kimbela - Meet. Connect. Belong." class="kb-carousel-full-img" loading="eager" />
+              <span class="sr-only">Welcome to Kimbela! Connect, share and be part of something bigger. Start Posting &rarr;</span>
+            </button>
+          </div>
+
+          <!-- Slide 2: Advertise on Kimbela -->
+          <div class="kb-carousel-slide kb-carousel-slide-ad {% if not top_banner_new %}kb-carousel-slide-artwork{% endif %} slide" role="group" aria-roledescription="slide" aria-label="2 of 2: Advertise on Kimbela">
+            {% if top_banner_new %}
+            <div class="kb-carousel-decor-wave" aria-hidden="true"></div>
+            <div class="kb-carousel-content cap">
+              <span class="kb-hero-pill sp" style="display:none">SPONSORED</span>
+              <h2 class="kb-carousel-title kb-hero-title">{{ top_banner_new.title }}</h2>
+              {% if top_banner_new.description %}
+              <p class="kb-carousel-desc kb-hero-desc">{{ top_banner_new.description }}</p>
               {% endif %}
-            </p>
-            <div class="kb-hero-actions">
-              <span class="kb-hero-cta">{{ top_banner_new.call_to_action if top_banner_new and
-                top_banner_new.call_to_action else 'Start Now' }}</span>
-              <span class="kb-hero-secondary">Learn More</span>
+              <a href="{{ top_banner_url_new }}" class="kb-carousel-cta kb-hero-cta cta" target="_blank" rel="noopener">
+                {{ top_banner_new.call_to_action if top_banner_new.call_to_action else 'Start Advertising →' }}
+              </a>
             </div>
+            <div class="kb-carousel-visual kb-hero-image">
+              {% if top_banner_new.image_url %}
+              <div class="kb-carousel-friends-wrap">
+                <img src="{{ top_banner_new.image_url }}" alt="{{ top_banner_new.title }}" class="kb-carousel-friends-img" loading="lazy" />
+              </div>
+              {% endif %}
+            </div>
+            {% else %}
+            <a href="{{ top_banner_url_new }}" class="kb-carousel-full-link" aria-label="Advertise on Kimbela - Promote Your Business Today! Start Advertising">
+              <img src="{{ url_for('static', filename='assets/img/banner-advertise-wide.jpg') }}" alt="Promote Your Business Today! Get noticed. Reach more people. Grow your business. Start Advertising" class="kb-carousel-full-img" loading="lazy" />
+              <span class="sr-only">Advertise on Kimbela. Reach thousands of customers and grow your business today. Start Advertising →</span>
+            </a>
+            {% endif %}
           </div>
-          {% if top_banner_new and top_banner_new.image_url %}
-          <div class="kb-hero-image">
-            <img src="{{ top_banner_new.image_url }}" alt="{{ top_banner_new.title }}" loading="lazy" />
-          </div>
-          {% endif %}
         </div>
-      </a>
+      </div>
+
+      <!-- Carousel Indicators / Dots -->
+      <div class="kb-carousel-dots" role="tablist" aria-label="Slide dots">
+        <button type="button" class="kb-carousel-dot dot active" role="tab" aria-selected="true" aria-label="Go to slide 1"></button>
+        <button type="button" class="kb-carousel-dot dot" role="tab" aria-selected="false" aria-label="Go to slide 2"></button>
+      </div>
     </div>
 
     <!-- POST COMPOSER -->
-    <div class="kb-composer">
-      <div class="kb-composer-top">
-        <a href="{{ url_for('user.profile') }}">
-          <img src="{{ current_user.profile_pic or url_for('static', filename='assets/img/default-avatar.png') }}"
-            alt="{{ current_user.first_name }}" />
+    <div class="card composer kb-composer mb-4" aria-label="Create a post">
+      <div class="composer-row kb-composer-top">
+        <a href="{{ url_for('user.profile') }}" class="avatar lg">
+          {% if current_user.profile_pic %}
+          <img src="{{ current_user.profile_pic }}" alt="{{ current_user.first_name }}" class="w-full h-full object-cover rounded-full" />
+          {% else %}
+          {{ current_user.first_name[0] if current_user.first_name else 'U' }}
+          {% endif %}
         </a>
-        <div class="kb-composer-input" onclick="window.openModal('postModal')">
+        <div class="prompt kb-composer-input" onclick="window.openModal('postModal')">
           What's on your mind, {{ current_user.first_name }}?
         </div>
       </div>
-      <div class="kb-composer-actions">
-        <div class="kb-composer-btns">
+      <div class="composer-foot kb-composer-actions">
+        <div class="tools kb-composer-btns">
           <button type="button" class="kb-composer-btn photo" data-composer-action="photo"
             aria-controls="postModal">
-            <i class="bi bi-image"></i> <span>Photo</span>
+            <svg class="ic"><use href="#i-image"/></svg> <span class="tl">Photo</span>
           </button>
           <button type="button" class="kb-composer-btn video" data-composer-action="video"
             aria-controls="postModal">
-            <i class="bi bi-camera-video"></i> <span>Video</span>
-          </button>
-          <button type="button" class="kb-composer-btn live" data-composer-action="live"
-            aria-controls="postModal">
-            <i class="bi bi-broadcast"></i> <span>Live</span>
-          </button>
-          <button type="button" class="kb-composer-btn poll" data-composer-action="poll"
-            aria-controls="postModal">
-            <i class="bi bi-bar-chart"></i> <span>Poll</span>
+            <svg class="ic"><use href="#i-video"/></svg> <span class="tl">Video</span>
           </button>
           <button type="button" class="kb-composer-btn feeling" data-composer-action="feeling"
             aria-controls="emojiModal">
-            <i class="bi bi-emoji-smile"></i> <span>Feeling</span>
+            <svg class="ic"><use href="#i-smile"/></svg> <span class="tl">Feeling</span>
+          </button>
+          <button type="button" class="kb-composer-btn live" data-composer-action="live"
+            aria-controls="postModal" style="display:none;">
+            <svg class="ic"><use href="#i-mega"/></svg> <span class="tl">Live</span>
+          </button>
+          <button type="button" class="kb-composer-btn poll" data-composer-action="poll"
+            aria-controls="postModal" style="display:none;">
+            <svg class="ic"><use href="#i-poll"/></svg> <span class="tl">Poll</span>
           </button>
         </div>
         <button type="button" class="kb-post-btn" data-composer-action="post"
           aria-controls="postModal">Post</button>
       </div>
     </div>
+
+    <!-- ── PEOPLE WORTH MEETING TODAY (MATCH STRIP) ── -->
+    {% if random_five and random_five|length > 0 %}
+    <section class="card intro mb-4" aria-label="Introductions">
+      <div class="sec-head">
+        <h2>People worth meeting today</h2>
+        <a href="{{ url_for('match.view_requests') }}">View all matches</a>
+      </div>
+      <p class="sub">Based on your interests and the city you chose.</p>
+      <div class="strip">
+        {% for user in random_five %}
+        <article class="pcard" style="cursor:pointer;" onclick="openProfileModal({{ user.id }})">
+          {% if user.profile_pic %}
+          <img src="{{ user.profile_pic }}" alt="{{ user.first_name }}" class="pcard-img" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;" />
+          {% else %}
+          <svg class="person"><use href="#person"/></svg>
+          {% endif %}
+          {% if user.presence_status == 'online' %}
+          <span class="dot online"><i></i>Online</span>
+          {% elif user.presence_status == 'away' %}
+          <span class="dot away"><i></i>Away</span>
+          {% else %}
+          <span class="dot offline"><i></i>Offline</span>
+          {% endif %}
+          <div class="scrim"></div>
+          <div class="info">
+            <div class="nm">{{ user.first_name }}{% if user.age %}, {{ user.age }}{% endif %}</div>
+            <div class="ct">{{ user.city or user.country or 'Nigeria' }}</div>
+            <div class="mt">{% if user.match_score is not none %}{{ user.match_score }}% match{% else %}Not enough data{% endif %}</div>
+          </div>
+          <button type="button" class="like" aria-label="Like {{ user.first_name }}" onclick="event.stopPropagation(); addFriend({{ user.id }}, this)">
+            <svg class="ic"><use href="#i-heart"/></svg>
+          </button>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
 
     <style>
       /* Compact Mobile Ads styles */
@@ -683,15 +733,28 @@ placement='dashboard-top') %}
             </div>
             {% endif %}
 
-            {% if post.shared_post.video %}
+            {% if post.shared_post.video == 'expired' %}
             <div class="post-media mt-3 relative -mx-4 sm:mx-0 flex justify-center">
-              <video controls class="w-full rounded-2xl max-h-96 autoplay-video" preload="metadata" playsinline
+              <div class="video-expired-placeholder w-full py-8 px-4 rounded-2xl bg-gray-100 text-center text-gray-500 border border-gray-200">
+                <i class="bi bi-clock-history text-2xl text-gray-400 mb-1 block"></i>
+                <span class="text-sm font-medium text-gray-700">Video expired</span>
+                <p class="text-xs text-gray-400 mt-1">Uploaded videos are automatically deleted after 10 days.</p>
+              </div>
+            </div>
+            {% elif post.shared_post.video %}
+            <div class="post-media mt-3 relative -mx-4 sm:mx-0 flex justify-center">
+              <video controls class="w-full rounded-2xl max-h-96 object-contain bg-black autoplay-video" preload="metadata" playsinline
                 poster="{{ post.shared_post.video_thumbnail or '' }}" data-post-id="{{ post.shared_post.id }}"
+                onerror="this.classList.add('hidden'); const fb = this.parentElement.querySelector('.video-error-fallback'); if (fb) fb.classList.remove('hidden');"
                 onloadedmetadata="this.classList.remove('video-loading')"
                 onloadstart="this.classList.add('video-loading')">
                 <source src="{{ post.shared_post.video }}" type="video/mp4" />
                 Your browser does not support the video tag.
               </video>
+              <div class="video-error-fallback hidden w-full py-8 px-4 rounded-2xl bg-gray-100 text-center text-gray-500 border border-gray-200">
+                <i class="bi bi-exclamation-circle text-2xl text-gray-400 mb-1 block"></i>
+                <span class="text-sm">Video is currently unavailable.</span>
+              </div>
               <div
                 class="video-loading-overlay absolute inset-0 bg-gray-900/50 flex items-center justify-center rounded-2xl hidden">
                 <div class="text-center">
@@ -729,15 +792,28 @@ placement='dashboard-top') %}
             <img src="{{ post.gif }}" alt="GIF" class="w-full rounded-2xl max-h-96 object-contain bg-gray-100"
               loading="lazy" />
           </div>
-          {% endif %} {% if post.video %}
+          {% endif %} {% if post.video == 'expired' %}
           <div class="post-media mt-3 relative -mx-4 sm:mx-0 flex justify-center">
-            <video controls class="w-full rounded-2xl max-h-96 autoplay-video" preload="metadata" playsinline
+            <div class="video-expired-placeholder w-full py-8 px-4 rounded-2xl bg-gray-100 text-center text-gray-500 border border-gray-200">
+              <i class="bi bi-clock-history text-2xl text-gray-400 mb-1 block"></i>
+              <span class="text-sm font-medium text-gray-700">Video expired</span>
+              <p class="text-xs text-gray-400 mt-1">Uploaded videos are automatically deleted after 10 days.</p>
+            </div>
+          </div>
+          {% elif post.video %}
+          <div class="post-media mt-3 relative -mx-4 sm:mx-0 flex justify-center">
+            <video controls class="w-full rounded-2xl max-h-96 object-contain bg-black autoplay-video" preload="metadata" playsinline
               poster="{{ post.video_thumbnail or '' }}" data-post-id="{{ post.id }}"
+              onerror="this.classList.add('hidden'); const fb = this.parentElement.querySelector('.video-error-fallback'); if (fb) fb.classList.remove('hidden');"
               onloadedmetadata="this.classList.remove('video-loading')"
               onloadstart="this.classList.add('video-loading')">
               <source src="{{ post.video }}" type="video/mp4" />
               Your browser does not support the video tag.
             </video>
+            <div class="video-error-fallback hidden w-full py-8 px-4 rounded-2xl bg-gray-100 text-center text-gray-500 border border-gray-200">
+              <i class="bi bi-exclamation-circle text-2xl text-gray-400 mb-1 block"></i>
+              <span class="text-sm">Video is currently unavailable.</span>
+            </div>
             <div
               class="video-loading-overlay absolute inset-0 bg-gray-900/50 flex items-center justify-center rounded-2xl hidden">
               <div class="text-center">
@@ -984,12 +1060,10 @@ placement='dashboard-top') %}
             {% endif %}
           </a>
           {% else %}
-          <div class="p-5 text-center">
-            <div class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-rose-50 text-[#f76f69] mb-2"><i class="bi bi-megaphone-fill"></i></div>
-            <h4 class="text-base font-bold text-gray-900">Promote on Kimbela</h4>
-            <p class="text-xs text-gray-500 mt-1 mb-3">Reach active shoppers, professionals, and creators with sponsored placements.</p>
-            <a class="inline-flex items-center px-4 py-1.5 rounded-xl text-xs font-semibold text-white bg-[#f76f69] hover:bg-[#e65d57] transition-colors" href="{{ url_for('payments.dashboard_ad_package', placement='dashboard-vertical') }}">Start advertising</a>
-          </div>
+          <a class="kb-promo-image-link" href="{{ url_for('payments.dashboard_ad_package', placement='dashboard-vertical') }}" aria-label="Promote on Kimbela - Start advertising">
+            <img src="{{ url_for('static', filename='assets/img/banner-advertise-wide.jpg') }}" alt="Promote Your Business Today! Get noticed. Reach more people. Grow your business. Start Advertising" class="kb-promo-banner-img" loading="lazy" />
+            <span class="sr-only">Promote on Kimbela. Reach active shoppers, professionals, and creators with sponsored placements. Start advertising</span>
+          </a>
           {% endif %}
         </div>
         {% endif %}
@@ -1070,12 +1144,10 @@ placement='dashboard-top') %}
             {% endif %}
           </a>
           {% else %}
-          <div class="p-5 text-center">
-            <div class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-rose-50 text-[#f76f69] mb-2"><i class="bi bi-stars"></i></div>
-            <h4 class="text-base font-bold text-gray-900">Featured Showcase</h4>
-            <p class="text-xs text-gray-500 mt-1 mb-3">Highlight your brand, product, or profile to thousands of members.</p>
-            <a class="inline-flex items-center px-4 py-1.5 rounded-xl text-xs font-semibold text-white bg-[#f76f69] hover:bg-[#e65d57] transition-colors" href="{{ url_for('payments.dashboard_ad_package', placement='dashboard-spotlight') }}">Start advertising</a>
-          </div>
+          <a class="kb-promo-image-link" href="{{ url_for('payments.dashboard_ad_package', placement='dashboard-spotlight') }}" aria-label="Featured Showcase - Start advertising">
+            <img src="{{ url_for('static', filename='assets/img/banner-advertise-wide.jpg') }}" alt="Promote Your Business Today! Get noticed. Reach more people. Grow your business. Start Advertising" class="kb-promo-banner-img" loading="lazy" />
+            <span class="sr-only">Featured Showcase. Highlight your brand, product, or profile to thousands of members. Start advertising</span>
+          </a>
           {% endif %}
         </div>
         {% endif %}
@@ -1166,109 +1238,154 @@ placement='dashboard-top') %}
   <!-- ── RIGHT SIDEBAR ── -->
   <aside class="kb-right-sidebar">
 
-    <!-- Marketplace Awareness Banner -->
-    <div class="marketplace-banner mb-4">
-      <div class="banner-image-layer marketplace-image-layer" aria-hidden="true">
-        <span class="banner-image-core"
-          style="background-image: url('{{ url_for('static', filename='assets/img/market.jpeg') }}');"></span>
-      </div>
-      <div class="marketplace-sparkle"></div>
-      <div class="marketplace-badge">Marketplace</div>
-      <div class="marketplace-icon" aria-hidden="true">
-        <i class="bi bi-shop"></i>
-      </div>
-      <h3>Shop the Kimbela market</h3>
-      <p>Trending items, verified sellers, and deals made for you.</p>
-      <a class="marketplace-cta" href="{{ url_for('market.main_market') }}">Explore the market</a>
-    </div>
-
-    <div class="matchmaking-banner mt-4">
-      <div class="banner-image-layer matchmaking-image-layer" aria-hidden="true">
-        <span class="banner-image-core"
-          style="background-image: url('{{ url_for('static', filename='assets/img/love.jpg') }}');"></span>
-      </div>
-      <div class="matchmaking-glow"></div>
-      <div class="matchmaking-badge">Matchmaking</div>
-      <div class="matchmaking-title">
-        <span>Find your</span>
-        <span class="matchmaking-highlight">perfect</span>
-        <span>match on Kimbela</span>
-      </div>
-      <p class="matchmaking-copy">
-        Find compatible people, or boost your profile to increase your matchmaking visibility.
-      </p>
-      <div class="matchmaking-actions">
-        <a class="matchmaking-cta primary" href="{{ url_for('match.requests') }}">Boost Your Profile</a>
-        <a class="matchmaking-cta ghost" href="{{ url_for('match.view_requests') }}">Find Your Match</a>
-      </div>
-      <div class="matchmaking-orbits" aria-hidden="true">
-        <span class="orbit orbit-1"></span>
-        <span class="orbit orbit-2"></span>
-        <span class="orbit orbit-3"></span>
-      </div>
-    </div>
-
-    {% set spotlight_banner = dashboard_ads.get('spotlight_banner') if dashboard_ads else None %}
-    <div class="right-ad-banner-2 mt-4 {% if spotlight_banner %}has-dashboard-ad{% endif %}">
-      {% if spotlight_banner %}
-      <a class="dashboard-ad-link" href="{{ spotlight_banner.target_url }}" target="_blank" rel="noopener">
-        {% if spotlight_banner.media_type == 'video' %}
-        <video class="dashboard-ad-video" autoplay muted loop playsinline preload="metadata">
-          <source src="{{ spotlight_banner.image_url }}" {% if spotlight_banner.video_mime
-            %}type="{{ spotlight_banner.video_mime }}" {% endif %} />
-        </video>
-        {% else %}
-        <img src="{{ spotlight_banner.image_url }}" alt="{{ spotlight_banner.title }}" class="dashboard-ad-image"
-          loading="lazy" />
-        {% endif %}
-      </a>
-      {% else %}
-      <div class="right-ad-2-badge">Promote</div>
-      <div class="sidebar-ad-icon" aria-hidden="true">
-        <i class="bi bi-megaphone-fill"></i>
-      </div>
-      <h2>Boost your product today</h2>
-      <p>Get your brand seen by active Kimbela shoppers and creators.</p>
-      <a class="right-ad-2-cta"
-        href="{{ url_for('payments.dashboard_ad_package', placement='dashboard-spotlight') }}">Start advertising</a>
-      <div class="right-ad-2-sparkles" aria-hidden="true">
-        <span></span>
-        <span></span>
-        <span></span>
-      </div>
-      {% endif %}
-    </div>
-
-    <!-- Trending Groups -->
-    <div class="kb-right-card">
-      <div class="kb-right-card-header">
-        <h3>Trending Groups</h3>
-        <a href="{{ url_for('user.groups_page') }}">View all</a>
-      </div>
-      {% if groups_data is defined and groups_data %}
-      {% for group in groups_data[:4] %}
-      <div class="kb-right-item">
-        <img src="{{ group.cover_pic }}" class="kb-right-item-avatar" alt="{{ group.name }}"
-          width="40" height="40" loading="lazy" />
-        <div class="kb-right-item-info">
-          <div class="kb-right-item-name">{{ group.name }}</div>
-          <div class="kb-right-item-meta">{{ group.member_count_label }}</div>
+    <!-- Profile Strength Card (Dynamic based on completed profile fields) -->
+    {% set profile_fields = [current_user.profile_pic, current_user.bio, current_user.about_me, current_user.interests, current_user.occupation, current_user.city, current_user.marital_status] %}
+    {% set completed_fields = profile_fields | select | list | length %}
+    {% set profile_pct = ((completed_fields / profile_fields|length) * 100) | round | int %}
+    {% if profile_pct < 100 %}
+    <section class="card strength mb-4" id="kbProfileStrengthCard" aria-label="Profile strength">
+      <button type="button" class="strength-close-btn" id="dismissProfileStrengthBtn" aria-label="Dismiss profile completion card" onclick="dismissProfileStrengthCard()" title="Dismiss">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+      <div class="row">
+        <div class="avatar lg" style="overflow:hidden;">
+          {% if current_user.profile_pic %}
+          <img src="{{ current_user.profile_pic }}" alt="{{ current_user.first_name }}" class="w-full h-full object-cover rounded-full" />
+          {% else %}
+          {{ current_user.first_name[0] if current_user.first_name else 'U' }}
+          {% endif %}
         </div>
-        {% if not group.is_member %}
-        <button class="kb-join-btn" onclick="joinGroup('{{ group.id }}', this)">Join</button>
-        {% else %}
-        <a href="{{ url_for('user.group_detail', group_id=group.id) }}" class="kb-join-btn"
-          style="text-decoration:none;display:inline-flex;align-items:center;">View</a>
+        <div><h3>Your profile is {{ profile_pct }}% complete</h3></div>
+      </div>
+      <div class="bar" role="progressbar" aria-valuenow="{{ profile_pct }}" aria-valuemin="0" aria-valuemax="100">
+        <i style="width: {{ profile_pct }}%;"></i>
+      </div>
+      <p class="sub">Complete your bio, interests and details to connect with more people.</p>
+      <a class="btn" href="{{ url_for('user.edit_profile') }}" style="color:#fff">Edit Profile</a>
+    </section>
+    {% endif %}
+
+    <!-- Online Now Card (Dynamic from friends list) -->
+    {% set online_friends = [] %}
+    {% if friends %}
+      {% for friend in friends %}
+        {% if friend.presence_status == 'online' %}
+          {% set _ = online_friends.append(friend) %}
         {% endif %}
+      {% endfor %}
+    {% endif %}
+    {% if online_friends %}
+    <section class="card panel mb-4" aria-label="Online now">
+      <h2>Online now</h2>
+      {% for friend in online_friends[:5] %}
+      <div class="person-row">
+        <div class="avatar sm">
+          {% if friend.profile_pic %}
+          <img src="{{ friend.profile_pic }}" alt="{{ friend.first_name }}" />
+          {% else %}
+          {{ friend.first_name[0] if friend.first_name else 'U' }}
+          {% endif %}
+          <span class="ring"></span>
+        </div>
+        <div class="who">
+          <b>{{ friend.first_name }} {{ friend.last_name[0] }}.</b>
+          <span>{{ friend.city or 'Nigeria' }}</span>
+        </div>
+        <a href="javascript:void(0)" onclick="if(window.openDirectMessage) { window.openDirectMessage('{{ friend.public_id }}', '{{ friend.first_name }}', '{{ friend.profile_pic or '' }}'); } else { window.location.href='{{ url_for('user.view_profile', user_identifier=friend.public_id) }}'; }">Say hi</a>
       </div>
       {% endfor %}
+    </section>
+    {% endif %}
+
+    <!-- Card 1: Marketplace Card -->
+    <div class="marketplace-banner mb-4">
+      <a class="kb-promo-image-link" href="{{ url_for('market.main_market') }}" aria-label="Shop the Kimbela Marketplace - Explore the Market">
+        <img src="{{ url_for('static', filename='assets/img/banner-marketplace.jpg') }}" alt="Kimbela Marketplace - Shop the Kimbela market. Trending Items, Verified Sellers, Great Deals. Explore the Market" class="kb-promo-banner-img" loading="lazy" />
+        <span class="sr-only">Shop the Kimbela Marketplace. Discover amazing deals and support local brands. Explore now &rarr;</span>
+      </a>
+    </div>
+
+    <!-- Card 2: Matchmaking Card -->
+    <div class="matchmaking-banner mt-4">
+      <a class="kb-promo-image-link" href="{{ url_for('match.requests') }}" aria-label="Find your perfect match on Kimbela - Start Matching">
+        <img src="{{ url_for('static', filename='assets/img/banner-matchmaking.jpg') }}" alt="Matchmaking - Find Your Perfect Match on Kimbela. Connect with people who share your interests, values and vibe. Start Matching" class="kb-promo-banner-img" loading="lazy" />
+        <span class="sr-only">Find your perfect match on Kimbela. Connect with like-minded people in your community, or boost your profile to increase your matchmaking visibility. Start Your Profile &rarr;</span>
+      </a>
+    </div>
+
+    <!-- Card 3: Advertising Card -->
+    {% set spotlight_banner = dashboard_ads.get('spotlight_banner') if dashboard_ads else None %}
+    <div class="right-ad-banner-2 mt-4 kb-right-ad-card {% if spotlight_banner %}has-dashboard-ad{% else %}kb-promo-image-card{% endif %}">
+      {% if spotlight_banner %}
+      <a class="dashboard-ad-link" href="{{ spotlight_banner.target_url }}" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:1.1rem;text-decoration:none;color:inherit;width:100%;">
+        {% if spotlight_banner.image_url %}
+        <div class="kb-right-ad-visual" style="flex:0 0 54px;height:54px;overflow:hidden;border-radius:12px;">
+          <img src="{{ spotlight_banner.image_url }}" alt="{{ spotlight_banner.title }}" class="dashboard-ad-image" style="width:100%;height:100%;object-fit:cover;" loading="lazy" />
+        </div>
+        {% endif %}
+        <div class="kb-right-ad-info">
+          <h3 class="kb-right-ad-title">{{ spotlight_banner.title }}</h3>
+          <p class="kb-right-ad-desc">{{ spotlight_banner.description or 'Get your brand seen by active Kimbela shoppers and creators.' }}</p>
+          <span class="kb-right-ad-cta right-ad-2-cta">{{ spotlight_banner.call_to_action or 'Start advertising &rarr;' }}</span>
+        </div>
+      </a>
       {% else %}
-      <div class="text-center p-3 text-gray-500 text-sm">No trending groups found</div>
+      <a class="kb-promo-image-link" href="{{ url_for('payments.dashboard_ad_package', placement='dashboard-spotlight') }}" aria-label="Promote Your Business Today! Start Advertising">
+        <img src="{{ url_for('static', filename='assets/img/banner-advertise-square.jpg') }}" alt="Promote Your Business Today! Get noticed. Reach more people. Grow your business. Start Advertising" class="kb-promo-banner-img" loading="lazy" />
+        <span class="sr-only">Boost your product today! Get your brand seen by active Kimbela shoppers and creators. Start advertising &rarr;</span>
+      </a>
       {% endif %}
+    </div>
+
+    <!-- Card 4: Trending Topics Card -->
+    <div class="kb-right-trending-card">
+      <div class="kb-right-trending-header">
+        <h3>Trending Topics</h3>
+        <span style="display:none;">Trending Groups</span>
+        <a href="{{ url_for('user.groups_page') }}">See all &rarr;</a>
+      </div>
+      <div class="kb-trending-list">
+        <div class="kb-trending-item">
+          <span class="kb-trending-num">1</span>
+          <img src="{{ url_for('static', filename='assets/img/ai-personas/ngozi-eze-v1.webp') }}" class="kb-trending-avatar" alt="Kimbela Community" loading="lazy" />
+          <div class="kb-trending-info">
+            <div class="kb-trending-name">Kimbela Community</div>
+            <div class="kb-trending-posts">12.5K posts</div>
+          </div>
+          <button type="button" class="kb-trending-follow-btn" onclick="this.textContent = (this.textContent === 'Follow' ? 'Following' : 'Follow')">Follow</button>
+        </div>
+        <div class="kb-trending-item">
+          <span class="kb-trending-num">2</span>
+          <img src="{{ url_for('static', filename='assets/img/ai-personas/daniel-brooks-v1.webp') }}" class="kb-trending-avatar" alt="Lifestyle & Wellness" loading="lazy" />
+          <div class="kb-trending-info">
+            <div class="kb-trending-name">Lifestyle & Wellness</div>
+            <div class="kb-trending-posts">8.7K posts</div>
+          </div>
+          <button type="button" class="kb-trending-follow-btn" onclick="this.textContent = (this.textContent === 'Follow' ? 'Following' : 'Follow')">Follow</button>
+        </div>
+        <div class="kb-trending-item">
+          <span class="kb-trending-num">3</span>
+          <img src="{{ url_for('static', filename='assets/img/ai-personas/emeka-obi-v1.webp') }}" class="kb-trending-avatar" alt="Naija Vibes" loading="lazy" />
+          <div class="kb-trending-info">
+            <div class="kb-trending-name">Naija Vibes</div>
+            <div class="kb-trending-posts">7.2K posts</div>
+          </div>
+          <button type="button" class="kb-trending-follow-btn" onclick="this.textContent = (this.textContent === 'Follow' ? 'Following' : 'Follow')">Follow</button>
+        </div>
+        <div class="kb-trending-item">
+          <span class="kb-trending-num">4</span>
+          <img src="{{ url_for('static', filename='assets/img/ai-personas/emily-carter-v1.webp') }}" class="kb-trending-avatar" alt="Business Growth" loading="lazy" />
+          <div class="kb-trending-info">
+            <div class="kb-trending-name">Business Growth</div>
+            <div class="kb-trending-posts">6.1K posts</div>
+          </div>
+          <button type="button" class="kb-trending-follow-btn" onclick="this.textContent = (this.textContent === 'Follow' ? 'Following' : 'Follow')">Follow</button>
+        </div>
+      </div>
     </div>
 
     <!-- Say Hi -->
-    <div class="kb-right-card">
+    <div class="kb-right-card" style="display:none;">
       <div class="kb-right-card-header">
         <h3>Say Hi</h3>
         <a href="{{ url_for('user.explore_users') }}">View all</a>
@@ -1288,34 +1405,6 @@ placement='dashboard-top') %}
       {% else %}
       <p style="text-align:center;color:#9ca3af;font-size:0.85rem;padding:1rem 0;">Connect with new people!</p>
       {% endif %}
-    </div>
-
-    <!-- Popular Hashtags -->
-    <div class="kb-right-card">
-      <div class="kb-right-card-header">
-        <h3>Popular Hashtags</h3>
-      </div>
-      <div class="kb-hashtag-item">
-        <div class="kb-hashtag-icon">#</div>
-        <div>
-          <div class="kb-hashtag-name">Motivation</div>
-          <div class="kb-hashtag-count">2.3K posts</div>
-        </div>
-      </div>
-      <div class="kb-hashtag-item">
-        <div class="kb-hashtag-icon">#</div>
-        <div>
-          <div class="kb-hashtag-name">GrowthMindset</div>
-          <div class="kb-hashtag-count">1.8K posts</div>
-        </div>
-      </div>
-      <div class="kb-hashtag-item">
-        <div class="kb-hashtag-icon">#</div>
-        <div>
-          <div class="kb-hashtag-name">Success</div>
-          <div class="kb-hashtag-count">3.1K posts</div>
-        </div>
-      </div>
     </div>
   </aside>
 </div>
@@ -1757,10 +1846,14 @@ placement='dashboard-top') %}
           <span class="font-medium text-sm text-gray-700">Add to your post</span>
           <div class="flex space-x-1 sm:space-x-2">
             <button type="button" class="p-1.5 sm:p-2 rounded-full hover:bg-white transition-colors bg-white shadow-sm"
-              onclick="validateAndOpenFilePicker()">
+              onclick="validateAndOpenFilePicker()" title="Photo">
               <i class="bi bi-image-fill text-green-500 text-lg"></i>
             </button>
-            <input type="file" name="media" id="mediaInput" accept="image/*" hidden
+            <button type="button" class="p-1.5 sm:p-2 rounded-full hover:bg-white transition-colors bg-white shadow-sm"
+              onclick="validateAndOpenVideoPicker()" title="Video">
+              <i class="bi bi-camera-video-fill text-red-500 text-lg"></i>
+            </button>
+            <input type="file" name="media" id="mediaInput" accept="image/*,video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm" hidden
               onchange="handleFileSelection(this)" />
             <!-- GIF Button -->
             <button type="button" class="p-1.5 sm:p-2 rounded-full hover:bg-white transition-colors bg-white shadow-sm"
@@ -1783,7 +1876,7 @@ placement='dashboard-top') %}
         <!-- File size info -->
         <div class="text-xs text-gray-500 mt-2 text-center bg-blue-50 p-2 rounded-lg">
           <i class="bi bi-info-circle mr-1 text-blue-500"></i>
-          Maximum file size: 100MB. Supported: Images (JPG, PNG, GIF, WebP)
+          Maximum file size: 100MB. Supported: Images (JPG, PNG, GIF, WebP), Videos up to 2 min (MP4, MOV, WebM)
         </div>
       </div>
 
@@ -2748,6 +2841,148 @@ Happy Birthday! Wishing you all the happiness in the world! 🎉🎁</textarea>
       track.scrollBy({ left: getStep(), behavior: "smooth" });
     });
   });
+
+  // Central Welcome & Advertising Carousel Controller
+  (function initKimbelaCarouselBootstrap() {
+    function setupCarousel() {
+      const container = document.getElementById("kbWelcomeCarousel");
+      if (!container) return;
+      const track = container.querySelector(".kb-carousel-track");
+      const slides = container.querySelectorAll(".kb-carousel-slide");
+      const dots = container.querySelectorAll(".kb-carousel-dot");
+      const prevBtn = container.querySelector(".kb-carousel-arrow.prev");
+      const nextBtn = container.querySelector(".kb-carousel-arrow.next");
+      if (!track || slides.length < 2) return;
+
+      let currentIndex = 0;
+      let timer = null;
+      const autoInterval = 6000;
+      const numSlides = slides.length;
+
+      // Defensive inline styling to guarantee exact slide sizing across all browser engines
+      track.style.display = "flex";
+      track.style.width = (numSlides * 100) + "%";
+      slides.forEach((s) => {
+        s.style.flex = "0 0 " + (100 / numSlides) + "%";
+        s.style.width = (100 / numSlides) + "%";
+        s.style.maxWidth = (100 / numSlides) + "%";
+        s.style.minWidth = (100 / numSlides) + "%";
+      });
+
+      function goToSlide(index) {
+        currentIndex = (index + numSlides) % numSlides;
+        const shiftPercent = currentIndex * (100 / numSlides);
+        track.style.transform = `translate3d(-${shiftPercent}%, 0, 0)`;
+        dots.forEach((dot, i) => {
+          dot.classList.toggle("active", i === currentIndex);
+          dot.setAttribute("aria-selected", i === currentIndex ? "true" : "false");
+        });
+      }
+
+      function nextSlide() {
+        goToSlide(currentIndex + 1);
+      }
+
+      function prevSlide() {
+        goToSlide(currentIndex - 1);
+      }
+
+      function startTimer() {
+        stopTimer();
+        timer = setInterval(nextSlide, autoInterval);
+      }
+
+      function stopTimer() {
+        if (timer) {
+          clearInterval(timer);
+          timer = null;
+        }
+      }
+
+      if (nextBtn) {
+        nextBtn.addEventListener("click", function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          nextSlide();
+          startTimer();
+        });
+      }
+
+      if (prevBtn) {
+        prevBtn.addEventListener("click", function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          prevSlide();
+          startTimer();
+        });
+      }
+
+      dots.forEach((dot, idx) => {
+        dot.addEventListener("click", function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          goToSlide(idx);
+          startTimer();
+        });
+      });
+
+      // Pause on hover & focus
+      container.addEventListener("mouseenter", stopTimer);
+      container.addEventListener("mouseleave", startTimer);
+      container.addEventListener("focusin", stopTimer);
+      container.addEventListener("focusout", startTimer);
+
+      // Touch swipe support for mobile
+      let touchStartX = 0;
+      let touchStartY = 0;
+
+      container.addEventListener("touchstart", function(e) {
+        if (e.touches && e.touches.length > 0) {
+          touchStartX = e.touches[0].clientX;
+          touchStartY = e.touches[0].clientY;
+          stopTimer();
+        }
+      }, { passive: true });
+
+      container.addEventListener("touchend", function(e) {
+        if (e.changedTouches && e.changedTouches.length > 0) {
+          const touchEndX = e.changedTouches[0].clientX;
+          const touchEndY = e.changedTouches[0].clientY;
+          const diffX = touchStartX - touchEndX;
+          const diffY = touchStartY - touchEndY;
+          if (Math.abs(diffX) > 40 && Math.abs(diffX) > Math.abs(diffY)) {
+            if (diffX > 0) {
+              nextSlide();
+            } else {
+              prevSlide();
+            }
+          }
+          startTimer();
+        }
+      }, { passive: true });
+
+      // Keyboard navigation
+      container.addEventListener("keydown", function(e) {
+        if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          prevSlide();
+          startTimer();
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault();
+          nextSlide();
+          startTimer();
+        }
+      });
+
+      startTimer();
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", setupCarousel);
+    } else {
+      setupCarousel();
+    }
+  })();
 </script>
 <script>
   const blockedUsersState = { list: [] };
@@ -3152,11 +3387,12 @@ Happy Birthday! Wishing you all the happiness in the world! 🎉🎁</textarea>
   .right-ad-banner-2 {
     position: relative;
     margin: 16px 0 20px;
-    padding: 22px 18px 24px;
-    border-radius: 24px;
-    color: #1E293B;
-    background: linear-gradient(145deg, #ffd7c7 0%, #f7a16b 48%, #caa7ff 100%);
-    box-shadow: 0 18px 34px rgba(170, 92, 76, 0.22);
+    padding: 20px 18px 22px;
+    border-radius: 20px;
+    color: #111827;
+    background: linear-gradient(135deg, #fff1f2 0%, #ffe4e6 100%);
+    border: 1px solid #fecdd3;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
     overflow: hidden;
     animation: none;
   }
@@ -3173,14 +3409,7 @@ Happy Birthday! Wishing you all the happiness in the world! 🎉🎁</textarea>
   }
 
   .right-ad-banner-2::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background:
-      radial-gradient(circle at 18% 18%, rgba(255, 255, 255, 0.55), transparent 38%),
-      radial-gradient(circle at 82% 85%, rgba(255, 255, 255, 0.18), transparent 30%);
-    opacity: 1;
-    animation: none;
+    display: none;
   }
 
   .right-ad-2-badge {
@@ -3201,9 +3430,9 @@ Happy Birthday! Wishing you all the happiness in the world! 🎉🎁</textarea>
     position: relative;
     z-index: 1;
     margin: 14px 0 8px;
-    font-size: 1.2rem;
-    font-weight: 900;
-    color: #4F46E5;
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: #111827;
     text-shadow: none;
   }
 
@@ -3211,9 +3440,9 @@ Happy Birthday! Wishing you all the happiness in the world! 🎉🎁</textarea>
     position: relative;
     z-index: 1;
     margin: 0 0 16px;
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: rgba(79, 41, 67, 0.92);
+    font-size: 0.88rem;
+    font-weight: 400;
+    color: #6b7280;
     opacity: 1;
   }
 
@@ -3223,14 +3452,14 @@ Happy Birthday! Wishing you all the happiness in the world! 🎉🎁</textarea>
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 10px 16px;
+    padding: 8px 18px;
     border-radius: 999px;
-    background: linear-gradient(135deg, #ec8d71 0%, #8B5CF6 100%);
-    color: #fffaf8;
-    font-weight: 800;
-    font-size: 0.85rem;
+    background: var(--kb-primary);
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 0.82rem;
     text-decoration: none;
-    box-shadow: 0 12px 22px rgba(162, 93, 149, 0.24);
+    box-shadow: 0 4px 12px rgba(225, 29, 72, 0.28);
     transition: transform 0.2s ease, box-shadow 0.2s ease;
   }
 
@@ -3502,12 +3731,12 @@ Happy Birthday! Wishing you all the happiness in the world! 🎉🎁</textarea>
     position: relative;
     margin: 18px 0 20px;
     padding: 20px 18px 22px;
-    border-radius: 24px;
+    border-radius: 20px;
     color: #ffffff;
-    background: linear-gradient(135deg, #1d4ed8 0%, #9333ea 45%, #f43f5e 100%);
-    box-shadow: 0 18px 40px rgba(76, 29, 149, 0.35);
+    background: linear-gradient(135deg, #3b0764 0%, #1e1b4b 100%);
+    box-shadow: 0 4px 16px rgba(59, 7, 100, 0.25);
     overflow: hidden;
-    animation: matchmakingFloat 6s ease-in-out infinite;
+    animation: none;
   }
 
   .banner-image-layer {
@@ -3783,28 +4012,30 @@ Happy Birthday! Wishing you all the happiness in the world! 🎉🎁</textarea>
     position: relative;
     margin: 18px 0 26px;
     padding: 20px 18px 22px;
-    border-radius: 24px;
-    color: #0f172a;
-    background: linear-gradient(135deg, #facc15 0%, #fb7185 45%, #38bdf8 100%);
-    box-shadow: 0 18px 40px rgba(251, 113, 133, 0.35);
+    border-radius: 20px;
+    color: #111827;
+    background: #ffffff;
+    border: 1px solid #f0eef5;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
     overflow: hidden;
-    animation: marketplaceFloat 5.5s ease-in-out infinite;
+    animation: none;
   }
 
   .marketplace-banner::before {
     content: "";
     position: absolute;
-    inset: -30%;
-    background: radial-gradient(circle at 80% 10%, rgba(255, 255, 255, 0.6), transparent 45%);
-    opacity: 0.9;
+    right: -25px;
+    bottom: -25px;
+    width: 140px;
+    height: 140px;
+    background: radial-gradient(circle at center, #fb7185 0%, #db2777 45%, #a855f7 90%);
+    opacity: 0.12;
+    border-radius: 50%;
+    pointer-events: none;
   }
 
   .marketplace-sparkle {
-    position: absolute;
-    inset: 0;
-    background: conic-gradient(from 180deg, rgba(255, 255, 255, 0.5), transparent 40%, rgba(255, 255, 255, 0.3), transparent 70%);
-    animation: marketplaceSpin 12s linear infinite;
-    opacity: 0.6;
+    display: none;
   }
 
   .marketplace-badge {
@@ -3849,18 +4080,20 @@ Happy Birthday! Wishing you all the happiness in the world! 🎉🎁</textarea>
     position: relative;
     z-index: 1;
     margin: 0 0 8px;
-    font-size: 1.25rem;
-    font-weight: 900;
-    text-shadow: 0 3px 12px rgba(255, 255, 255, 0.5);
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: #111827;
+    text-shadow: none;
   }
 
   .marketplace-banner p {
     position: relative;
     z-index: 1;
     margin: 0 0 14px;
-    font-size: 0.92rem;
-    font-weight: 600;
-    opacity: 0.9;
+    font-size: 0.88rem;
+    font-weight: 400;
+    color: #6b7280;
+    opacity: 1;
   }
 
   .marketplace-cta {
@@ -3869,20 +4102,20 @@ Happy Birthday! Wishing you all the happiness in the world! 🎉🎁</textarea>
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 10px 16px;
+    padding: 8px 18px;
     border-radius: 999px;
-    background: #0f172a;
+    background: var(--kb-primary);
     color: #ffffff;
     text-decoration: none;
-    font-weight: 800;
-    font-size: 0.85rem;
-    box-shadow: 0 14px 24px rgba(15, 23, 42, 0.35);
+    font-weight: 700;
+    font-size: 0.82rem;
+    box-shadow: 0 4px 12px rgba(225, 29, 72, 0.28);
     transition: transform 0.2s ease, box-shadow 0.2s ease;
   }
 
   .marketplace-cta:hover {
-    transform: translateY(-2px) scale(1.02);
-    box-shadow: 0 18px 30px rgba(15, 23, 42, 0.4);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(225, 29, 72, 0.35);
   }
 
   @keyframes marketplaceFloat {
@@ -4952,27 +5185,29 @@ Happy Birthday! Wishing you all the happiness in the world! 🎉🎁</textarea>
     display: none !important;
   }
 
-  /* Compact fallback sidebar banners when no image/video ad is present */
-  .sidebar-ad-banner:not(.has-dashboard-ad) {
-    min-height: 260px !important;
-    max-height: none !important;
-    padding: 18px !important;
-  }
+  /* Compact fallback sidebar banners on desktop when no image/video ad is present */
+  @media (min-width: 1100px) {
+    .sidebar-ad-banner:not(.has-dashboard-ad) {
+      min-height: 260px !important;
+      max-height: none !important;
+      padding: 18px !important;
+    }
 
-  .vertical-ad-banner:not(.has-dashboard-ad) {
-    min-height: 380px !important;
-    max-height: none !important;
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: flex-start !important;
-    justify-content: flex-start !important;
-    padding: 56px 22px 22px !important;
-  }
+    .vertical-ad-banner:not(.has-dashboard-ad) {
+      min-height: 380px !important;
+      max-height: none !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: flex-start !important;
+      justify-content: flex-start !important;
+      padding: 56px 22px 22px !important;
+    }
 
-  .right-ad-banner-2:not(.has-dashboard-ad) {
-    min-height: unset !important;
-    max-height: none !important;
-    padding: 22px 18px 24px !important;
+    .right-ad-banner-2:not(.has-dashboard-ad) {
+      min-height: unset !important;
+      max-height: none !important;
+      padding: 22px 18px 24px !important;
+    }
   }
 
   .sidebar-ad-banner:not(.has-dashboard-ad) h3,
@@ -5094,6 +5329,90 @@ Happy Birthday! Wishing you all the happiness in the world! 🎉🎁</textarea>
       }
     }
   });
+</script>
+
+<script>
+  (function () {
+    var root = document.documentElement;
+    var btn = document.getElementById('menuBtn');
+    var nav = document.querySelector('.nav') || document.querySelector('.kb-left-sidebar');
+    var scrim = document.getElementById('navScrim');
+    var wide = window.matchMedia('(min-width: 1024px)');
+
+    function sync() {
+      if (!btn) return;
+      var open = wide.matches ? !root.classList.contains('side-collapsed') : (root.classList.contains('drawer-open') || (document.getElementById('mobileSidebar') && document.getElementById('mobileSidebar').classList.contains('translate-x-0')));
+      btn.setAttribute('aria-label', wide.matches ? (open ? 'Collapse menu' : 'Expand menu') : (open ? 'Close menu' : 'Open menu'));
+      btn.setAttribute('aria-expanded', String(open));
+    }
+
+    if (btn) {
+      btn.addEventListener('click', function (e) {
+        if (wide.matches) {
+          var c = root.classList.toggle('side-collapsed');
+          try { localStorage.setItem('kb_side', c ? 'collapsed' : 'expanded'); } catch (e) { }
+          sync();
+        } else {
+          var o = root.classList.toggle('drawer-open');
+          if (o && nav) {
+            var f = nav.querySelector('a, button');
+            if (f) f.focus();
+          }
+          sync();
+        }
+      });
+    }
+
+    if (scrim) {
+      scrim.addEventListener('click', function () {
+        root.classList.remove('drawer-open');
+        sync();
+        if (btn) btn.focus();
+      });
+    }
+
+    document.addEventListener('keydown', function (e) {
+      if (!root.classList.contains('drawer-open')) return;
+      if (e.key === 'Escape') {
+        root.classList.remove('drawer-open');
+        sync();
+        if (btn) btn.focus();
+        return;
+      }
+      if (e.key === 'Tab' && nav) {
+        var links = [].slice.call(nav.querySelectorAll('a, button'));
+        if (links.length > 0) {
+          var first = links[0], last = links[links.length - 1];
+          if (!nav.contains(document.activeElement)) {
+            e.preventDefault();
+            first.focus();
+          } else if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
+      }
+    });
+
+    wide.addEventListener('change', function () {
+      root.classList.remove('drawer-open');
+      sync();
+    });
+
+    window.addEventListener('resize', sync);
+    sync();
+  })();
+
+  window.dismissProfileStrengthCard = function () {
+    var card = document.getElementById('kbProfileStrengthCard');
+    if (card) {
+      card.style.display = 'none';
+      try { localStorage.setItem('kb_dismiss_profile_strength', 'true'); } catch (e) {}
+    }
+  };
 </script>
 {% include 'partials/report_modal.html' %}
 {% endblock %}
