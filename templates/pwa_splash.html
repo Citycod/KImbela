@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#7c3aed" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Kimbela" />
+  <title>Kimbela – Meet. Connect. Belong.</title>
+  <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}" />
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='assets/img/favy.png') }}" />
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/icons/icon-192x192.png') }}" />
+  <noscript>
+    <meta http-equiv="refresh" content="1;url={{ destination }}" />
+  </noscript>
+  <style>
+    :root {
+      color-scheme: light;
+      --kb-splash-bg: #fffdfb;
+      --kb-ink: #111827;
+      --kb-muted: #374151;
+      --kb-purple-light: #e9d5ff;
+      --kb-purple-mid: #a855f7;
+      --kb-purple-brand: #8e44ad;
+      --kb-purple-deep: #7c3aed;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      height: 100%;
+      width: 100%;
+      background-color: var(--kb-splash-bg);
+      color: var(--kb-ink);
+      font-family: 'Poppins', 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    .splash-shell {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 100vh;
+      min-height: 100dvh;
+      width: 100%;
+      padding: env(safe-area-inset-top, 0px) 24px env(safe-area-inset-bottom, 0px);
+      background: linear-gradient(180deg, #faf7ff 0%, #fffdfb 44%, #ffffff 78%);
+      isolation: isolate;
+      opacity: 1;
+      transition: opacity 200ms ease-out;
+    }
+
+    .splash-shell.is-leaving {
+      opacity: 0;
+    }
+
+    /* Top-left soft lavender curved wash matching design reference */
+    .splash-top-wave {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 34vh;
+      max-height: 300px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .splash-spacer {
+      flex: 1 1 20%;
+      min-height: 48px;
+    }
+
+    /* Center brand identity */
+    .splash-brand {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-bottom: clamp(48px, 10vh, 110px);
+      animation: kbSplashReveal 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .splash-logo-wrap {
+      width: clamp(92px, 24vw, 112px);
+      height: clamp(92px, 24vw, 112px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: clamp(14px, 2.8vh, 20px);
+      filter: drop-shadow(0 12px 24px rgba(225, 29, 72, 0.16));
+    }
+
+    .splash-logo {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .splash-wordmark {
+      font-size: clamp(1.95rem, 7.5vw, 2.55rem);
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      line-height: 1.1;
+      color: var(--kb-ink);
+      margin-bottom: 10px;
+    }
+
+    .splash-tagline {
+      font-size: clamp(0.95rem, 3.6vw, 1.08rem);
+      font-weight: 500;
+      letter-spacing: 0.015em;
+      color: var(--kb-muted);
+    }
+
+    /* Bottom layered purple wave & loader */
+    .splash-bottom {
+      position: relative;
+      z-index: 1;
+      width: calc(100% + 48px);
+      margin: 0 -24px;
+      height: clamp(175px, 26vh, 240px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: clamp(28px, 5.5vh, 46px);
+      pointer-events: none;
+    }
+
+    .splash-bottom-wave {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 0;
+    }
+
+    .splash-loader {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      color: #ffffff;
+      text-align: center;
+    }
+
+    .splash-spinner {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2.5px solid rgba(255, 255, 255, 0.34);
+      border-top-color: #ffffff;
+      animation: kbSplashSpin 0.82s linear infinite;
+    }
+
+    .splash-loading-text {
+      font-size: clamp(0.84rem, 3.2vw, 0.94rem);
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      color: rgba(255, 255, 255, 0.96);
+      text-shadow: 0 1px 2px rgba(59, 7, 100, 0.25);
+    }
+
+    .splash-noscript-link {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-decoration: none;
+      pointer-events: auto;
+    }
+
+    @keyframes kbSplashSpin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    @keyframes kbSplashReveal {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .splash-shell {
+        transition: none;
+      }
+      .splash-brand {
+        animation: none;
+      }
+      .splash-spinner {
+        animation: none;
+        border-color: rgba(255, 255, 255, 0.72);
+        border-top-color: #ffffff;
+      }
+    }
+  </style>
+</head>
+<body data-destination="{{ destination }}" data-authenticated="{{ 'true' if is_authenticated else 'false' }}">
+  <main class="splash-shell" id="kimbelaSplashShell" aria-label="Launching Kimbela">
+    <svg class="splash-top-wave" viewBox="0 0 390 260" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="kbTopLavender" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#ede9fe" stop-opacity="0.92" />
+          <stop offset="55%" stop-color="#f3e8ff" stop-opacity="0.6" />
+          <stop offset="100%" stop-color="#fffdfb" stop-opacity="0" />
+        </linearGradient>
+      </defs>
+      <path d="M0,0 L390,0 L390,52 C305,78 235,148 152,188 C94,216 42,226 0,220 Z" fill="url(#kbTopLavender)" />
+      <path d="M0,0 L285,0 C235,62 175,112 96,136 C56,148 22,150 0,145 Z" fill="#ddd6fe" fill-opacity="0.32" />
+    </svg>
+
+    <div class="splash-spacer" aria-hidden="true"></div>
+
+    <section class="splash-brand" aria-label="Kimbela">
+      <div class="splash-logo-wrap">
+        <img src="{{ url_for('static', filename='assets/img/favy.png') }}" alt="Kimbela logo" class="splash-logo" width="104" height="104" />
+      </div>
+      <h1 class="splash-wordmark">KIMBELA</h1>
+      <p class="splash-tagline">Meet. Connect. Belong.</p>
+    </section>
+
+    <div class="splash-bottom">
+      <svg class="splash-bottom-wave" viewBox="0 0 390 210" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="kbWaveBack" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#d8b4fe" stop-opacity="0.58" />
+            <stop offset="100%" stop-color="#a855f7" stop-opacity="0.65" />
+          </linearGradient>
+          <linearGradient id="kbWaveFront" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#b975e8" />
+            <stop offset="50%" stop-color="#8e44ad" />
+            <stop offset="100%" stop-color="#7c3aed" />
+          </linearGradient>
+        </defs>
+        <path d="M0,62 C88,18 168,38 250,64 C308,82 350,64 390,34 L390,210 L0,210 Z" fill="url(#kbWaveBack)" />
+        <path d="M0,84 C74,48 148,118 242,90 C306,70 348,40 390,28 L390,210 L0,210 Z" fill="url(#kbWaveFront)" />
+      </svg>
+
+      <div class="splash-loader" role="status" aria-live="polite">
+        <span class="splash-spinner" aria-hidden="true"></span>
+        <span class="splash-loading-text">Loading your community...</span>
+        <noscript>
+          <a href="{{ destination }}" class="splash-noscript-link">Continue to Kimbela</a>
+        </noscript>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      var destination = {{ destination|tojson }};
+      var shell = document.getElementById("kimbelaSplashShell");
+      var reducedMotion = (
+        typeof window.matchMedia === "function"
+        && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      );
+      var displayMs = reducedMotion ? 400 : 850;
+      var fadeMs = reducedMotion ? 0 : 180;
+
+      try {
+        sessionStorage.setItem("kimbela_pwa_launched", "1");
+      } catch (e) {}
+
+      window.setTimeout(function () {
+        if (shell && fadeMs > 0) {
+          shell.classList.add("is-leaving");
+        }
+        window.setTimeout(function () {
+          window.location.replace(destination);
+        }, fadeMs);
+      }, displayMs);
+    })();
+  </script>
+</body>
+</html>

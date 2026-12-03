@@ -9,6 +9,19 @@
     content="Kimbela is a unique social platform for adults (18+) seeking authentic, meaningful friendships based on respect, integrity, and shared values." />
 <meta name="keywords"
     content="mature dating, friendship platform, meaningful connections, social network, mature singles" />
+<script>
+  (function () {
+    try {
+      var isStandalone = ('standalone' in window.navigator && window.navigator.standalone)
+        || (typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches);
+      if (!isStandalone) return;
+      if (!document.referrer && !sessionStorage.getItem('kimbela_pwa_launched')) {
+        sessionStorage.setItem('kimbela_pwa_launched', '1');
+        window.location.replace('{{ url_for("user.pwa_launch") }}');
+      }
+    } catch (e) {}
+  })();
+</script>
 
 <!-- Favicons -->
 <link href="{{ url_for('static', filename='assets/img/favy.png') }}" rel="icon" />

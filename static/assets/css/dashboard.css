@@ -460,15 +460,15 @@
 
 #mediaPreview,
 #editMediaPreview {
-    max-height: 60vh !important;
-    overflow: hidden !important;
+    max-height: none !important;
+    overflow: visible !important;
 }
 
 #mediaPreview img,
 #mediaPreview video,
 #editMediaPreview img,
 #editMediaPreview video {
-    max-height: 30vh !important;
+    max-height: 26vh !important;
     object-fit: contain !important;
     border-radius: 8px !important;
     border: 1px solid #e5e7eb !important;
@@ -538,7 +538,7 @@
     #mediaPreview video,
     #editMediaPreview img,
     #editMediaPreview video {
-        max-height: 40vh !important;
+        max-height: 28vh !important;
     }
 }
 

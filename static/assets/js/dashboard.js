@@ -896,12 +896,13 @@ const Dropdown = {
             // Handle dropdown toggle (custom attribute to avoid Bootstrap JS conflict)
             const dropdownToggle = e.target.closest('[data-kb-toggle="dropdown"]');
             if (dropdownToggle) {
-                e.preventDefault();
-                e.stopPropagation();
                 const dropdown = dropdownToggle.closest('.dropdown');
-                const menu = dropdown.querySelector('.dropdown-menu');
+                const menu = dropdown ? dropdown.querySelector('.dropdown-menu') : null;
 
                 if (menu) {
+                    e.preventDefault();
+                    e.stopPropagation();
+
                     // Close other dropdowns
                     document.querySelectorAll('.dropdown-menu').forEach(otherMenu => {
                         if (otherMenu !== menu) {
@@ -913,7 +914,7 @@ const Dropdown = {
                     menu.classList.toggle('hidden');
 
                     // Load groups if needed
-                    if (menu.id.includes('groupsDropdownMenu')) {
+                    if (menu.id && menu.id.includes('groupsDropdownMenu')) {
                         if (!menu.classList.contains('hidden')) {
                             Groups.load();
                         }

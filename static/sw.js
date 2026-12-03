@@ -1,6 +1,6 @@
 const KIMBELA_CACHE_PREFIX = 'kimbela-';
-const PRECACHE_NAME = 'kimbela-precache-v6';
-const STATIC_CACHE_NAME = 'kimbela-static-v6';
+const PRECACHE_NAME = 'kimbela-precache-v7';
+const STATIC_CACHE_NAME = 'kimbela-static-v7';
 const OFFLINE_URL = '/offline';
 const ESSENTIAL_PRECACHE_URLS = [
   OFFLINE_URL,

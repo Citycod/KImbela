@@ -2,7 +2,7 @@
   "name": "Kimbela",
   "short_name": "Kimbela",
   "description": "Kimbela Matchmaking, Social and Marketplace Platform",
-  "start_url": "/",
+  "start_url": "/pwa/launch",
   "display": "standalone",
   "background_color": "#fffdfb",
   "theme_color": "#7c3aed",

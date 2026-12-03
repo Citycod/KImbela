@@ -11,6 +11,7 @@ from flask import (
     current_app,
     g,
     abort,
+    make_response,
 )
 from datetime import date
 import ipaddress
@@ -677,6 +678,47 @@ def index():
 def install_app():
     """Public, database-independent PWA installation guide."""
     return render_template("install.html")
+
+
+@user.get("/pwa/launch")
+def pwa_launch():
+    """PWA start_url entry screen showing branded splash before routing by auth state."""
+    raw_next = (request.args.get("next") or "").strip()
+    safe_next = (
+        raw_next
+        if raw_next.startswith("/") and not raw_next.startswith("//") and "\\" not in raw_next
+        else None
+    )
+
+    is_authenticated = bool(getattr(current_user, "is_authenticated", False))
+    if is_authenticated:
+        if safe_next:
+            destination = safe_next
+        elif getattr(current_user, "is_super_admin", False):
+            destination = url_for("admin.admin_dashboard")
+        elif getattr(current_user, "is_admin", False):
+            destination = url_for("admin.admin_reports")
+        else:
+            destination = url_for("user.user_dashboard")
+    else:
+        destination = (
+            url_for("auth.login", next=safe_next)
+            if safe_next
+            else url_for("auth.login")
+        )
+
+    response = make_response(
+        render_template(
+            "pwa_splash.html",
+            destination=destination,
+            is_authenticated=is_authenticated,
+        )
+    )
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    response.headers["Pragma"] = "no-cache"
+    response.headers["Expires"] = "0"
+    response.headers["Vary"] = "Cookie"
+    return response
 
 
 def timeago(dt):
