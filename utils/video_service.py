@@ -430,7 +430,10 @@ def _compress_or_optimize(
     is_mp4 = "mp4" in format_name
     is_h264 = video_codec in ("h264", "avc1")
     is_aac = audio_codec in ("aac", None)
-    is_standard_res = width > 0 and height > 0 and width <= 1920 and height <= 1080
+    # Handle both landscape (1920x1080) and portrait (1080x1920) videos without forced re-encoding
+    is_standard_res = (
+        width > 0 and height > 0 and max(width, height) <= 1920 and min(width, height) <= 1080
+    )
     has_faststart = is_faststart_mp4(input_path) if is_mp4 else False
 
     # 1. Safe Optimization: If already H.264 + AAC + <=1080p + faststart, copy directly.
@@ -443,6 +446,9 @@ def _compress_or_optimize(
     if is_mp4 and is_h264 and is_aac and is_standard_res and not has_faststart:
         cmd = [
             ffmpeg_bin,
+            "-nostdin",
+            "-loglevel",
+            "error",
             "-y",
             "-i",
             input_path,
@@ -454,12 +460,14 @@ def _compress_or_optimize(
         ]
     else:
         # 3. Transcode with sensible settings:
-        # - capped at 1080p (scale='min(1080,iw)':-2)
-        # - libx264, preset fast, crf 23 (visually near-lossless)
-        # - aac 128k
-        # - +faststart (enables streaming playback before full download)
+        # - capped at 1080p width (scale='min(1080,iw)':-2)
+        # - libx264, preset veryfast, yuv420p for broad browser playback
+        # - aac 128k, +faststart for progressive streaming
         cmd = [
             ffmpeg_bin,
+            "-nostdin",
+            "-loglevel",
+            "error",
             "-y",
             "-i",
             input_path,
@@ -468,9 +476,13 @@ def _compress_or_optimize(
             "-c:v",
             "libx264",
             "-preset",
-            "fast",
+            "veryfast",
             "-crf",
             "23",
+            "-pix_fmt",
+            "yuv420p",
+            "-threads",
+            "2",
             "-c:a",
             "aac",
             "-b:a",
@@ -481,7 +493,13 @@ def _compress_or_optimize(
         ]
 
     try:
-        res = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+        transcode_timeout = int(os.environ.get("VIDEO_TRANSCODE_TIMEOUT_SECONDS", "45"))
+    except (TypeError, ValueError):
+        transcode_timeout = 45
+    transcode_timeout = max(5, transcode_timeout)
+
+    try:
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=transcode_timeout)
         if res.returncode != 0:
             logger.error("FFmpeg compression failed: %s", res.stderr)
             raise VideoProcessingError(
@@ -491,7 +509,7 @@ def _compress_or_optimize(
     except subprocess.TimeoutExpired as exc:
         raise VideoProcessingError(
             "compression_timeout",
-            "Video processing timed out. Please try a shorter or smaller video.",
+            "Video processing timed out. Please try a shorter or smaller MP4 video.",
         ) from exc
 
 

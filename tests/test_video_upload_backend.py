@@ -503,3 +503,59 @@ def test_preserves_image_posts(test_user, db):
         assert post.id is not None
         assert post.image == "https://res.cloudinary.com/demo/image/upload/sample.jpg"
         assert post.video is None
+
+
+def test_portrait_1080p_mp4_skips_software_reencode(tmp_path):
+    from utils.video_service import _compress_or_optimize
+
+    src = tmp_path / "portrait.mp4"
+    dst = tmp_path / "out.mp4"
+    src.write_bytes(b"ftypmp42")
+    metadata = {
+        "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+        "video_codec": "h264",
+        "audio_codec": "aac",
+        "width": 1080,
+        "height": 1920,
+    }
+
+    with patch("shutil.which", return_value="/usr/bin/ffmpeg"):
+        with patch("utils.video_service.is_faststart_mp4", return_value=True):
+            with patch("subprocess.run") as mock_subproc:
+                _compress_or_optimize(str(src), str(dst), metadata, ".mp4")
+                mock_subproc.assert_not_called()
+                assert dst.read_bytes() == b"ftypmp42"
+
+        with patch("utils.video_service.is_faststart_mp4", return_value=False):
+            with patch("subprocess.run") as mock_subproc:
+                mock_subproc.return_value = MagicMock(returncode=0, stderr="")
+                _compress_or_optimize(str(src), str(dst), metadata, ".mp4")
+                mock_subproc.assert_called_once()
+                cmd = mock_subproc.call_args.args[0]
+                assert "-c" in cmd and "copy" in cmd
+                assert "libx264" not in cmd
+
+
+def test_compression_timeout_raises_clean_error(test_user):
+    import subprocess
+
+    mp4_bytes = build_test_mp4_bytes(15.0)
+    file_storage = FileStorage(
+        stream=io.BytesIO(mp4_bytes),
+        filename="timeout.mp4",
+        content_type="video/mp4",
+    )
+
+    with patch("shutil.which", return_value="/usr/bin/ffmpeg"):
+        with patch(
+            "subprocess.run",
+            side_effect=subprocess.TimeoutExpired(cmd="ffmpeg", timeout=45),
+        ):
+            with pytest.raises(FeedPostCreationError) as exc_info:
+                create_feed_post(
+                    author=test_user,
+                    content="Slow video upload",
+                    media_file=file_storage,
+                )
+
+            assert exc_info.value.code == "compression_timeout"

@@ -752,17 +752,27 @@ const Loader = {
     },
 
     quick(button, action = 'show') {
+        if (!button) return;
         if (action === 'show') {
+            if (button.dataset.isLoading === 'true') {
+                button.disabled = true;
+                return;
+            }
             const originalText = button.innerHTML;
             button.dataset.originalText = originalText;
-            button.innerHTML = `<span class="inline-flex items-center gap-1"><span class="tiny-loader xs white"></span>${button.textContent.trim()}</span>`;
+            button.dataset.isLoading = 'true';
+            const label = button.textContent ? button.textContent.trim() : 'Loading...';
+            button.innerHTML = `<span class="inline-flex items-center gap-1"><span class="tiny-loader xs white"></span>${label}</span>`;
             button.disabled = true;
+            button.setAttribute('aria-busy', 'true');
         } else {
             if (button.dataset.originalText) {
                 button.innerHTML = button.dataset.originalText;
                 delete button.dataset.originalText;
             }
+            delete button.dataset.isLoading;
             button.disabled = false;
+            button.removeAttribute('aria-busy');
         }
     }
 };
@@ -4018,13 +4028,46 @@ window.handleFileSelection = function(input) {
     const uploadPercentage = document.getElementById('uploadPercentage');
     const uploadStatus = document.getElementById('uploadStatus');
     const uploadSpeed = document.getElementById('uploadSpeed');
+    const uploadTimeRemaining = document.getElementById('uploadTimeRemaining');
+    const uploadFileName = document.getElementById('uploadFileName');
+    const videoUploadDetails = document.getElementById('videoUploadDetails');
+    const videoProcessingBar = document.getElementById('videoProcessingBar');
+    const videoProcessingStatus = document.getElementById('videoProcessingStatus');
+
+    PostUploader.clearError();
 
     if (!input || !input.files || !input.files[0]) return;
 
     const file = input.files[0];
 
-    // Clear previous preview
-    if (preview) preview.innerHTML = '';
+    // Clear previous preview and GIF selection so media state stays consistent
+    if (preview) {
+        preview.classList.remove('hidden');
+        preview.innerHTML = '';
+    }
+    const selectedGifUrl = document.getElementById('selectedGifUrl');
+    if (selectedGifUrl) selectedGifUrl.value = '';
+    const createPostForm = document.getElementById('createPostForm');
+    if (createPostForm) delete createPostForm.dataset.selectedGif;
+
+    const initReadyProgress = (isVideo) => {
+        if (!uploadProgressContainer) return;
+        uploadProgressContainer.classList.remove('hidden');
+        if (uploadFileName) uploadFileName.textContent = file.name || 'Selected media';
+        if (uploadProgressBar) uploadProgressBar.style.width = '0%';
+        if (uploadPercentage) uploadPercentage.textContent = '0%';
+        if (uploadStatus) uploadStatus.textContent = 'Ready to upload';
+        if (uploadSpeed) uploadSpeed.textContent = '-';
+        if (uploadTimeRemaining) uploadTimeRemaining.textContent = '';
+        if (videoUploadDetails) {
+            videoUploadDetails.classList.toggle('hidden', !isVideo);
+        }
+        if (videoProcessingBar) videoProcessingBar.style.width = '0%';
+        if (videoProcessingStatus) {
+            videoProcessingStatus.textContent = 'Waiting for upload...';
+            videoProcessingStatus.className = 'text-purple-700 font-medium';
+        }
+    };
 
     // Validate file size (100MB limit)
     const maxSize = 100 * 1024 * 1024; // 100MB
@@ -4034,7 +4077,10 @@ window.handleFileSelection = function(input) {
         return;
     }
 
-    if (file.type && file.type.startsWith('video/')) {
+    const isVideoFile = Boolean(file.type && file.type.startsWith('video/')) ||
+        /\.(mp4|mov|m4v|webm)$/i.test(file.name || '');
+
+    if (isVideoFile) {
         const tempVideo = document.createElement('video');
         tempVideo.preload = 'metadata';
         const objectUrl = URL.createObjectURL(file);
@@ -4049,26 +4095,14 @@ window.handleFileSelection = function(input) {
                 return;
             }
             showFilePreview(file, preview);
-            if (uploadProgressContainer) {
-                uploadProgressContainer.classList.remove('hidden');
-                uploadProgressBar.style.width = '0%';
-                uploadPercentage.textContent = '0%';
-                uploadStatus.textContent = 'Ready to upload';
-                uploadSpeed.textContent = '-';
-            }
+            initReadyProgress(true);
         };
 
         tempVideo.onerror = function() {
             URL.revokeObjectURL(objectUrl);
             // Fallback for browsers unable to decode locally: server will validate
             showFilePreview(file, preview);
-            if (uploadProgressContainer) {
-                uploadProgressContainer.classList.remove('hidden');
-                uploadProgressBar.style.width = '0%';
-                uploadPercentage.textContent = '0%';
-                uploadStatus.textContent = 'Ready to upload';
-                uploadSpeed.textContent = '-';
-            }
+            initReadyProgress(true);
         };
 
         tempVideo.src = objectUrl;
@@ -4077,15 +4111,7 @@ window.handleFileSelection = function(input) {
 
     // Show preview immediately for non-video files
     showFilePreview(file, preview);
-
-    // Show upload progress container
-    if (uploadProgressContainer) {
-        uploadProgressContainer.classList.remove('hidden');
-        uploadProgressBar.style.width = '0%';
-        uploadPercentage.textContent = '0%';
-        uploadStatus.textContent = 'Ready to upload';
-        uploadSpeed.textContent = '-';
-    }
+    initReadyProgress(false);
 };
 
 function showFilePreview(file, previewContainer) {
@@ -4221,9 +4247,12 @@ function simulateVideoUploadProgress() {
 }
 
 window.removeFilePreview = function(button) {
+    PostUploader.cancelActiveUpload(false);
+
     const previewContainer = document.getElementById('mediaPreview');
     const fileInput = document.getElementById('mediaInput');
     const uploadProgressContainer = document.getElementById('uploadProgressContainer');
+    const videoUploadDetails = document.getElementById('videoUploadDetails');
 
     if (previewContainer) {
         previewContainer.innerHTML = '';
@@ -4233,10 +4262,15 @@ window.removeFilePreview = function(button) {
         fileInput.value = '';
     }
 
+    if (videoUploadDetails) {
+        videoUploadDetails.classList.add('hidden');
+    }
+
     if (uploadProgressContainer) {
         uploadProgressContainer.classList.add('hidden');
     }
 
+    PostUploader.clearError();
     Toast.show('File removed', 'info');
 };
 
@@ -4290,77 +4324,259 @@ const MediaPreview = {
 // AJAX POST UPLOAD
 // ========================================
 
-const PostUploader = {
-    async uploadWithProgress(form, submitBtn) {
-        const formData = new FormData(form);
-        const postContent = formData.get('post_content');
-        const mediaFile = formData.get('media');
+const POST_UPLOAD_TIMEOUT_MS = 180000;
+const POST_FETCH_TIMEOUT_MS = 30000;
 
-        if (!postContent && !mediaFile) {
-            Toast.show('Please add some content or media to your post', 'warning');
+function extractPostFormFields(form) {
+    const formData = new FormData(form);
+    const rawContent = formData.get('post_content');
+    const postContent = typeof rawContent === 'string' ? rawContent.trim() : '';
+    const mediaInput = document.getElementById('mediaInput');
+    const mediaFromInput = mediaInput && mediaInput.files ? mediaInput.files[0] : null;
+    const rawMedia = formData.get('media');
+    const mediaFromForm = rawMedia && typeof rawMedia === 'object' && rawMedia.size > 0 ? rawMedia : null;
+    const mediaFile = (mediaFromInput && mediaFromInput.size > 0) ? mediaFromInput : mediaFromForm;
+
+    const selectedGifEl = document.getElementById('selectedGifUrl');
+    const rawGif = formData.get('gif_url') || (selectedGifEl && selectedGifEl.value) || (form.dataset && form.dataset.selectedGif) || '';
+    const gifUrl = typeof rawGif === 'string' ? rawGif.trim() : '';
+    if (gifUrl && !formData.get('gif_url')) {
+        formData.set('gif_url', gifUrl);
+    }
+
+    return { formData, postContent, mediaFile, gifUrl };
+}
+
+function parseUploadHttpResponse(status, responseText, contentType = '', responseUrl = '') {
+    const normalizedType = (contentType || '').toLowerCase();
+    const text = typeof responseText === 'string' ? responseText : '';
+    let json = null;
+
+    if (text && (normalizedType.includes('application/json') || text.trim().startsWith('{'))) {
+        try {
+            json = JSON.parse(text);
+        } catch (_) {
+            json = null;
+        }
+    }
+
+    if (responseUrl && /\/login(?:[?#]|$)/i.test(responseUrl)) {
+        return { ok: false, error: 'Your session expired. Please sign in again before posting.' };
+    }
+
+    if (status >= 200 && status < 300 && json && typeof json.success === 'boolean') {
+        if (json.success) {
+            return { ok: true, data: json };
+        }
+        return { ok: false, error: json.error || 'Failed to create post.' };
+    }
+
+    if (json && json.error) {
+        return { ok: false, error: json.error };
+    }
+
+    if (status === 413) {
+        return { ok: false, error: 'File is too large! Maximum allowed upload size is 100MB.' };
+    }
+    if (status === 400) {
+        return { ok: false, error: 'Invalid request or expired security token. Please refresh and try again.' };
+    }
+    if (status === 401 || status === 403) {
+        return { ok: false, error: 'Your session expired or you do not have permission to post.' };
+    }
+    if (status === 502 || status === 504) {
+        return { ok: false, error: 'The upload timed out while processing on the server. Please try a shorter or smaller video.' };
+    }
+    if (status >= 200 && status < 300) {
+        return { ok: false, error: 'Unexpected server response while creating post. Please refresh and check your feed.' };
+    }
+
+    return { ok: false, error: 'Upload failed. Please check your connection and try again.' };
+}
+
+function resetPostFormState(form) {
+    if (form) {
+        form.reset();
+        delete form.dataset.selectedGif;
+    }
+    const mediaInput = document.getElementById('mediaInput');
+    if (mediaInput) mediaInput.value = '';
+    const mediaPreview = document.getElementById('mediaPreview');
+    if (mediaPreview) {
+        mediaPreview.innerHTML = '';
+        mediaPreview.classList.remove('hidden');
+    }
+    const selectedGifUrl = document.getElementById('selectedGifUrl');
+    if (selectedGifUrl) selectedGifUrl.value = '';
+    if (typeof window.clearPostLocation === 'function') {
+        window.clearPostLocation();
+    } else {
+        const locationInput = document.getElementById('postLocationInput');
+        if (locationInput) locationInput.value = '';
+    }
+}
+
+const PostUploader = {
+    _activeXhr: null,
+    _processingInterval: null,
+    _processingStarted: false,
+    _uploadStartTime: null,
+    _hideTimeout: null,
+
+    showError(message) {
+        const errorBox = document.getElementById('postFormError');
+        if (!errorBox) return;
+        errorBox.textContent = message;
+        errorBox.classList.remove('hidden');
+    },
+
+    clearError() {
+        const errorBox = document.getElementById('postFormError');
+        if (!errorBox) return;
+        errorBox.textContent = '';
+        errorBox.classList.add('hidden');
+    },
+
+    stopProcessingSimulation() {
+        if (this._processingInterval) {
+            clearInterval(this._processingInterval);
+            this._processingInterval = null;
+        }
+        this._processingStarted = false;
+    },
+
+    cancelActiveUpload(userInitiated = true) {
+        const xhr = this._activeXhr;
+        this.stopProcessingSimulation();
+        if (xhr) {
+            this._activeXhr = null;
+            xhr._cancelledByUser = userInitiated;
+            xhr.abort();
+            return true;
+        }
+        return false;
+    },
+
+    async uploadWithProgress(form, submitBtn) {
+        const { formData, postContent, mediaFile, gifUrl } = extractPostFormFields(form);
+
+        if (!postContent && !mediaFile && !gifUrl) {
+            const msg = 'Please add some content, media, or a GIF to your post.';
+            this.showError(msg);
+            Toast.show(msg, 'warning');
             return false;
         }
 
-        const xhr = new XMLHttpRequest();
+        this.clearError();
+        this.stopProcessingSimulation();
+        if (this._hideTimeout) {
+            clearTimeout(this._hideTimeout);
+            this._hideTimeout = null;
+        }
 
-        // Show progress UI
+        const xhr = new XMLHttpRequest();
+        this._activeXhr = xhr;
+        this._uploadStartTime = Date.now();
+        xhr.timeout = POST_UPLOAD_TIMEOUT_MS;
+
         this.showUploadProgress(mediaFile);
+
+        const cancelBtn = document.getElementById('uploadCancelBtn');
+        if (cancelBtn) {
+            cancelBtn.classList.remove('hidden');
+        }
+
+        const cleanupUploadUi = () => {
+            this._activeXhr = null;
+            this.stopProcessingSimulation();
+            if (cancelBtn) {
+                cancelBtn.classList.add('hidden');
+            }
+        };
 
         return new Promise((resolve, reject) => {
             xhr.upload.addEventListener('progress', (e) => {
-                if (e.lengthComputable) {
-                    const percentComplete = (e.loaded / e.total) * 100;
+                if (e.lengthComputable && e.total > 0) {
+                    const percentComplete = Math.min(100, (e.loaded / e.total) * 100);
                     this.updateProgress(percentComplete, e.loaded, e.total);
                 }
             });
 
             xhr.addEventListener('load', () => {
-                if (xhr.status === 200) {
-                    try {
-                        const response = JSON.parse(xhr.responseText);
-                        if (response.success) {
-                            Toast.show('Post created successfully!', 'success');
-                            form.reset();
-                            const mediaInput = document.getElementById('mediaInput');
-                            if (mediaInput) mediaInput.value = '';
-                            const mediaPreview = document.getElementById('mediaPreview');
-                            if (mediaPreview) {
-                                mediaPreview.innerHTML = '';
-                                mediaPreview.classList.add('hidden');
-                            }
-                            const selectedGifUrl = document.getElementById('selectedGifUrl');
-                            if (selectedGifUrl) selectedGifUrl.value = '';
-                            
-                            setTimeout(() => location.reload(), 1500);
-                            resolve(true);
-                        } else {
-                            Toast.show(response.error || 'Failed to create post', 'danger');
-                            reject(new Error(response.error));
-                        }
-                    } catch (e) {
-                        // If response is HTML (regular form submit), reload page
-                        Toast.show('Post created!', 'success');
-                        setTimeout(() => location.reload(), 1000);
-                        resolve(true);
+                cleanupUploadUi();
+                const contentType = typeof xhr.getResponseHeader === 'function'
+                    ? (xhr.getResponseHeader('Content-Type') || '')
+                    : '';
+                const parsed = parseUploadHttpResponse(
+                    xhr.status,
+                    xhr.responseText,
+                    contentType,
+                    xhr.responseURL || ''
+                );
+
+                if (parsed.ok) {
+                    const progressBar = document.getElementById('uploadProgressBar');
+                    const percentage = document.getElementById('uploadPercentage');
+                    const status = document.getElementById('uploadStatus');
+                    const speed = document.getElementById('uploadSpeed');
+                    const timeRemaining = document.getElementById('uploadTimeRemaining');
+                    const videoBar = document.getElementById('videoProcessingBar');
+                    const videoStatus = document.getElementById('videoProcessingStatus');
+
+                    if (progressBar) progressBar.style.width = '100%';
+                    if (percentage) percentage.textContent = '100%';
+                    if (status) status.textContent = 'Post created!';
+                    if (speed) speed.textContent = 'Done';
+                    if (timeRemaining) timeRemaining.textContent = '';
+                    if (videoBar) videoBar.style.width = '100%';
+                    if (videoStatus) {
+                        videoStatus.textContent = 'Complete!';
+                        videoStatus.className = 'text-green-600 font-medium';
                     }
+
+                    Toast.show('Post created successfully!', 'success');
+                    resetPostFormState(form);
+                    this.hideUploadProgress();
+                    if (typeof window.closeModal === 'function') {
+                        window.closeModal('postModal');
+                    }
+                    setTimeout(() => location.reload(), 900);
+                    resolve(true);
                 } else {
-                    let errorMsg = 'Upload failed. Please try again.';
-                    try {
-                        const errResp = JSON.parse(xhr.responseText);
-                        if (errResp && errResp.error) {
-                            errorMsg = errResp.error;
-                        }
-                    } catch (_) {}
-                    Toast.show(errorMsg, 'danger');
-                    reject(new Error(errorMsg));
+                    const statusEl = document.getElementById('uploadStatus');
+                    const videoStatus = document.getElementById('videoProcessingStatus');
+                    if (statusEl) statusEl.textContent = 'Upload failed';
+                    if (videoStatus) {
+                        videoStatus.textContent = 'Failed';
+                        videoStatus.className = 'text-red-600 font-medium';
+                    }
+                    this.showError(parsed.error);
+                    reject(new Error(parsed.error));
                 }
-                this.hideUploadProgress();
             });
 
             xhr.addEventListener('error', () => {
-                Toast.show('Network error. Please check your connection.', 'danger');
-                this.hideUploadProgress();
-                reject(new Error('Network error'));
+                cleanupUploadUi();
+                const msg = 'Network error during upload. Please check your connection and try again.';
+                this.showError(msg);
+                reject(new Error(msg));
+            });
+
+            xhr.addEventListener('timeout', () => {
+                cleanupUploadUi();
+                const msg = 'Upload timed out. Please check your connection or try a smaller/shorter video.';
+                const statusEl = document.getElementById('uploadStatus');
+                if (statusEl) statusEl.textContent = 'Timed out';
+                this.showError(msg);
+                reject(new Error(msg));
+            });
+
+            xhr.addEventListener('abort', () => {
+                cleanupUploadUi();
+                const err = new Error('Upload cancelled.');
+                err.isAbort = true;
+                this.hideUploadProgress(true);
+                reject(err);
             });
 
             xhr.open('POST', form.action);
@@ -4376,19 +4592,35 @@ const PostUploader = {
     showUploadProgress(file) {
         const progressContainer = document.getElementById('uploadProgressContainer');
         const fileName = document.getElementById('uploadFileName');
+        const progressBar = document.getElementById('uploadProgressBar');
+        const percentage = document.getElementById('uploadPercentage');
+        const status = document.getElementById('uploadStatus');
+        const speed = document.getElementById('uploadSpeed');
+        const timeRemaining = document.getElementById('uploadTimeRemaining');
 
         if (progressContainer) {
             progressContainer.classList.remove('hidden');
         }
-
         if (fileName && file) {
             fileName.textContent = file.name;
         }
+        if (progressBar) progressBar.style.width = '0%';
+        if (percentage) percentage.textContent = '0%';
+        if (status) status.textContent = 'Uploading...';
+        if (speed) speed.textContent = '-';
+        if (timeRemaining) timeRemaining.textContent = '';
 
-        // Show video processing details if it's a video
+        const isVideo = Boolean(file && ((file.type && file.type.startsWith('video/')) || /\.(mp4|mov|m4v|webm)$/i.test(file.name || '')));
         const videoDetails = document.getElementById('videoUploadDetails');
-        if (videoDetails && file && file.type.startsWith('video/')) {
-            videoDetails.classList.remove('hidden');
+        const videoBar = document.getElementById('videoProcessingBar');
+        const videoStatus = document.getElementById('videoProcessingStatus');
+        if (videoDetails) {
+            videoDetails.classList.toggle('hidden', !isVideo);
+        }
+        if (videoBar) videoBar.style.width = '0%';
+        if (videoStatus) {
+            videoStatus.textContent = isVideo ? 'Waiting for upload...' : '';
+            videoStatus.className = 'text-purple-700 font-medium';
         }
     },
 
@@ -4408,95 +4640,110 @@ const PostUploader = {
         }
 
         if (status) {
-            if (percent < 100) {
-                status.textContent = 'Uploading...';
-            } else {
-                status.textContent = 'Processing...';
-            }
+            status.textContent = percent < 100
+                ? 'Uploading...'
+                : 'Finalizing upload & processing on server...';
         }
 
-        // Calculate upload speed
         if (speed) {
-            const uploadSpeed = this.calculateSpeed(loaded, total, percent);
-            speed.textContent = uploadSpeed;
+            speed.textContent = percent < 100 ? this.calculateSpeed(loaded) : 'Uploaded';
         }
 
-        // Calculate time remaining
-        if (timeRemaining && percent < 100) {
-            const remaining = this.calculateTimeRemaining(loaded, total, percent);
-            timeRemaining.textContent = remaining;
+        if (timeRemaining) {
+            timeRemaining.textContent = percent < 100
+                ? this.calculateTimeRemaining(loaded, total)
+                : 'Processing...';
         }
 
-        // Update video processing progress if needed
         if (percent >= 100) {
             this.simulateVideoProcessing();
         }
     },
 
-    calculateSpeed(loaded, total, percent) {
-        // Simulate speed calculation
-        const speeds = ['500 KB/s', '750 KB/s', '1.2 MB/s', '850 KB/s', '2.1 MB/s', '1.5 MB/s'];
-        return speeds[Math.floor(Math.random() * speeds.length)];
+    calculateSpeed(loaded) {
+        const elapsedSeconds = this._uploadStartTime
+            ? Math.max(0.25, (Date.now() - this._uploadStartTime) / 1000)
+            : 1;
+        const bytesPerSecond = loaded / elapsedSeconds;
+        if (!Number.isFinite(bytesPerSecond) || bytesPerSecond <= 0) return '-';
+        if (bytesPerSecond >= 1024 * 1024) {
+            return `${(bytesPerSecond / (1024 * 1024)).toFixed(1)} MB/s`;
+        }
+        if (bytesPerSecond >= 1024) {
+            return `${Math.round(bytesPerSecond / 1024)} KB/s`;
+        }
+        return `${Math.round(bytesPerSecond)} B/s`;
     },
 
-    calculateTimeRemaining(loaded, total, percent) {
-        if (percent === 0) return 'Calculating...';
+    calculateTimeRemaining(loaded, total) {
+        if (!loaded || !total || loaded <= 0) return 'Calculating...';
+        const elapsedSeconds = this._uploadStartTime
+            ? Math.max(0.25, (Date.now() - this._uploadStartTime) / 1000)
+            : 1;
+        const bytesPerSecond = loaded / elapsedSeconds;
+        if (!Number.isFinite(bytesPerSecond) || bytesPerSecond <= 0) return 'Calculating...';
 
-        const remainingBytes = total - loaded;
-        const bytesPerPercent = loaded / percent;
-        const remainingPercent = 100 - percent;
-        const remainingBytes2 = bytesPerPercent * remainingPercent;
-
-        // Estimate time (very rough estimate)
-        const secondsRemaining = Math.round(remainingBytes2 / (1024 * 500)); // Assume 500KB/s
-
+        const secondsRemaining = Math.max(0, Math.round((total - loaded) / bytesPerSecond));
         if (secondsRemaining < 60) {
             return `${secondsRemaining}s remaining`;
-        } else {
-            const minutes = Math.floor(secondsRemaining / 60);
-            const seconds = secondsRemaining % 60;
-            return `${minutes}m ${seconds}s remaining`;
         }
+        const minutes = Math.floor(secondsRemaining / 60);
+        const seconds = secondsRemaining % 60;
+        return `${minutes}m ${seconds}s remaining`;
     },
 
     simulateVideoProcessing() {
+        if (this._processingStarted) return;
+        const videoDetails = document.getElementById('videoUploadDetails');
+        if (videoDetails && videoDetails.classList.contains('hidden')) return;
+
         const videoBar = document.getElementById('videoProcessingBar');
         const videoStatus = document.getElementById('videoProcessingStatus');
-
         if (!videoBar || !videoStatus) return;
 
-        let progress = 0;
-        const interval = setInterval(() => {
-            progress += 2;
-            if (progress > 100) progress = 100;
+        this._processingStarted = true;
+        let progress = 10;
+        videoBar.style.width = `${progress}%`;
+        videoStatus.textContent = 'Verifying video on server...';
+        videoStatus.className = 'text-purple-600 font-medium';
 
-            videoBar.style.width = progress + '%';
-
-            if (progress < 30) videoStatus.textContent = 'Analyzing...';
-            else if (progress < 60) videoStatus.textContent = 'Encoding...';
-            else if (progress < 90) videoStatus.textContent = 'Optimizing...';
-            else videoStatus.textContent = 'Finalizing...';
-
-            if (progress >= 100) {
-                clearInterval(interval);
-                videoStatus.textContent = 'Complete!';
-                videoStatus.className = 'text-green-600 font-medium';
+        this._processingInterval = setInterval(() => {
+            if (progress < 92) {
+                progress += progress < 60 ? 5 : 2;
+                if (progress > 92) progress = 92;
             }
-        }, 100);
+            videoBar.style.width = progress + '%';
+            if (progress < 35) videoStatus.textContent = 'Verifying video...';
+            else if (progress < 70) videoStatus.textContent = 'Optimizing for playback...';
+            else videoStatus.textContent = 'Saving post...';
+        }, 400);
     },
 
-    hideUploadProgress() {
+    hideUploadProgress(immediate = false) {
         const progressContainer = document.getElementById('uploadProgressContainer');
-        if (progressContainer) {
-            setTimeout(() => {
-                progressContainer.classList.add('hidden');
-            }, 2000);
+        if (!progressContainer) return;
+        if (this._hideTimeout) {
+            clearTimeout(this._hideTimeout);
+            this._hideTimeout = null;
         }
+        if (immediate) {
+            progressContainer.classList.add('hidden');
+            return;
+        }
+        this._hideTimeout = setTimeout(() => {
+            progressContainer.classList.add('hidden');
+            this._hideTimeout = null;
+        }, 2000);
     }
 };
 
 // Cancel upload function
 window.cancelUpload = function() {
+    const abortedActiveUpload = PostUploader.cancelActiveUpload(true);
+    if (abortedActiveUpload) {
+        return;
+    }
+
     const progressContainer = document.getElementById('uploadProgressContainer');
     const preview = document.getElementById('mediaPreview');
     const fileInput = document.getElementById('mediaInput');
@@ -5169,53 +5416,91 @@ document.addEventListener('DOMContentLoaded', () => {
         createPostForm.addEventListener('submit', async function(e) {
             e.preventDefault();
 
+            if (this.dataset.submitting === 'true') {
+                return;
+            }
+
             const submitBtn = this.querySelector('button[type="submit"]');
+            const { formData, postContent, mediaFile, gifUrl } = extractPostFormFields(this);
+
+            PostUploader.clearError();
+
+            if (!postContent && !mediaFile && !gifUrl) {
+                const msg = 'Please add some content, media, or a GIF to your post.';
+                PostUploader.showError(msg);
+                Toast.show(msg, 'warning');
+                return;
+            }
+
+            this.dataset.submitting = 'true';
             Loader.quick(submitBtn, 'show');
+            let succeeded = false;
 
             try {
-                // Check if we should use AJAX (for progress tracking)
-                const mediaFile = document.getElementById('mediaInput').files[0];
-
-                if (mediaFile && mediaFile.size > 10 * 1024 * 1024) { // 10MB threshold
-                    // Use AJAX for large files
-                    await PostUploader.uploadWithProgress(this, submitBtn);
+                if (mediaFile && mediaFile.size > 0) {
+                    const result = await PostUploader.uploadWithProgress(this, submitBtn);
+                    succeeded = Boolean(result);
                 } else {
-                    // Use regular form submit for small files
-                    const response = await fetch(this.action, {
-                        method: 'POST',
-                        headers: {
-                            'X-CSRFToken': csrfToken,
-                            'X-Requested-With': 'XMLHttpRequest',
-                            'X-File-Upload': 'true'
-                        },
-                        body: new FormData(this)
-                    });
+                    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+                    const timeoutId = controller
+                        ? setTimeout(() => controller.abort(), POST_FETCH_TIMEOUT_MS)
+                        : null;
 
-                    const data = await response.json();
-                    if (response.ok && data.success) {
-                        Toast.show('Post created successfully!', 'success');
-                        
-                        // Clear form explicitly to prevent cache across soft reloads
-                        if (createPostForm) createPostForm.reset();
-                        const mediaInput = document.getElementById('mediaInput');
-                        if (mediaInput) mediaInput.value = '';
-                        const mediaPreview = document.getElementById('mediaPreview');
-                        if (mediaPreview) {
-                            mediaPreview.innerHTML = '';
-                            mediaPreview.classList.add('hidden');
+                    let response;
+                    try {
+                        response = await fetch(this.action, {
+                            method: 'POST',
+                            credentials: 'same-origin',
+                            signal: controller ? controller.signal : undefined,
+                            headers: {
+                                'X-CSRFToken': typeof csrfToken !== 'undefined' ? csrfToken : '',
+                                'X-Requested-With': 'XMLHttpRequest',
+                                'X-File-Upload': 'true'
+                            },
+                            body: formData
+                        });
+                    } catch (fetchErr) {
+                        if (fetchErr && fetchErr.name === 'AbortError') {
+                            throw new Error('Request timed out. Please try again.');
                         }
-                        const selectedGifUrl = document.getElementById('selectedGifUrl');
-                        if (selectedGifUrl) selectedGifUrl.value = '';
+                        throw fetchErr;
+                    } finally {
+                        if (timeoutId) clearTimeout(timeoutId);
+                    }
 
-                        setTimeout(() => location.reload(), 1000);
+                    const responseText = await response.text();
+                    const parsed = parseUploadHttpResponse(
+                        response.status,
+                        responseText,
+                        response.headers ? (response.headers.get('content-type') || '') : '',
+                        response.redirected ? response.url : ''
+                    );
+
+                    if (parsed.ok) {
+                        succeeded = true;
+                        Toast.show('Post created successfully!', 'success');
+                        resetPostFormState(this);
+                        if (typeof window.closeModal === 'function') {
+                            window.closeModal('postModal');
+                        }
+                        setTimeout(() => location.reload(), 900);
                     } else {
-                        throw new Error(data.error || 'Failed to create post');
+                        throw new Error(parsed.error || 'Failed to create post');
                     }
                 }
             } catch (error) {
-                Toast.show(error.message || 'Failed to create post', 'danger');
+                if (error && error.isAbort) {
+                    Toast.show('Upload cancelled.', 'info');
+                } else {
+                    const errorMessage = (error && error.message) || 'Failed to create post';
+                    PostUploader.showError(errorMessage);
+                    Toast.show(errorMessage, 'danger');
+                }
             } finally {
-                Loader.quick(submitBtn, 'hide');
+                if (!succeeded) {
+                    delete this.dataset.submitting;
+                    Loader.quick(submitBtn, 'hide');
+                }
             }
         });
     }

@@ -404,3 +404,69 @@ def test_frontend_composer_and_single_playback_wiring():
     assert "document.addEventListener('play'" in dashboard_js
     assert "!v.paused" in dashboard_js
     assert "v.pause();" in dashboard_js
+
+    # Progress container and inline error banner exist in dashboard modal
+    assert 'id="uploadProgressContainer"' in dashboard_html
+    assert 'id="postFormError"' in dashboard_html
+    assert 'id="uploadCancelBtn"' in dashboard_html
+
+
+def test_ajax_post_preserves_gif_url_and_location(client, feed_user, db):
+    """AJAX submission handler preserves GIF URLs (including GIF-only posts) and post_location."""
+    login_client(client, feed_user)
+
+    res_gif_only = client.post(
+        "/user_dashboard",
+        data={
+            "post_content": "",
+            "gif_url": "https://media.giphy.com/media/abc123/giphy.gif",
+            "post_location": "Lagos, Nigeria",
+        },
+        headers={
+            "X-Requested-With": "XMLHttpRequest",
+            "X-File-Upload": "true",
+        },
+    )
+
+    assert res_gif_only.status_code == 200
+    payload = res_gif_only.get_json()
+    assert payload["success"] is True
+    assert payload["gif_url"] == "https://media.giphy.com/media/abc123/giphy.gif"
+    assert payload["location"] == "Lagos, Nigeria"
+
+    saved_post = db.session.get(Post, payload["post_id"])
+    assert saved_post is not None
+    assert saved_post.gif == "https://media.giphy.com/media/abc123/giphy.gif"
+    assert saved_post.location == "Lagos, Nigeria"
+
+
+def test_ajax_video_compression_timeout_returns_json_error(client, feed_user):
+    """FFmpeg compression timeouts return clean JSON errors instead of hanging or HTTP 500."""
+    import subprocess
+    from unittest.mock import patch
+
+    login_client(client, feed_user)
+    video_bytes = build_test_mp4(10.0)
+
+    with patch("shutil.which", return_value="/usr/bin/ffmpeg"):
+        with patch(
+            "subprocess.run",
+            side_effect=subprocess.TimeoutExpired(cmd="ffmpeg", timeout=45),
+        ):
+            res = client.post(
+                "/user_dashboard",
+                data={
+                    "post_content": "Video that times out",
+                    "media": (io.BytesIO(video_bytes), "slow.mp4", "video/mp4"),
+                },
+                headers={
+                    "X-Requested-With": "XMLHttpRequest",
+                    "X-File-Upload": "true",
+                },
+                content_type="multipart/form-data",
+            )
+
+    assert res.status_code == 200
+    data = res.get_json()
+    assert data["success"] is False
+    assert "timed out" in data["error"].lower()

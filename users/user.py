@@ -2018,16 +2018,18 @@ def user_dashboard():
 
 
 def handle_ajax_post_upload():
-    """Handle AJAX post upload with progress simulation"""
+    """Handle AJAX post upload for dashboard posts."""
     try:
         post_content = request.form.get("post_content", "").strip()
         media_file = request.files.get("media")
+        gif_url = request.form.get("gif_url", "").strip()
+        location = request.form.get("post_location", "").strip()
         emoji_data = request.form.get("emoji_data", "{}")
 
         # Parse emoji data
         try:
             emoji_info = json.loads(emoji_data)
-        except:
+        except Exception:
             emoji_info = {}
 
         from utils.feed_post_service import (
@@ -2040,7 +2042,9 @@ def handle_ajax_post_upload():
                 author=current_user,
                 content=post_content,
                 media_file=media_file,
+                gif_url=gif_url,
                 emoji_data=emoji_info,
+                location=location,
                 image_transformations=[
                     {"width": 800, "crop": "limit"},
                     {"quality": "auto", "fetch_format": "auto"},
@@ -2080,6 +2084,8 @@ def handle_ajax_post_upload():
             "post_content": processed_content,
             "image_url": image_url,
             "video_url": video_url,
+            "gif_url": new_post.gif,
+            "location": new_post.location,
             "author_name": current_user.full_name,
             "author_avatar": current_user.profile_pic
             or url_for("static", filename="assets/img/default-avatar.png"),
@@ -2090,7 +2096,7 @@ def handle_ajax_post_upload():
         return jsonify(response_data)
 
     except Exception as e:
-        print(f"Error in AJAX post upload: {e}")
+        current_app.logger.exception("Error in AJAX post upload: %s", e)
         db.session.rollback()
 
         # Check if it's a request entity too large error
@@ -2099,11 +2105,11 @@ def handle_ajax_post_upload():
         if isinstance(e, werkzeug.exceptions.RequestEntityTooLarge):
             return jsonify(
                 {"success": False, "error": "File is too large! Maximum size is 100MB."}
-            )
+            ), 413
 
         return jsonify(
             {"success": False, "error": "An error occurred while creating the post."}
-        )
+        ), 500
 
 
 def process_emoji_content(content, emoji_data):

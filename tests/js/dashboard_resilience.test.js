@@ -477,3 +477,323 @@ test('notification link with data-kb-toggle navigates when no dropdown menu exis
   assert.equal(menuClasses.has('hidden'), false);
   assert.equal(otherClasses.has('hidden'), true);
 });
+
+function loadPostUploadHarness({ fetchImpl, xhrFactory } = {}) {
+  const normalizedSource = dashboardSource.replace(/\r\n/g, '\n');
+  const loaderCode = normalizedSource.slice(
+    normalizedSource.indexOf('const Loader ='),
+    normalizedSource.indexOf('// ========================================\n// TOAST NOTIFICATIONS'),
+  );
+  const uploadCode = normalizedSource.slice(
+    normalizedSource.indexOf('// AJAX POST UPLOAD'),
+    normalizedSource.indexOf('// ========================================\n// REACTION SYSTEM'),
+  );
+  const submitStart = normalizedSource.indexOf('    // Initialize post creation\n    const createPostForm');
+  const submitEnd = normalizedSource.indexOf('\n\n});\n\n// Make functions globally available', submitStart);
+  const normalizedSubmitCode = normalizedSource.slice(submitStart, submitEnd).trim();
+
+  const makeEl = (id, initialClasses = []) => {
+    const classSet = new Set(initialClasses);
+    return {
+      id,
+      value: '',
+      files: [],
+      textContent: '',
+      innerHTML: '',
+      disabled: false,
+      style: {},
+      dataset: {},
+      attributes: {},
+      setAttribute(k, v) { this.attributes[k] = v; },
+      removeAttribute(k) { delete this.attributes[k]; },
+      classList: {
+        add(...cs) { cs.forEach(c => classSet.add(c)); },
+        remove(...cs) { cs.forEach(c => classSet.delete(c)); },
+        toggle(c, force) {
+          if (force === undefined) {
+            if (classSet.has(c)) classSet.delete(c);
+            else classSet.add(c);
+          } else if (force) {
+            classSet.add(c);
+          } else {
+            classSet.delete(c);
+          }
+        },
+        contains(c) { return classSet.has(c); },
+      },
+    };
+  };
+
+  const toasts = [];
+  let reloadCount = 0;
+  const closedModals = [];
+  const clearedIntervals = [];
+  const clearedTimeouts = [];
+  const formListeners = {};
+  const submitBtn = makeEl('submitBtn');
+  submitBtn.innerHTML = '<span>Post Now</span>';
+  submitBtn.textContent = 'Post Now';
+
+  const elements = {
+    mediaInput: makeEl('mediaInput'),
+    mediaPreview: makeEl('mediaPreview'),
+    selectedGifUrl: makeEl('selectedGifUrl'),
+    postLocationInput: makeEl('postLocationInput'),
+    postFormError: makeEl('postFormError', ['hidden']),
+    uploadProgressContainer: makeEl('uploadProgressContainer', ['hidden']),
+    uploadFileName: makeEl('uploadFileName'),
+    uploadPercentage: makeEl('uploadPercentage'),
+    uploadCancelBtn: makeEl('uploadCancelBtn', ['hidden']),
+    uploadProgressBar: makeEl('uploadProgressBar'),
+    uploadStatus: makeEl('uploadStatus'),
+    uploadSpeed: makeEl('uploadSpeed'),
+    uploadTimeRemaining: makeEl('uploadTimeRemaining'),
+    videoUploadDetails: makeEl('videoUploadDetails', ['hidden']),
+    videoProcessingStatus: makeEl('videoProcessingStatus'),
+    videoProcessingBar: makeEl('videoProcessingBar'),
+  };
+
+  const formEl = makeEl('createPostForm');
+  formEl.action = '/user_dashboard';
+  formEl.querySelector = (sel) => (sel === 'button[type="submit"]' ? submitBtn : null);
+  formEl.addEventListener = (type, fn) => { formListeners[type] = fn; };
+  formEl.reset = () => {
+    elements.post_content_value = '';
+    elements.selectedGifUrl.value = '';
+  };
+  elements.createPostForm = formEl;
+
+  let formFields = { post_content: '', gif_url: '', media: null };
+  class MockFormData {
+    constructor() {
+      this._map = new Map(Object.entries(formFields));
+    }
+    get(key) { return this._map.has(key) ? this._map.get(key) : null; }
+    set(key, val) { this._map.set(key, val); }
+  }
+
+  let nextTimerId = 1;
+  const scheduledTimeouts = [];
+  const scheduledIntervals = [];
+
+  const sandbox = {
+    console,
+    Date,
+    Error,
+    Number,
+    Math,
+    JSON,
+    String,
+    Object,
+    Promise,
+    AbortController,
+    csrfToken: 'test-csrf',
+    FormData: MockFormData,
+    Toast: { show(message, type) { toasts.push({ message, type }); } },
+    document: {
+      getElementById(id) { return elements[id] || null; },
+    },
+    window: {
+      closeModal(id) { closedModals.push(id); },
+      clearPostLocation() { elements.postLocationInput.value = ''; },
+    },
+    location: {
+      reload() { reloadCount += 1; },
+    },
+    fetch: fetchImpl || (async () => ({
+      status: 200,
+      redirected: false,
+      url: '/user_dashboard',
+      headers: { get() { return 'application/json'; } },
+      async text() { return JSON.stringify({ success: true }); },
+    })),
+    XMLHttpRequest: xhrFactory,
+    setTimeout(fn, delay) {
+      const id = nextTimerId++;
+      scheduledTimeouts.push({ id, fn, delay });
+      return id;
+    },
+    clearTimeout(id) { clearedTimeouts.push(id); },
+    setInterval(fn, delay) {
+      const id = nextTimerId++;
+      scheduledIntervals.push({ id, fn, delay });
+      return id;
+    },
+    clearInterval(id) { clearedIntervals.push(id); },
+  };
+  sandbox.window.document = sandbox.document;
+  sandbox.globalThis = sandbox;
+
+  const script = `
+    ${loaderCode}
+    ${uploadCode}
+    ${normalizedSubmitCode}
+  `;
+  vm.runInNewContext(script, sandbox);
+
+  return {
+    sandbox,
+    elements,
+    submitBtn,
+    formEl,
+    toasts,
+    closedModals,
+    clearedIntervals,
+    scheduledTimeouts,
+    scheduledIntervals,
+    getReloadCount: () => reloadCount,
+    setFields(fields) { formFields = { ...formFields, ...fields }; },
+    submit() {
+      return formListeners.submit.call(formEl, { preventDefault() {} });
+    },
+  };
+}
+
+test('video + text post tracks progress, completes cleanly, and prevents duplicate submission', async () => {
+  const xhrs = [];
+  class MockXHR {
+    constructor() {
+      this.listeners = {};
+      this.uploadListeners = {};
+      this.headers = {};
+      this.upload = {
+        addEventListener: (ev, fn) => { this.uploadListeners[ev] = fn; },
+      };
+      this.timeout = 0;
+      xhrs.push(this);
+    }
+    addEventListener(ev, fn) { this.listeners[ev] = fn; }
+    setRequestHeader(k, v) { this.headers[k] = v; }
+    getResponseHeader(k) { return k.toLowerCase() === 'content-type' ? 'application/json' : ''; }
+    open(method, url) { this.method = method; this.url = url; }
+    send() {}
+    abort() {
+      if (this.listeners.abort) this.listeners.abort();
+    }
+  }
+
+  const videoFile = { name: 'clip.mp4', size: 4 * 1024 * 1024, type: 'video/mp4' };
+  const harness = loadPostUploadHarness({ xhrFactory: MockXHR });
+  harness.elements.mediaInput.files = [videoFile];
+  harness.setFields({ post_content: 'Check out my video!' });
+
+  const firstSubmit = harness.submit();
+  // Rapid second submit while active must be ignored and keep original button label intact
+  await harness.submit();
+  assert.equal(xhrs.length, 1);
+  assert.equal(harness.submitBtn.disabled, true);
+  assert.equal(harness.submitBtn.dataset.originalText, '<span>Post Now</span>');
+
+  const xhr = xhrs[0];
+  assert.equal(xhr.timeout, 180000);
+  assert.equal(xhr.headers['X-File-Upload'], 'true');
+
+  // Upload progress -> 50% and 100% triggers processing indicator once
+  xhr.uploadListeners.progress({ lengthComputable: true, loaded: 2 * 1024 * 1024, total: 4 * 1024 * 1024 });
+  assert.equal(harness.elements.uploadPercentage.textContent, '50%');
+  xhr.uploadListeners.progress({ lengthComputable: true, loaded: 4 * 1024 * 1024, total: 4 * 1024 * 1024 });
+  xhr.uploadListeners.progress({ lengthComputable: true, loaded: 4 * 1024 * 1024, total: 4 * 1024 * 1024 });
+  assert.equal(harness.scheduledIntervals.length, 1);
+  assert.equal(harness.elements.uploadPercentage.textContent, '100%');
+
+  xhr.status = 200;
+  xhr.responseText = JSON.stringify({ success: true, post_id: 101 });
+  xhr.listeners.load();
+
+  await firstSubmit;
+  assert.equal(harness.clearedIntervals.length, 1);
+  assert.equal(harness.closedModals.includes('postModal'), true);
+  assert.equal(harness.toasts.some(t => t.type === 'success'), true);
+  assert.equal(harness.elements.postFormError.classList.contains('hidden'), true);
+});
+
+test('failed or timed-out video upload stops loader, restores button, and surfaces error', async () => {
+  const xhrs = [];
+  class FailingXHR {
+    constructor() {
+      this.listeners = {};
+      this.upload = { addEventListener() {} };
+      xhrs.push(this);
+    }
+    addEventListener(ev, fn) { this.listeners[ev] = fn; }
+    setRequestHeader() {}
+    getResponseHeader() { return 'text/html'; }
+    open() {}
+    send() {}
+  }
+
+  const videoFile = { name: 'big.mp4', size: 15 * 1024 * 1024, type: 'video/mp4' };
+  const harness = loadPostUploadHarness({ xhrFactory: FailingXHR });
+  harness.elements.mediaInput.files = [videoFile];
+  harness.setFields({ post_content: 'Failing video upload' });
+
+  // 1. Server returns HTML 504 Gateway Timeout
+  const p1 = harness.submit();
+  xhrs[0].status = 504;
+  xhrs[0].responseText = '<html>504 Gateway Time-out</html>';
+  xhrs[0].listeners.load();
+  await p1;
+
+  assert.equal(harness.submitBtn.disabled, false);
+  assert.equal(harness.submitBtn.innerHTML, '<span>Post Now</span>');
+  assert.equal(harness.formEl.dataset.submitting, undefined);
+  assert.equal(harness.elements.postFormError.classList.contains('hidden'), false);
+  assert.match(harness.elements.postFormError.textContent, /timed out/i);
+  assert.equal(harness.toasts.some(t => t.type === 'success'), false);
+
+  // 2. Retry hits client XHR timeout -> also cleans up cleanly
+  const p2 = harness.submit();
+  assert.equal(xhrs.length, 2);
+  xhrs[1].listeners.timeout();
+  await p2;
+  assert.equal(harness.submitBtn.disabled, false);
+  assert.match(harness.elements.uploadStatus.textContent, /timed out/i);
+});
+
+test('cancelUpload aborts active XHR and unlocks submit button; GIF-only posts still submit via fetch', async () => {
+  const fetchCalls = [];
+  class AbortableXHR {
+    constructor() {
+      this.listeners = {};
+      this.upload = { addEventListener() {} };
+    }
+    addEventListener(ev, fn) { this.listeners[ev] = fn; }
+    setRequestHeader() {}
+    open() {}
+    send() {}
+    abort() {
+      if (this.listeners.abort) this.listeners.abort();
+    }
+  }
+
+  const harness = loadPostUploadHarness({
+    xhrFactory: AbortableXHR,
+    fetchImpl: async (url, opts) => {
+      fetchCalls.push({ url, opts });
+      return {
+        status: 200,
+        redirected: false,
+        url,
+        headers: { get() { return 'application/json'; } },
+        async text() { return JSON.stringify({ success: true }); },
+      };
+    },
+  });
+
+  // Video upload cancelled by user
+  harness.elements.mediaInput.files = [{ name: 'clip.mp4', size: 2048, type: 'video/mp4' }];
+  harness.setFields({ post_content: 'Cancelled video' });
+  const uploadPromise = harness.submit();
+  harness.sandbox.window.cancelUpload();
+  await uploadPromise;
+  assert.equal(harness.submitBtn.disabled, false);
+  assert.equal(harness.formEl.dataset.submitting, undefined);
+
+  // GIF-only post (no text, no file) submits through fetch cleanly
+  harness.elements.mediaInput.files = [];
+  harness.elements.selectedGifUrl.value = 'https://media.giphy.com/media/xyz/giphy.gif';
+  harness.setFields({ post_content: '', gif_url: 'https://media.giphy.com/media/xyz/giphy.gif', media: null });
+  await harness.submit();
+  assert.equal(fetchCalls.length, 1);
+  assert.equal(harness.toasts.some(t => t.type === 'success'), true);
+});

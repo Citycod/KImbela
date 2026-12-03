@@ -1819,7 +1819,12 @@ placement='dashboard-top') %}
           class="w-full border-0 focus:ring-0 focus:outline-none text-base sm:text-lg resize-y min-h-[80px] max-h-[500px] overflow-y-auto whitespace-pre-wrap"
           style="font-family: 'Inter', sans-serif;" rows="3"
           oninput="this.style.height = ''; this.style.height = Math.min(this.scrollHeight, 500) + 'px'"
-          placeholder="What's on your mind, {{ current_user.first_name }}?" required></textarea>
+          placeholder="What's on your mind, {{ current_user.first_name }}?"></textarea>
+
+        <!-- Submission Error Alert -->
+        <div id="postFormError"
+          class="hidden mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs sm:text-sm text-red-700"
+          role="alert" aria-live="assertive"></div>
 
         <!-- Location Preview -->
         <div id="postLocationPreview" class="hidden mt-2">
@@ -1838,8 +1843,46 @@ placement='dashboard-top') %}
         <div id="mediaPreview" class="mt-2"></div>
 
         <!-- Enhanced Upload Progress -->
-
-        <!-- Cancel Button -->
+        <div id="uploadProgressContainer"
+          class="hidden mt-3 rounded-xl border border-purple-200 bg-purple-50/70 p-3 space-y-2"
+          aria-live="polite">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <i class="bi bi-cloud-arrow-up-fill text-purple-600 text-sm flex-shrink-0"></i>
+              <span id="uploadFileName" class="text-xs sm:text-sm font-medium text-gray-800 truncate">Ready to upload</span>
+            </div>
+            <div class="flex items-center gap-2 flex-shrink-0">
+              <span id="uploadPercentage" class="text-xs font-semibold text-purple-700">0%</span>
+              <button type="button" id="uploadCancelBtn" onclick="cancelUpload()"
+                class="px-2 py-1 text-xs font-medium text-red-600 hover:text-red-700 hover:bg-red-50 rounded-md transition-colors">
+                Cancel
+              </button>
+            </div>
+          </div>
+          <div class="w-full h-2 bg-purple-100 rounded-full overflow-hidden">
+            <div id="uploadProgressBar"
+              class="h-full bg-gradient-to-r from-blue-600 to-purple-600 rounded-full transition-all duration-150"
+              style="width: 0%;"></div>
+          </div>
+          <div class="flex items-center justify-between text-[11px] sm:text-xs text-gray-600 gap-2">
+            <span id="uploadStatus">Ready to upload</span>
+            <div class="flex items-center gap-2">
+              <span id="uploadSpeed">-</span>
+              <span id="uploadTimeRemaining"></span>
+            </div>
+          </div>
+          <div id="videoUploadDetails" class="hidden pt-2 border-t border-purple-200/70 space-y-1">
+            <div class="flex items-center justify-between text-[11px] sm:text-xs text-gray-700">
+              <span>Server video processing</span>
+              <span id="videoProcessingStatus" class="text-purple-700 font-medium">Waiting for upload...</span>
+            </div>
+            <div class="w-full h-1.5 bg-purple-100 rounded-full overflow-hidden">
+              <div id="videoProcessingBar"
+                class="h-full bg-purple-600 rounded-full transition-all duration-200"
+                style="width: 0%;"></div>
+            </div>
+          </div>
+        </div>
 
         <!-- Upload options -->
         <div class="mt-2 flex items-center justify-between p-2 sm:p-3 border border-fb-border rounded-xl bg-gray-50">
@@ -2043,7 +2086,7 @@ placement='dashboard-top') %}
 <!--  <script src="{{ url_for('static', filename='assets/js/main.js') }}"></script> -->
 {% include 'partials/user_dashboard_pre_scripts.html' %}
 <script src="{{ url_for('static', filename='assets/js/passive_polling.js', v='neon-cost-1') }}"></script>
-<script src="{{ url_for('static', filename='assets/js/dashboard.js', v='post-actions-4') }}"></script>
+<script src="{{ url_for('static', filename='assets/js/dashboard.js', v='post-actions-5') }}"></script>
 <script src="{{ url_for('static', filename='assets/js/comment_composer.js', v='comment-composer-2') }}"></script>
 
 <!-- Floating Corner Widget -->
