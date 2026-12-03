@@ -351,13 +351,13 @@ def test_private_group_media_protection(client, feed_user, another_user, db):
 
         # 2. Member/Creator access attempt -> 200 OK or 206 Partial Content with Range
         login_client(client, feed_user)
-        authorized_res = client.get(video_url)
-        assert authorized_res.status_code in (200, 206)
+        with client.get(video_url) as authorized_res:
+            assert authorized_res.status_code in (200, 206)
 
         # 3. Seeking / Byte-range request for streaming video
-        range_res = client.get(video_url, headers={"Range": "bytes=0-10"})
-        assert range_res.status_code == 206
-        assert "bytes 0-10/" in range_res.headers.get("Content-Range", "")
+        with client.get(video_url, headers={"Range": "bytes=0-10"}) as range_res:
+            assert range_res.status_code == 206
+            assert "bytes 0-10/" in range_res.headers.get("Content-Range", "")
     finally:
         if os.path.exists(video_path):
             os.remove(video_path)

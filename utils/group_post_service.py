@@ -145,6 +145,7 @@ def create_group_post(*, author, group, content: str = "", media_file=None) -> P
             content=content,
             image=image_url,
             video=video_url,
+            video_uploaded_at=utcnow() if video_url else None,
             author_id=author.id,
             group_id=group.id,
             created_at=utcnow(),

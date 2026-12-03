@@ -1269,7 +1269,7 @@ placement='dashboard-top') %}
     {% set online_friends = [] %}
     {% if friends %}
       {% for friend in friends %}
-        {% if friend.presence_status == 'online' or friend.is_online %}
+        {% if friend.presence_status == 'online' %}
           {% set _ = online_friends.append(friend) %}
         {% endif %}
       {% endfor %}

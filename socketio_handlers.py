@@ -35,6 +35,7 @@ def handle_connect():
             print("❌ Unauthenticated connection")
             return False
     except Exception as e:
+        db.session.rollback()
         print(f"❌ Error in handle_connect: {e}")
         import traceback
 
@@ -56,6 +57,7 @@ def handle_disconnect():
 
             print(f"👋 User {user_id} disconnected")
     except Exception as e:
+        db.session.rollback()
         print(f"❌ Error in handle_disconnect: {e}")
 
 

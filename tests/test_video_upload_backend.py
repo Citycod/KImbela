@@ -463,8 +463,8 @@ def test_private_group_video_protection(test_user, other_user, client, db):
 
         # 4. Group owner / authorized member -> 200 OK
         _login(client, test_user)
-        resp_ok = client.get(f"/uploads/video/{safe_filename}")
-        assert resp_ok.status_code in (200, 206)
+        with client.get(f"/uploads/video/{safe_filename}") as resp_ok:
+            assert resp_ok.status_code in (200, 206)
 
     finally:
         if os.path.exists(file_path):

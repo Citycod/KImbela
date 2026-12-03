@@ -199,6 +199,7 @@ def create_feed_post(
             content=content,
             image=image_url,
             video=video_url,
+            video_uploaded_at=utcnow() if video_url else None,
             gif=saved_gif_url,
             location=location or None,
             author_id=author.id,

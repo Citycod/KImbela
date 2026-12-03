@@ -345,6 +345,67 @@ def process_due_birthday_delivery(user, now_utc=None):
     return process_birthday_push(user, delivery_year)
 
 
+def _parse_bool_flag(value, default=False):
+    if value is None:
+        return default
+    if isinstance(value, bool):
+        return value
+    return str(value).strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _parse_int_setting(value, default, *, minimum=1, maximum=None):
+    if value in (None, ""):
+        return default
+    try:
+        parsed = int(value)
+    except (TypeError, ValueError):
+        return default
+    if parsed < minimum:
+        return default
+    if maximum is not None and parsed > maximum:
+        return default
+    return parsed
+
+
+def get_video_cleanup_settings(app=None):
+    """Return video expiration cleanup settings; disabled unless explicitly enabled."""
+    import os
+
+    cfg = getattr(app, "config", {}) or {}
+    enabled_raw = cfg.get("ENABLE_VIDEO_EXPIRATION_CLEANUP")
+    if enabled_raw is None:
+        enabled_raw = os.getenv("ENABLE_VIDEO_EXPIRATION_CLEANUP")
+
+    dry_run_raw = cfg.get("VIDEO_CLEANUP_DRY_RUN")
+    if dry_run_raw is None:
+        dry_run_raw = os.getenv("VIDEO_CLEANUP_DRY_RUN")
+
+    days_raw = cfg.get("VIDEO_EXPIRATION_DAYS")
+    if days_raw is None:
+        days_raw = os.getenv("VIDEO_EXPIRATION_DAYS")
+
+    batch_raw = cfg.get("VIDEO_CLEANUP_BATCH_SIZE")
+    if batch_raw is None:
+        batch_raw = os.getenv("VIDEO_CLEANUP_BATCH_SIZE")
+
+    hour_raw = cfg.get("VIDEO_CLEANUP_CRON_HOUR")
+    if hour_raw is None:
+        hour_raw = os.getenv("VIDEO_CLEANUP_CRON_HOUR")
+
+    minute_raw = cfg.get("VIDEO_CLEANUP_CRON_MINUTE")
+    if minute_raw is None:
+        minute_raw = os.getenv("VIDEO_CLEANUP_CRON_MINUTE")
+
+    return {
+        "enabled": _parse_bool_flag(enabled_raw, default=False),
+        "dry_run": _parse_bool_flag(dry_run_raw, default=False),
+        "expiration_days": _parse_int_setting(days_raw, 10, minimum=1),
+        "batch_size": _parse_int_setting(batch_raw, 100, minimum=1),
+        "cron_hour": _parse_int_setting(hour_raw, 3, minimum=0, maximum=23),
+        "cron_minute": _parse_int_setting(minute_raw, 30, minimum=0, maximum=59),
+    }
+
+
 def init_scheduler(app):
     """Initialize the background scheduler with optimized settings"""
     global scheduler
@@ -486,27 +547,47 @@ def init_scheduler(app):
                 logger.error(f"Error in daily maintenance: {str(e)}")
                 db.session.rollback()
 
-    # Automated video expiration cleanup - daily at 3:30 AM (off-peak hours)
-    @scheduler.scheduled_job(
-        "cron", hour=3, minute=30, id="video_expiration_cleanup"
-    )
-    def scheduled_video_expiration_cleanup():
-        """Automatically expire and delete uploaded videos older than 10 days."""
-        with app.app_context():
-            start_time = time.time()
-            try:
-                from utils.video_service import cleanup_expired_videos
+    # Automated video expiration cleanup - disabled by default until explicitly enabled
+    video_cleanup_cfg = get_video_cleanup_settings(app)
+    if video_cleanup_cfg["enabled"]:
+        @scheduler.scheduled_job(
+            "cron",
+            hour=video_cleanup_cfg["cron_hour"],
+            minute=video_cleanup_cfg["cron_minute"],
+            id="video_expiration_cleanup",
+        )
+        def scheduled_video_expiration_cleanup():
+            """Automatically expire and delete uploaded videos older than the retention window."""
+            with app.app_context():
+                current_cfg = get_video_cleanup_settings(app)
+                if not current_cfg["enabled"]:
+                    logger.info("Scheduled video expiration cleanup skipped: disabled by config")
+                    return None
+                start_time = time.time()
+                try:
+                    from utils.video_service import cleanup_expired_videos
 
-                result = cleanup_expired_videos()
-                elapsed = time.time() - start_time
-                logger.info(
-                    "Video expiration cleanup finished in %.2fs: %s",
-                    elapsed,
-                    result,
-                )
-            except Exception as exc:
-                logger.error("Error in scheduled video expiration cleanup: %s", exc)
-                db.session.rollback()
+                    result = cleanup_expired_videos(
+                        cutoff_delta=timedelta(days=current_cfg["expiration_days"]),
+                        batch_size=current_cfg["batch_size"],
+                        dry_run=current_cfg["dry_run"],
+                    )
+                    elapsed = time.time() - start_time
+                    logger.info(
+                        "Video expiration cleanup finished in %.2fs: %s",
+                        elapsed,
+                        result,
+                    )
+                    return result
+                except Exception as exc:
+                    logger.error("Error in scheduled video expiration cleanup: %s", exc)
+                    db.session.rollback()
+                    return None
+    else:
+        logger.info(
+            "Video expiration cleanup schedule is disabled "
+            "(set ENABLE_VIDEO_EXPIRATION_CLEANUP=1 to enable)"
+        )
 
     # Marketplace subscription check - 10 AM (once per day)
     @scheduler.scheduled_job("cron", hour=10, minute=0, id="marketplace_subscriptions")
@@ -977,12 +1058,43 @@ def manual_trigger_matchmaking_expiry_check():
         return False
 
 
-def manual_trigger_video_cleanup(app=None):
+def manual_trigger_video_cleanup(
+    app=None,
+    *,
+    dry_run=False,
+    batch_size=100,
+    expiration_days=None,
+):
     """Manually trigger video expiration cleanup (for admin or testing)."""
     target_app = app or current_app
     with target_app.app_context():
-        from utils.video_service import cleanup_expired_videos
-        return cleanup_expired_videos()
+        from utils.video_service import DEFAULT_EXPIRATION_DAYS, cleanup_expired_videos
+
+        days = expiration_days if expiration_days is not None else DEFAULT_EXPIRATION_DAYS
+        return cleanup_expired_videos(
+            cutoff_delta=timedelta(days=days),
+            batch_size=batch_size,
+            dry_run=dry_run,
+        )
+
+
+def manual_backfill_legacy_video_timestamps(
+    app=None,
+    *,
+    dry_run=True,
+    batch_size=100,
+    stamp_missing_with_now=False,
+):
+    """Explicit operator entrypoint to backfill NULL video_uploaded_at from file mtime."""
+    target_app = app or current_app
+    with target_app.app_context():
+        from utils.video_service import backfill_legacy_video_timestamps
+
+        return backfill_legacy_video_timestamps(
+            dry_run=dry_run,
+            batch_size=batch_size,
+            stamp_missing_with_now=stamp_missing_with_now,
+        )
 
 
 def resume_scheduler():

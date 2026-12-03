@@ -29,10 +29,11 @@ from models import (
     SponsoredAd,
     AdCampaign,
     BirthdayNotification,
+    UserSession,
 )
 from payments.pricing import PROFILE_BOOST_PRICE_USD
 
-from datetime import datetime
+from datetime import datetime, timezone
 import humanize
 
 from datetime import datetime
@@ -1353,135 +1354,334 @@ def _parse_interest_tokens(interests_field):
     return {item.strip().lower() for item in raw.split(",") if item.strip()}
 
 
-def calculate_match_score(viewer, target):
-    """
-    Calculates a data-driven match score (0-100) between viewer and target.
-    Returns None if insufficient profile data is available (<2 profile fields beyond basic signup).
+_WILDCARD_PREFERENCES = {
+    "",
+    "any",
+    "all",
+    "both",
+    "none",
+    "no preference",
+    "no_preference",
+    "prefer not to say",
+}
+
+
+def _normalize_preference_value(value):
+    text_val = (str(value).strip().lower() if value is not None else "")
+    if text_val in _WILDCARD_PREFERENCES:
+        return ""
+    return text_val
+
+
+def _get_active_matchmaking_preferences(viewer):
+    """Return explicit active MatchmakingRequest preferences for viewer, if any."""
+    if not viewer:
+        return None
+    explicit = getattr(viewer, "matchmaking_preferences", None)
+    if explicit is not None:
+        return explicit
+
+    viewer_id = getattr(viewer, "id", None)
+    if viewer_id is None:
+        return None
+
+    try:
+        from flask import has_app_context
+        from models import MatchmakingRequest
+
+        if not has_app_context():
+            return None
+
+        now = utcnow()
+        return (
+            MatchmakingRequest.query.filter(
+                MatchmakingRequest.user_id == viewer_id,
+                MatchmakingRequest.status == "active",
+                or_(
+                    MatchmakingRequest.end_date.is_(None),
+                    MatchmakingRequest.end_date > now,
+                ),
+            )
+            .order_by(MatchmakingRequest.id.desc())
+            .first()
+        )
+    except Exception:
+        return None
+
+
+def _extract_user_age(account):
+    age_val = getattr(account, "age", None)
+    if callable(age_val):
+        age_val = age_val()
+    return age_val if isinstance(age_val, (int, float)) and age_val > 0 else None
+
+
+def _parse_pref_interest_tokens(prefs, attr_name):
+    if not prefs:
+        return set()
+    getter = getattr(prefs, f"get_{attr_name}", None)
+    raw = getter() if callable(getter) else getattr(prefs, attr_name, None)
+    if isinstance(raw, (list, tuple, set)):
+        return {str(item).strip().lower() for item in raw if str(item).strip()}
+    return _parse_interest_tokens(raw)
+
+
+def calculate_match_score(viewer, target, viewer_preferences=None):
+    """Calculate an explainable, normalized compatibility score (0-100).
+
+    - Scores only criteria where both the reference (explicit preference or
+      viewer profile signal) and the target's corresponding profile value exist.
+    - Never adds an artificial minimum floor or flat bonus.
+    - Never treats religion, ethnicity, marital status, or education as
+      automatic compatibility advantages; religion/ethnicity/gender are only
+      scored when explicitly specified in MatchmakingRequest preferences.
+    - Returns None when there are fewer than 2 comparable criteria or no
+      substantive matching signal (interests or explicit preferences).
     """
     if not viewer or not target:
         return None
 
-    # Check profile data richness: at least one of interests, marital_status, occupation, bio must be present
-    v_has_optional = bool(getattr(viewer, "interests", None) or getattr(viewer, "marital_status", None) or getattr(viewer, "occupation", None) or getattr(viewer, "bio", None))
-    t_has_optional = bool(getattr(target, "interests", None) or getattr(target, "marital_status", None) or getattr(target, "occupation", None) or getattr(target, "bio", None))
-    if not v_has_optional or not t_has_optional:
+    viewer_id = getattr(viewer, "id", None)
+    target_id = getattr(target, "id", None)
+    if viewer_id is not None and target_id is not None and viewer_id == target_id:
         return None
 
+    prefs = (
+        viewer_preferences
+        if viewer_preferences is not None
+        else _get_active_matchmaking_preferences(viewer)
+    )
+
+    earned_weight = 0.0
+    available_weight = 0.0
     comparable_signals = 0
-    score = 0.0
+    has_substantive_signal = False
 
-    # 1. Interests (up to 35 points)
-    viewer_interests = _parse_interest_tokens(getattr(viewer, "interests", None))
+    # 1. Interests (weight 40): prefer explicit partner_interests, else viewer vs target
+    pref_interests = _parse_pref_interest_tokens(prefs, "partner_interests")
+    viewer_interests = _parse_interest_tokens(
+        getattr(viewer, "interests", None)
+    ) or _parse_pref_interest_tokens(prefs, "your_interests")
     target_interests = _parse_interest_tokens(getattr(target, "interests", None))
-    if viewer_interests and target_interests:
-        comparable_signals += 1
-        intersection = viewer_interests & target_interests
-        if intersection:
-            overlap_ratio = len(intersection) / max(len(viewer_interests), len(target_interests), 1)
-            score += 15.0 + (overlap_ratio * 20.0)
-        else:
-            score += 5.0
-    elif viewer_interests or target_interests:
-        score += 3.0
 
-    # 2. Location (up to 25 points)
-    v_city = (getattr(viewer, "city", None) or "").strip().lower()
+    if pref_interests and target_interests:
+        ratio = len(pref_interests & target_interests) / len(pref_interests)
+        earned_weight += 40.0 * ratio
+        available_weight += 40.0
+        comparable_signals += 1
+        has_substantive_signal = True
+    elif viewer_interests and target_interests:
+        union = viewer_interests | target_interests
+        ratio = len(viewer_interests & target_interests) / len(union)
+        earned_weight += 40.0 * ratio
+        available_weight += 40.0
+        comparable_signals += 1
+        has_substantive_signal = True
+
+    # 2. Location (weight 30): explicit partner location preference, else viewer vs target
     t_city = (getattr(target, "city", None) or "").strip().lower()
-    v_state = (getattr(viewer, "state", None) or "").strip().lower()
     t_state = (getattr(target, "state", None) or "").strip().lower()
-    v_country = (getattr(viewer, "country", None) or "").strip().lower()
     t_country = (getattr(target, "country", None) or "").strip().lower()
 
-    if v_city and t_city:
-        comparable_signals += 1
-        if v_city == t_city:
-            score += 25.0
-        elif v_state and t_state and v_state == t_state:
-            score += 18.0
-        elif v_country and t_country and v_country == t_country:
-            score += 10.0
-    elif (v_state and t_state and v_state == t_state) or (v_country and t_country and v_country == t_country):
-        comparable_signals += 1
-        score += 12.0
+    p_city = _normalize_preference_value(getattr(prefs, "partner_city", None)) if prefs else ""
+    p_state = _normalize_preference_value(getattr(prefs, "partner_state", None)) if prefs else ""
+    p_country = _normalize_preference_value(getattr(prefs, "partner_country", None)) if prefs else ""
 
-    # 3. Marital status (up to 15 points)
-    v_marital = (getattr(viewer, "marital_status", None) or "").strip().lower()
-    t_marital = (getattr(target, "marital_status", None) or "").strip().lower()
-    if v_marital and t_marital:
-        comparable_signals += 1
-        if v_marital == t_marital:
-            score += 15.0
-        elif {v_marital, t_marital}.issubset({"single", "divorced", "widowed"}):
-            score += 10.0
+    if p_city or p_state or p_country:
+        loc_comparable = True
+        if p_country and t_country and p_country != t_country:
+            loc_ratio = 0.0
+        elif p_city:
+            if t_city == p_city and (not p_state or not t_state or t_state == p_state):
+                loc_ratio = 1.0
+            elif p_state and t_state == p_state:
+                loc_ratio = 0.6
+            elif p_country and t_country == p_country:
+                loc_ratio = 0.3
+            elif t_city or t_state or t_country:
+                loc_ratio = 0.0
+            else:
+                loc_comparable = False
+        elif p_state:
+            if t_state == p_state:
+                loc_ratio = 1.0
+            elif p_country and t_country == p_country:
+                loc_ratio = 0.4
+            elif t_state or t_country:
+                loc_ratio = 0.0
+            else:
+                loc_comparable = False
         else:
-            score += 2.0
+            if t_country == p_country:
+                loc_ratio = 1.0
+            elif t_country:
+                loc_ratio = 0.0
+            else:
+                loc_comparable = False
 
-    # 4. Age proximity (up to 15 points)
-    v_age = getattr(viewer, "age", None)
-    t_age = getattr(target, "age", None)
-    if callable(v_age):
-        v_age = v_age()
-    if callable(t_age):
-        t_age = t_age()
+        if loc_comparable:
+            earned_weight += 30.0 * loc_ratio
+            available_weight += 30.0
+            comparable_signals += 1
+            has_substantive_signal = True
+    else:
+        v_city = (getattr(viewer, "city", None) or "").strip().lower()
+        v_state = (getattr(viewer, "state", None) or "").strip().lower()
+        v_country = (getattr(viewer, "country", None) or "").strip().lower()
 
-    if v_age and t_age:
+        loc_comparable = True
+        if v_country and t_country and v_country != t_country:
+            loc_ratio = 0.0
+        elif v_city and t_city:
+            if v_city == t_city and (not v_state or not t_state or v_state == t_state):
+                loc_ratio = 1.0
+            elif v_state and t_state and v_state == t_state:
+                loc_ratio = 0.65
+            elif v_country and t_country and v_country == t_country:
+                loc_ratio = 0.35
+            else:
+                loc_ratio = 0.0
+        elif v_state and t_state:
+            if v_state == t_state:
+                loc_ratio = 1.0
+            elif v_country and t_country and v_country == t_country:
+                loc_ratio = 0.35
+            else:
+                loc_ratio = 0.0
+        elif v_country and t_country:
+            loc_ratio = 1.0 if v_country == t_country else 0.0
+        else:
+            loc_comparable = False
+
+        if loc_comparable:
+            earned_weight += 30.0 * loc_ratio
+            available_weight += 30.0
+            comparable_signals += 1
+
+    # 3. Age (weight 20): explicit min_age/max_age preference, else neutral age proximity
+    t_age = _extract_user_age(target)
+    p_min_age = getattr(prefs, "min_age", None) if prefs else None
+    p_max_age = getattr(prefs, "max_age", None) if prefs else None
+
+    if t_age is not None and (p_min_age is not None or p_max_age is not None):
+        gap = 0
+        if p_min_age is not None and t_age < p_min_age:
+            gap = p_min_age - t_age
+        elif p_max_age is not None and t_age > p_max_age:
+            gap = t_age - p_max_age
+
+        if gap == 0:
+            age_ratio = 1.0
+        elif gap <= 2:
+            age_ratio = 0.4
+        elif gap <= 5:
+            age_ratio = 0.15
+        else:
+            age_ratio = 0.0
+
+        earned_weight += 20.0 * age_ratio
+        available_weight += 20.0
         comparable_signals += 1
-        age_diff = abs(v_age - t_age)
-        if age_diff <= 2:
-            score += 15.0
-        elif age_diff <= 5:
-            score += 12.0
-        elif age_diff <= 8:
-            score += 8.0
-        elif age_diff <= 12:
-            score += 4.0
+        has_substantive_signal = True
+    else:
+        v_age = _extract_user_age(viewer)
+        if v_age is not None and t_age is not None:
+            age_diff = abs(v_age - t_age)
+            if age_diff <= 3:
+                age_ratio = 1.0
+            elif age_diff <= 6:
+                age_ratio = 0.75
+            elif age_diff <= 10:
+                age_ratio = 0.5
+            elif age_diff <= 15:
+                age_ratio = 0.25
+            else:
+                age_ratio = 0.0
 
-    # 5. Religion / Education (bonus up to 10 points)
-    v_rel = (getattr(viewer, "religion", None) or "").strip().lower()
-    t_rel = (getattr(target, "religion", None) or "").strip().lower()
-    if v_rel and t_rel and v_rel == t_rel:
-        score += 5.0
-        comparable_signals += 1
+            earned_weight += 20.0 * age_ratio
+            available_weight += 20.0
+            comparable_signals += 1
 
-    v_edu = (getattr(viewer, "educational_level", None) or "").strip().lower()
-    t_edu = (getattr(target, "educational_level", None) or "").strip().lower()
-    if v_edu and t_edu and v_edu == t_edu:
-        score += 5.0
+    # 4. Explicit-only MatchmakingRequest preferences (gender, religion, ethnicity)
+    if prefs is not None:
+        p_gender = _normalize_preference_value(getattr(prefs, "partner_gender", None))
+        t_gender = _normalize_preference_value(getattr(target, "gender", None))
+        if p_gender and t_gender:
+            earned_weight += 15.0 if p_gender == t_gender else 0.0
+            available_weight += 15.0
+            comparable_signals += 1
+            has_substantive_signal = True
 
-    if comparable_signals < 2:
+        p_religion = _normalize_preference_value(getattr(prefs, "partner_religion", None))
+        t_religion = _normalize_preference_value(getattr(target, "religion", None))
+        if p_religion and t_religion:
+            earned_weight += 10.0 if p_religion == t_religion else 0.0
+            available_weight += 10.0
+            comparable_signals += 1
+            has_substantive_signal = True
+
+        p_ethnicity = _normalize_preference_value(getattr(prefs, "partner_ethnicity", None))
+        t_ethnicity = _normalize_preference_value(getattr(target, "ethnicity", None))
+        if p_ethnicity and t_ethnicity:
+            earned_weight += 10.0 if p_ethnicity == t_ethnicity else 0.0
+            available_weight += 10.0
+            comparable_signals += 1
+            has_substantive_signal = True
+
+    if comparable_signals < 2 or not has_substantive_signal or available_weight <= 0:
         return None
 
-    score += 10.0
-    final_score = int(round(min(98.0, max(20.0, score))))
-    return final_score
+    return int(round(max(0.0, min(100.0, (earned_weight / available_weight) * 100.0))))
+
+
+PRESENCE_ONLINE_THRESHOLD_SECONDS = 300   # <= 5 minutes since last activity
+PRESENCE_AWAY_THRESHOLD_SECONDS = 1800    # > 5 minutes and <= 30 minutes
+PRESENCE_ACTIVITY_REFRESH_SECONDS = 60    # Refresh DB last_seen every 60s of active use
+
+
+def _to_naive_utc(dt):
+    """Normalize aware or naive datetimes to naive UTC for consistent comparisons."""
+    if dt is None:
+        return None
+    if dt.tzinfo is not None:
+        return dt.astimezone(timezone.utc).replace(tzinfo=None)
+    return dt
 
 
 def get_user_presence_status(user, now=None):
-    """
-    Returns presence status ('online', 'away', or 'offline') based on user's last_seen and is_online.
+    """Return 'online', 'away', or 'offline' using UTC timestamps and active session state.
+
+    Thresholds:
+    - 'online': is_active and is_online are True, last_seen is present, and age <= 300s (5m)
+    - 'away': is_active and is_online are True, last_seen is present, and 300s < age <= 1800s (30m)
+    - 'offline': missing/stale (>30m) last_seen, inactive account, logged out, or disconnected
     """
     if not user:
         return "offline"
-    if now is None:
-        now = utcnow()
-    last_seen = getattr(user, "last_seen", None)
-    is_online = getattr(user, "is_online", False)
-
-    if not last_seen:
-        return "online" if is_online else "offline"
-
-    if last_seen.tzinfo is not None and now.tzinfo is None:
-        last_seen = last_seen.replace(tzinfo=None)
-    elif last_seen.tzinfo is None and now.tzinfo is not None:
-        now = now.replace(tzinfo=None)
-
-    diff_seconds = (now - last_seen).total_seconds()
-    if diff_seconds <= 300:
-        return "online"
-    elif diff_seconds <= 1800:
-        return "away"
-    else:
+    if not getattr(user, "is_active", True):
         return "offline"
+    if not getattr(user, "is_online", False):
+        return "offline"
+
+    last_seen = _to_naive_utc(getattr(user, "last_seen", None))
+    if last_seen is None:
+        return "offline"
+
+    now_utc = _to_naive_utc(now if now is not None else utcnow())
+    diff_seconds = (now_utc - last_seen).total_seconds()
+    if diff_seconds < 0:
+        diff_seconds = 0.0
+
+    if diff_seconds <= PRESENCE_ONLINE_THRESHOLD_SECONDS:
+        return "online"
+    if diff_seconds <= PRESENCE_AWAY_THRESHOLD_SECONDS:
+        return "away"
+    return "offline"
+
+
+def is_user_online(user, now=None):
+    """Return True only when computed presence status is 'online'."""
+    return get_user_presence_status(user, now=now) == "online"
 
 
 @user.route("/user_dashboard", methods=["GET", "POST"])
@@ -1630,12 +1830,13 @@ def user_dashboard():
             [suggested_user.id for suggested_user in random_five],
             friend_ids,
         )
+        viewer_preferences = _get_active_matchmaking_preferences(current_user)
         for suggested_user in random_five:
             suggested_user.friend_request_status = (
                 friend_request_state_by_user_id[suggested_user.id]
             )
             suggested_user.match_score = calculate_match_score(
-                current_user, suggested_user
+                current_user, suggested_user, viewer_preferences=viewer_preferences
             )
             suggested_user.presence_status = get_user_presence_status(
                 suggested_user, current_time_presence
@@ -4451,6 +4652,26 @@ def edit_profile(user_id=None):
 @user.route("/logout")
 @login_required
 def logout():
+    try:
+        from socketio_events import (
+            clear_socket_session_presence,
+            has_other_active_presence,
+        )
+
+        session_id = session.get("user_session_id")
+        if session_id:
+            clear_socket_session_presence(current_user.id, session_id)
+            UserSession.query.filter_by(
+                session_id=session_id, user_id=current_user.id
+            ).delete(synchronize_session=False)
+        if not has_other_active_presence(
+            current_user.id, exclude_session_id=session_id
+        ):
+            current_user.is_online = False
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+    session.clear()
     logout_user()
     return redirect(url_for("auth.login"))
 
@@ -4569,7 +4790,8 @@ def get_friends_api():
                         "name": friend.full_name,
                         "avatar": friend.profile_pic
                         or url_for("static", filename="assets/img/default-avatar.png"),
-                        "online": friend.is_online,
+                        "online": is_user_online(friend),
+                        "presence_status": get_user_presence_status(friend),
                         "unread_count": 0,  # You can implement this later
                     }
                 )
@@ -5416,7 +5638,8 @@ def get_group_members(group_id):
                 "name": member.full_name,
                 "avatar": member.profile_pic
                 or url_for("static", filename="assets/img/default-avatar.png"),
-                "is_online": member.is_online,
+                "is_online": is_user_online(member),
+                "presence_status": get_user_presence_status(member),
                 "last_seen": member.last_seen.isoformat() if member.last_seen else None,
             }
         )

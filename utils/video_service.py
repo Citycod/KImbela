@@ -608,151 +608,271 @@ def delete_stored_video_file(video_url: str) -> bool:
     return False
 
 
+def replace_post_video(post, media_file=None):
+    """Replace or clear a post's local video while stamping video_uploaded_at.
+
+    Commits the database change first and deletes any displaced local video file
+    only after commit succeeds (and only if no other post references it).
+    """
+    from extensions import db
+    from models import Post
+    from time_utils import utcnow
+
+    if post is None:
+        raise ValueError("Post is required")
+
+    old_video = post.video
+    new_video = None
+    new_uploaded_at = None
+
+    if media_file is not None and getattr(media_file, "filename", ""):
+        new_video = process_and_store_feed_video(media_file)
+        new_uploaded_at = utcnow()
+
+    try:
+        post.video = new_video
+        post.video_uploaded_at = new_uploaded_at
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        if new_video and new_video != old_video:
+            delete_stored_video_file(new_video)
+        raise
+
+    if (
+        old_video
+        and old_video != new_video
+        and old_video.startswith("/uploads/video/")
+    ):
+        other_ref = (
+            Post.query.filter(Post.id != post.id, Post.video == old_video).first()
+            is not None
+        )
+        if not other_ref:
+            delete_stored_video_file(old_video)
+
+    return post
+
+
+def _stage_video_backup(target_path: str, tmp_dir: str, post_id: int, filename: str) -> Optional[str]:
+    """Create a temporary backup/hardlink so disk deletion can be rolled back on DB failure."""
+    if not os.path.isfile(target_path):
+        return None
+    backup_path = os.path.join(tmp_dir, f"rollback_{post_id}_{uuid.uuid4().hex}_{filename}")
+    try:
+        os.link(target_path, backup_path)
+        return backup_path
+    except OSError:
+        shutil.copy2(target_path, backup_path)
+        return backup_path
+
+
+def _restore_video_backup(backup_path: Optional[str], target_path: str) -> None:
+    if not backup_path or not os.path.isfile(backup_path):
+        return
+    try:
+        os.replace(backup_path, target_path)
+    except OSError as exc:
+        logger.error("Failed to restore video backup %s -> %s: %s", backup_path, target_path, exc)
+
+
+def _remove_file_best_effort(path: Optional[str]) -> None:
+    if path and os.path.isfile(path):
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+
+
 def cleanup_expired_videos(
     cutoff_delta: timedelta = timedelta(days=DEFAULT_EXPIRATION_DAYS),
     now: Optional[datetime] = None,
     batch_size: int = 100,
     cleanup_orphaned_tmp: bool = True,
+    dry_run: bool = False,
+    max_batches: Optional[int] = None,
 ) -> Dict[str, Any]:
-    """Identify and delete physical video files older than cutoff_delta (default 10 days).
+    """Identify and delete physical video files whose video_uploaded_at is older than cutoff_delta.
 
-    - Identifies posts with active VPS video paths whose upload timestamp is >= cutoff_delta.
-    - Safely unlinks the video file and any derivative files from VPS storage.
-    - Updates post.video to VIDEO_EXPIRED_SENTINEL ("expired").
-    - Preserves the original post, its text content, comments, likes, and reactions.
-    - Idempotent and resilient to missing files, filesystem permission errors, and DB rollbacks.
-    - Logs all successful deletions and failures.
-
-    Returns a summary dict with statistics.
+    - Uses Post.video_uploaded_at (NEVER Post.created_at) so old posts with recent
+      or legacy un-timestamped videos are never deleted prematurely.
+    - Supports dry_run=True to report candidates without touching disk or DB.
+    - Processes eligible posts in controlled batches using Post.id keyset pagination.
+    - Keeps disk and DB consistent: stages a rollback copy before unlinking so DB
+      commit failures restore the file, and filesystem errors leave the DB intact.
+    - Preserves the original post, text content, comments, likes, and reactions.
     """
     from extensions import db
     from models import Post
     from time_utils import utcnow
+
+    if batch_size < 1:
+        raise ValueError("batch_size must be >= 1")
 
     effective_now = now or utcnow()
     cutoff_time = effective_now - cutoff_delta
 
     video_dir, tmp_dir = get_video_upload_dirs()
 
-    # Query posts with local videos uploaded at or before cutoff_time
-    candidates = (
-        Post.query.filter(
-            Post.video.like("/uploads/video/%"),
-            Post.created_at <= cutoff_time,
-        )
-        .order_by(Post.created_at.asc())
-        .limit(batch_size)
-        .all()
-    )
-
-    stats = {
-        "checked": len(candidates),
+    stats: Dict[str, Any] = {
+        "checked": 0,
         "expired": 0,
+        "would_expire": 0,
         "failed": 0,
         "missing_files_handled": 0,
+        "dry_run": bool(dry_run),
+        "batches_processed": 0,
         "cutoff_used": cutoff_time.isoformat(),
+        "candidates": [],
     }
 
-    for post in candidates:
-        video_url = post.video
-        post_id = post.id
+    last_post_id = 0
+    while True:
+        if max_batches is not None and stats["batches_processed"] >= max_batches:
+            break
 
-        if not video_url or not video_url.startswith("/uploads/video/"):
-            continue
-
-        raw_name = video_url.split("?")[0].replace("/uploads/video/", "").strip()
-        filename = os.path.basename(raw_name)
-
-        # Path traversal guard
-        if not filename or filename != raw_name or "/" in filename or "\\" in filename:
-            logger.error(
-                "Suspicious video filename detected on post %d: %r; skipping deletion",
-                post_id,
-                video_url,
+        candidates = (
+            Post.query.filter(
+                Post.id > last_post_id,
+                Post.video.like("/uploads/video/%"),
+                Post.video_uploaded_at.isnot(None),
+                Post.video_uploaded_at <= cutoff_time,
             )
-            stats["failed"] += 1
-            continue
+            .order_by(Post.id.asc())
+            .limit(batch_size)
+            .all()
+        )
+        if not candidates:
+            break
 
-        target_path = os.path.join(video_dir, filename)
-        # Verify target is strictly within video_dir
-        if not os.path.abspath(target_path).startswith(os.path.abspath(video_dir)):
-            logger.error(
-                "Path traversal detected on post %d: %r; skipping deletion",
-                post_id,
-                target_path,
-            )
-            stats["failed"] += 1
-            continue
+        stats["batches_processed"] += 1
+        stats["checked"] += len(candidates)
+        last_post_id = candidates[-1].id
 
-        # 1. Unlink physical video file if present on disk
-        try:
-            if os.path.isfile(target_path):
-                os.remove(target_path)
-                logger.info(
-                    "Unlinked expired video file for post %d: %s",
+        for post in candidates:
+            video_url = post.video
+            post_id = post.id
+
+            if not video_url or not video_url.startswith("/uploads/video/"):
+                continue
+
+            raw_name = video_url.split("?")[0].replace("/uploads/video/", "").strip()
+            filename = os.path.basename(raw_name)
+
+            # Path traversal guard
+            if not filename or filename != raw_name or "/" in filename or "\\" in filename:
+                logger.error(
+                    "Suspicious video filename detected on post %d: %r; skipping deletion",
                     post_id,
-                    filename,
+                    video_url,
                 )
-            else:
+                stats["failed"] += 1
+                continue
+
+            target_path = os.path.join(video_dir, filename)
+            abs_video_dir = os.path.abspath(video_dir)
+            abs_target_path = os.path.abspath(target_path)
+            if os.path.commonpath([abs_video_dir, abs_target_path]) != abs_video_dir:
+                logger.error(
+                    "Path traversal detected on post %d: %r; skipping deletion",
+                    post_id,
+                    target_path,
+                )
+                stats["failed"] += 1
+                continue
+
+            file_exists = os.path.isfile(target_path)
+            if dry_run:
+                if not file_exists:
+                    stats["missing_files_handled"] += 1
+                stats["would_expire"] += 1
+                stats["candidates"].append(
+                    {
+                        "post_id": post_id,
+                        "video": video_url,
+                        "video_uploaded_at": (
+                            post.video_uploaded_at.isoformat()
+                            if post.video_uploaded_at
+                            else None
+                        ),
+                        "file_exists": file_exists,
+                    }
+                )
+                continue
+
+            shared_elsewhere = (
+                Post.query.filter(Post.id != post_id, Post.video == video_url).first()
+                is not None
+            )
+
+            backup_path = None
+            unlinked_file = False
+            if not file_exists:
                 stats["missing_files_handled"] += 1
                 logger.info(
                     "Physical video file was already absent for post %d (%s); marking expired",
                     post_id,
                     filename,
                 )
-
-            # 2. Unlink any potential derivative files or staging files
-            base_name, _ = os.path.splitext(filename)
-            for deriv_ext in (".jpg", ".jpeg", ".png", ".webp"):
-                deriv_path = os.path.join(video_dir, f"{base_name}{deriv_ext}")
-                if os.path.isfile(deriv_path):
-                    try:
-                        os.remove(deriv_path)
-                    except OSError:
-                        pass
-                thumb_path = os.path.join(video_dir, f"{base_name}_thumb{deriv_ext}")
-                if os.path.isfile(thumb_path):
-                    try:
-                        os.remove(thumb_path)
-                    except OSError:
-                        pass
-
-            staged_path = os.path.join(tmp_dir, f"staged_{filename}")
-            if os.path.isfile(staged_path):
+            elif not shared_elsewhere:
                 try:
-                    os.remove(staged_path)
-                except OSError:
-                    pass
+                    backup_path = _stage_video_backup(
+                        target_path, tmp_dir, post_id, filename
+                    )
+                    os.remove(target_path)
+                    unlinked_file = True
+                    logger.info(
+                        "Unlinked expired video file for post %d: %s",
+                        post_id,
+                        filename,
+                    )
+                except OSError as exc:
+                    _remove_file_best_effort(backup_path)
+                    logger.error(
+                        "Filesystem failure deleting video for post %d (%s): %s",
+                        post_id,
+                        target_path,
+                        exc,
+                    )
+                    stats["failed"] += 1
+                    # Do NOT update database; leave video path intact so cleanup can be retried
+                    continue
 
-        except OSError as exc:
-            # Filesystem permission error or I/O failure
-            logger.error(
-                "Filesystem failure deleting video for post %d (%s): %s",
-                post_id,
-                target_path,
-                exc,
-            )
-            stats["failed"] += 1
-            # Do NOT update database; leave video path intact so cleanup can be retried
-            continue
+            # Update database record to mark video expired while preserving the post
+            try:
+                post.video = VIDEO_EXPIRED_SENTINEL
+                db.session.commit()
+                stats["expired"] += 1
+                logger.info("Successfully marked video expired for post %d", post_id)
+            except Exception as exc:
+                db.session.rollback()
+                if unlinked_file:
+                    _restore_video_backup(backup_path, target_path)
+                logger.error(
+                    "Database error updating post %d to expired state: %s",
+                    post_id,
+                    exc,
+                )
+                stats["failed"] += 1
+                continue
 
-        # 3. Update database record to mark video expired while preserving the post
-        try:
-            post.video = VIDEO_EXPIRED_SENTINEL
-            db.session.commit()
-            stats["expired"] += 1
-            logger.info("Successfully marked video expired for post %d", post_id)
-        except Exception as exc:
-            db.session.rollback()
-            logger.error(
-                "Database error updating post %d to expired state: %s",
-                post_id,
-                exc,
-            )
-            stats["failed"] += 1
+            # DB commit succeeded: clean up rollback copy & derivative files best-effort
+            _remove_file_best_effort(backup_path)
+            if not shared_elsewhere:
+                base_name, _ = os.path.splitext(filename)
+                for deriv_ext in (".jpg", ".jpeg", ".png", ".webp"):
+                    _remove_file_best_effort(
+                        os.path.join(video_dir, f"{base_name}{deriv_ext}")
+                    )
+                    _remove_file_best_effort(
+                        os.path.join(video_dir, f"{base_name}_thumb{deriv_ext}")
+                    )
+                _remove_file_best_effort(
+                    os.path.join(tmp_dir, f"staged_{filename}")
+                )
 
-    # 4. Cleanup of orphaned temporary files older than 24h
-    if cleanup_orphaned_tmp and os.path.isdir(tmp_dir):
+    # Cleanup of orphaned temporary files older than 24h (never run in dry-run)
+    if not dry_run and cleanup_orphaned_tmp and os.path.isdir(tmp_dir):
         tmp_cutoff = (effective_now - timedelta(hours=24)).timestamp()
         try:
             for entry in os.listdir(tmp_dir):
@@ -766,5 +886,130 @@ def cleanup_expired_videos(
                         pass
         except OSError as exc:
             logger.warning("Could not scan tmp directory for cleanup: %s", exc)
+
+    return stats
+
+
+def backfill_legacy_video_timestamps(
+    *,
+    dry_run: bool = True,
+    batch_size: int = 100,
+    stamp_missing_with_now: bool = False,
+    now: Optional[datetime] = None,
+) -> Dict[str, Any]:
+    """Explicitly backfill Post.video_uploaded_at for pre-migration videos where it is NULL.
+
+    Policy:
+    - Never guesses upload age from Post.created_at.
+    - When the physical video file exists on disk, stamps video_uploaded_at from
+      the file's UTC filesystem modification time (os.path.getmtime).
+    - When the physical file is missing, leaves video_uploaded_at NULL unless
+      stamp_missing_with_now=True (which starts the 10-day clock from now).
+    - Defaults to dry_run=True so operators can preview counts before writing.
+    """
+    from datetime import timezone
+    from extensions import db
+    from models import Post
+    from time_utils import utcnow
+
+    if batch_size < 1:
+        raise ValueError("batch_size must be >= 1")
+
+    effective_now = now or utcnow()
+    video_dir, _ = get_video_upload_dirs()
+    abs_video_dir = os.path.abspath(video_dir)
+
+    stats: Dict[str, Any] = {
+        "dry_run": bool(dry_run),
+        "checked": 0,
+        "updated_from_mtime": 0,
+        "updated_missing_fallback": 0,
+        "skipped_missing_file": 0,
+        "failed": 0,
+        "batches_processed": 0,
+        "candidates": [],
+    }
+
+    last_post_id = 0
+    while True:
+        rows = (
+            Post.query.filter(
+                Post.id > last_post_id,
+                Post.video.like("/uploads/video/%"),
+                Post.video_uploaded_at.is_(None),
+            )
+            .order_by(Post.id.asc())
+            .limit(batch_size)
+            .all()
+        )
+        if not rows:
+            break
+
+        stats["batches_processed"] += 1
+        stats["checked"] += len(rows)
+        last_post_id = rows[-1].id
+
+        for post in rows:
+            raw_name = (post.video or "").split("?")[0].replace("/uploads/video/", "").strip()
+            filename = os.path.basename(raw_name)
+            if not filename or filename != raw_name or "/" in filename or "\\" in filename:
+                stats["failed"] += 1
+                continue
+
+            target_path = os.path.join(video_dir, filename)
+            abs_target_path = os.path.abspath(target_path)
+            if os.path.commonpath([abs_video_dir, abs_target_path]) != abs_video_dir:
+                stats["failed"] += 1
+                continue
+
+            if os.path.isfile(target_path):
+                try:
+                    mtime_utc = datetime.fromtimestamp(
+                        os.path.getmtime(target_path), tz=timezone.utc
+                    ).replace(tzinfo=None)
+                except OSError as exc:
+                    logger.error(
+                        "Failed reading mtime for legacy video post %d (%s): %s",
+                        post.id,
+                        target_path,
+                        exc,
+                    )
+                    stats["failed"] += 1
+                    continue
+                source = "file_mtime"
+                stamped_time = mtime_utc
+            elif stamp_missing_with_now:
+                source = "missing_fallback_now"
+                stamped_time = effective_now
+            else:
+                stats["skipped_missing_file"] += 1
+                continue
+
+            if dry_run:
+                if source == "file_mtime":
+                    stats["updated_from_mtime"] += 1
+                else:
+                    stats["updated_missing_fallback"] += 1
+                stats["candidates"].append(
+                    {
+                        "post_id": post.id,
+                        "video": post.video,
+                        "source": source,
+                        "proposed_video_uploaded_at": stamped_time.isoformat(),
+                    }
+                )
+                continue
+
+            try:
+                post.video_uploaded_at = stamped_time
+                db.session.commit()
+                if source == "file_mtime":
+                    stats["updated_from_mtime"] += 1
+                else:
+                    stats["updated_missing_fallback"] += 1
+            except Exception as exc:
+                db.session.rollback()
+                logger.error("Failed legacy video backfill for post %d: %s", post.id, exc)
+                stats["failed"] += 1
 
     return stats

@@ -1,7 +1,7 @@
 from time_utils import utcnow
 # app_config.py - UPDATED (fix eventlet issues)
-from flask import Flask, g, request, flash, redirect, url_for, render_template
-from flask_login import login_required, current_user
+from flask import Flask, g, request, flash, redirect, url_for, render_template, session
+from flask_login import login_required, current_user, logout_user
 from flask_wtf.csrf import CSRFError, generate_csrf
 from dotenv import load_dotenv
 import os
@@ -101,6 +101,40 @@ def create_app():
             title="Bad Request",
         )
 
+    def _is_authorized_message_video(video_url, viewer_id):
+        from models import Message
+        from sqlalchemy import Text, cast, or_
+
+        escaped_url = (
+            video_url.replace("\\", "\\\\")
+            .replace("%", "\\%")
+            .replace("_", "\\_")
+        )
+        candidate_query = (
+            Message.query.filter(
+                Message.message_type == "video",
+                Message.is_deleted.isnot(True),
+                or_(Message.sender_id == viewer_id, Message.receiver_id == viewer_id),
+                cast(Message.message_data, Text).like(
+                    f'%"{escaped_url}"%', escape="\\"
+                ),
+            )
+            .order_by(Message.id.asc())
+            .yield_per(50)
+        )
+        for msg in candidate_query:
+            data = msg.message_data
+            if isinstance(data, str):
+                try:
+                    import json
+
+                    data = json.loads(data)
+                except Exception:
+                    data = None
+            if isinstance(data, dict) and data.get("url") == video_url:
+                return True
+        return False
+
     @app.route("/uploads/<path:filename>")
     @login_required
     def serve_uploads(filename):
@@ -109,13 +143,27 @@ def create_app():
         if not file_path or not os.path.isfile(file_path):
             abort(404)
 
-        if filename.startswith("video/"):
+        normalized_name = filename.replace("\\", "/").lstrip("/")
+        if normalized_name.startswith("video/"):
+            if normalized_name.startswith("video/tmp/"):
+                abort(403)
+
             from models import Post
             from utils.matchmaking_group import can_view_post
 
-            video_url = f"/uploads/{filename}"
+            video_url = f"/uploads/{normalized_name}"
             post = Post.query.filter_by(video=video_url).first()
-            if post and not can_view_post(post, current_user):
+            if post is not None:
+                if not can_view_post(post, current_user):
+                    abort(403)
+                is_privileged = bool(
+                    post.author_id == current_user.id
+                    or getattr(current_user, "is_admin", False)
+                    or getattr(current_user, "is_super_admin", False)
+                )
+                if not is_privileged and post.author is not None and not current_user.can_interact_with(post.author):
+                    abort(403)
+            elif not _is_authorized_message_video(video_url, current_user.id):
                 abort(403)
 
         return send_from_directory(upload_folder, filename, conditional=True)
@@ -127,13 +175,17 @@ def create_app():
         if not file_path or not os.path.isfile(file_path):
             abort(404)
 
-        if filename.startswith("video/"):
+        normalized_name = filename.replace("\\", "/").lstrip("/")
+        if normalized_name.startswith("video/"):
+            if normalized_name.startswith("video/tmp/"):
+                abort(403)
+
             from models import Post
             from utils.matchmaking_group import is_private_group_post
 
-            video_url = f"/uploads/{filename}"
+            video_url = f"/uploads/{normalized_name}"
             post = Post.query.filter_by(video=video_url).first()
-            if post and is_private_group_post(post):
+            if post is None or is_private_group_post(post):
                 abort(403)
 
         return send_from_directory(upload_folder, filename, conditional=True)
@@ -257,13 +309,14 @@ def create_app():
     register_blueprints()
 
     # ========== IMPORT SOCKET.IO EVENT HANDLERS ==========
-    # Use the simplified version
+    # Register idempotently so repeated create_app() calls attach handlers once
     try:
-        import socketio_events
+        from socketio_events import register_socketio_events
 
-        print("[OK] Socket.IO event handlers imported successfully")
+        register_socketio_events(socketio)
+        print("[OK] Socket.IO event handlers registered successfully")
     except Exception as e:
-        print(f"[WARN] Could not import Socket.IO handlers: {e}")
+        print(f"[WARN] Could not register Socket.IO handlers: {e}")
 
     # ========== CONTEXT PROCESSORS ==========
     @app.context_processor
@@ -502,21 +555,62 @@ def create_app():
 
         return response
 
-    # ========== UPDATE LAST SEEN ==========
+    # ========== UPDATE LAST SEEN & SESSION EXPIRY ==========
     @app.before_request
     def update_last_seen():
-        from flask_login import current_user
-
         if is_public_post_share_request(request):
             return None
 
         try:
-            if current_user.is_authenticated and not is_passive_request():
-                if (
+            if not current_user.is_authenticated:
+                return None
+
+            now = utcnow()
+            session_id = session.get("user_session_id")
+            active_session = None
+
+            if session_id:
+                from models import UserSession
+
+                active_session = UserSession.query.filter_by(
+                    session_id=session_id, user_id=current_user.id
+                ).first()
+                session_lifetime = app.config.get("PERMANENT_SESSION_LIFETIME") or timedelta(hours=12)
+                is_expired = (
+                    active_session is None
+                    or (
+                        active_session.last_active is not None
+                        and (now - active_session.last_active) > session_lifetime
+                    )
+                )
+                if is_expired:
+                    if active_session is not None:
+                        db.session.delete(active_session)
+                    remaining_valid = UserSession.query.filter(
+                        UserSession.user_id == current_user.id,
+                        UserSession.session_id != session_id,
+                        UserSession.last_active >= (now - session_lifetime),
+                    ).first()
+                    if remaining_valid is None:
+                        current_user.is_online = False
+                    db.session.commit()
+                    session.clear()
+                    logout_user()
+                    return None
+
+            if not is_passive_request():
+                from users.user import PRESENCE_ACTIVITY_REFRESH_SECONDS
+
+                should_refresh = (
                     not current_user.last_seen
-                    or (utcnow() - current_user.last_seen).total_seconds() > 300
-                ):
-                    current_user.last_seen = utcnow()
+                    or not current_user.is_online
+                    or (now - current_user.last_seen).total_seconds() > PRESENCE_ACTIVITY_REFRESH_SECONDS
+                )
+                if should_refresh:
+                    current_user.last_seen = now
+                    current_user.is_online = True
+                    if active_session is not None:
+                        active_session.last_active = now
                     try:
                         db.session.commit()
                     except Exception:
@@ -790,13 +884,15 @@ def get_messaging_friends():
                 sender_id=friend.id, receiver_id=current_user.id, status="delivered"
             ).count()
 
+            from users.user import is_user_online
+
             friends.append(
                 {
                     "id": friend.id,
                     "name": friend.full_name,
                     "avatar": friend.profile_pic
                     or url_for("static", filename="assets/img/default-avatar.png"),
-                    "is_online": friend.is_online,
+                    "is_online": is_user_online(friend),
                     "last_message": last_message.content if last_message else None,
                     "last_message_time": (
                         last_message.timestamp.isoformat() if last_message else None
