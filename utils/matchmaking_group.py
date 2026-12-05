@@ -97,6 +97,8 @@ def can_open_group_landing(group, user):
     """Allow authenticated discovery without granting access to private posts."""
     if group is None:
         return False
+    if is_matchmaking_group(group):
+        return False
     return bool(user and getattr(user, "is_authenticated", False))
 
 

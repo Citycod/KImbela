@@ -141,6 +141,9 @@ def seller_status_options(service):
 
 
 def marketplace_payments_enabled():
+    # Marketplace listings are free while the paid service is suspended.
+    # Preserve existing payment settings and records for a possible relaunch.
+    return False
     default_enabled = current_app.config.get("MARKETPLACE_PAYMENTS_ENABLED", False)
     try:
         SiteSetting.__table__.create(bind=db.engine, checkfirst=True)
@@ -1480,7 +1483,7 @@ def create_service():
 
         if not payments_enabled:
             listing_status = "active"
-            listing_subscription_status = "free" if not has_free_listing else "active"
+            listing_subscription_status = "free"
             listing_published_at = utcnow()
         elif has_listing_subscription:
             listing_status = "active"
