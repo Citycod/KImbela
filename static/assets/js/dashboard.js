@@ -1483,7 +1483,7 @@ const FriendSystem = {
                         <button
                             class="btn-add-friend w-full py-2 text-white rounded-lg font-medium transition-colors"
                             onclick="event.stopPropagation(); FriendSystem.add(${userId}, this)"
-                            style="background: #f76f69;"
+                            style="background: #ec8d71;"
                         >
                             <i class="bi bi-person-plus mr-1"></i> Connect
                         </button>
@@ -1565,7 +1565,7 @@ const FriendSystem = {
             default: // 'none'
                 buttonHTML = `
                     <button class="relative px-5 py-2 text-white rounded-xl font-medium transition-all duration-300 overflow-hidden group shadow-md hover:shadow-lg"
-        style="background: #f76f69;"
+        style="background: #ec8d71;"
         onclick="FriendSystem.add(${userId}, this)">
     <!-- Shimmer overlay -->
     <div class="absolute inset-0 bg-gradient-to-r from-transparent via-white/25 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700"></div>
@@ -2068,7 +2068,7 @@ const ProfileSystem = {
                             <div class="flex flex-wrap gap-3 justify-center py-6">
                                 <!-- Connect Button -->
                                 <button class="relative px-5 py-2 text-white rounded-xl font-medium transition-all duration-300 overflow-hidden group shadow-sm hover:shadow-md"
-                                        style="background: #f76f69;"
+                                        style="background: #ec8d71;"
                                         onclick="FriendSystem.add(${userId}, this)">
                                     <!-- Shimmer effect -->
                                     <div class="absolute inset-0 bg-gradient-to-r from-transparent via-white/25 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700"></div>
@@ -2107,7 +2107,7 @@ const ProfileSystem = {
                 <div class="flex flex-wrap gap-3 justify-center py-6">
                     <!-- Connect Button -->
                     <button class="relative px-5 py-2 text-white rounded-xl font-medium transition-all duration-300 overflow-hidden group shadow-sm hover:shadow-md"
-                            style="background: #f76f69;"
+                            style="background: #ec8d71;"
                             onclick="FriendSystem.add(${userId}, this)">
                         <!-- Shimmer effect -->
                         <div class="absolute inset-0 bg-gradient-to-r from-transparent via-white/25 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700"></div>

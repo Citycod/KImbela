@@ -18,7 +18,7 @@
     /* Default color used for the majority of the text content across the entire website */
     --heading-color: #6f3c63;
     /* Color for headings, subheadings and title throughout the website */
-    --accent-color: #f28b6b;
+    --accent-color: #ec8d71;
     /* Accent color that represents your brand on the website. It's used for buttons, links, and other elements that need to stand out */
     --surface-color: #fffdfc;
     /* The surface color is used as a background of boxed elements within sections, such as cards, icon boxes, or other elements that require a visual separation from the global background. */
@@ -49,7 +49,7 @@ body.index-page {
     --background-color: #ffffff;
     --default-color: #010608;
     --heading-color: #011e2c;
-    --accent-color: #04415f;
+    --accent-color: #ec8d71;
     --surface-color: #ffffff;
     --nav-color: #000000;
     --nav-hover-color: #000000;
@@ -118,7 +118,7 @@ h6 {
 
 .php-email-form .error-message {
     display: none;
-    background: #df1529;
+    background: #ec8d71;
     color: #ffffff;
     text-align: left;
     padding: 15px;
@@ -1589,7 +1589,7 @@ section,
 .students-life-block .hero-image-wrapper .floating-card .card-icon {
     width: 50px;
     height: 50px;
-    background: linear-gradient(135deg, var(--accent-color), color-mix(in srgb, var(--accent-color), #ff6b6b 30%));
+    background: linear-gradient(135deg, var(--accent-color), color-mix(in srgb, var(--accent-color), #ec8d71 30%));
     border-radius: 12px;
     display: flex;
     align-items: center;
@@ -2673,7 +2673,7 @@ section,
     position: absolute;
     top: 15px;
     right: 15px;
-    background: linear-gradient(135deg, var(--accent-color), color-mix(in srgb, var(--accent-color), #ff6b6b 30%));
+    background: linear-gradient(135deg, var(--accent-color), color-mix(in srgb, var(--accent-color), #ec8d71 30%));
     color: var(--contrast-color);
     padding: 8px 12px;
     border-radius: 12px;
@@ -2719,8 +2719,8 @@ section,
 }
 
 .events .event-item .event-details .event-category .badge.arts {
-    background: linear-gradient(45deg, #ffebee, #ffcdd2);
-    color: #c6250080;
+    background: linear-gradient(45deg, #fff1eb, #f8c0b0);
+    color: #984938cc;
 }
 
 .events .event-item .event-details .event-category .badge.community {
@@ -4948,7 +4948,7 @@ section,
     left: 0;
     right: 0;
     height: 4px;
-    background: linear-gradient(45deg, var(--accent-color), color-mix(in srgb, var(--accent-color), #ff6b6b 30%));
+    background: linear-gradient(45deg, var(--accent-color), color-mix(in srgb, var(--accent-color), #ec8d71 30%));
     z-index: 1;
 }
 
@@ -4965,7 +4965,7 @@ section,
 .campus-facilities .facilities-grid .category-card .card-header .icon-wrapper {
     width: 80px;
     height: 80px;
-    background: linear-gradient(45deg, var(--accent-color), color-mix(in srgb, var(--accent-color), #ff6b6b 20%));
+    background: linear-gradient(45deg, var(--accent-color), color-mix(in srgb, var(--accent-color), #ec8d71 20%));
     border-radius: 50%;
     display: flex;
     align-items: center;
@@ -5213,7 +5213,7 @@ section,
     transform: translateX(-50%);
     width: 60px;
     height: 4px;
-    background: linear-gradient(45deg, var(--accent-color), color-mix(in srgb, var(--accent-color), #ff6b6b 30%));
+    background: linear-gradient(45deg, var(--accent-color), color-mix(in srgb, var(--accent-color), #ec8d71 30%));
     border-radius: 2px;
 }
 
@@ -8026,7 +8026,7 @@ section,
 }
 
 .terms-of-service .terms-grid .terms-card .card-content .restrictions-list .restriction-item i {
-    color: #dc3545;
+    color: #bd5d49;
     font-size: 1.1rem;
 }
 

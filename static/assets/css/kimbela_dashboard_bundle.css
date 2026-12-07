@@ -19,7 +19,7 @@
     /* Default color used for the majority of the text content across the entire website */
     --heading-color: #6f3c63;
     /* Color for headings, subheadings and title throughout the website */
-    --accent-color: #f28b6b;
+    --accent-color: #ec8d71;
     /* Accent color that represents your brand on the website. It's used for buttons, links, and other elements that need to stand out */
     --surface-color: #fffdfc;
     /* The surface color is used as a background of boxed elements within sections, such as cards, icon boxes, or other elements that require a visual separation from the global background. */
@@ -50,7 +50,7 @@ body.index-page {
     --background-color: #ffffff;
     --default-color: #010608;
     --heading-color: #011e2c;
-    --accent-color: #04415f;
+    --accent-color: #ec8d71;
     --surface-color: #ffffff;
     --nav-color: #000000;
     --nav-hover-color: #000000;
@@ -119,7 +119,7 @@ h6 {
 
 .php-email-form .error-message {
     display: none;
-    background: #df1529;
+    background: #ec8d71;
     color: #ffffff;
     text-align: left;
     padding: 15px;
@@ -1590,7 +1590,7 @@ section,
 .students-life-block .hero-image-wrapper .floating-card .card-icon {
     width: 50px;
     height: 50px;
-    background: linear-gradient(135deg, var(--accent-color), color-mix(in srgb, var(--accent-color), #ff6b6b 30%));
+    background: linear-gradient(135deg, var(--accent-color), color-mix(in srgb, var(--accent-color), #ec8d71 30%));
     border-radius: 12px;
     display: flex;
     align-items: center;
@@ -2674,7 +2674,7 @@ section,
     position: absolute;
     top: 15px;
     right: 15px;
-    background: linear-gradient(135deg, var(--accent-color), color-mix(in srgb, var(--accent-color), #ff6b6b 30%));
+    background: linear-gradient(135deg, var(--accent-color), color-mix(in srgb, var(--accent-color), #ec8d71 30%));
     color: var(--contrast-color);
     padding: 8px 12px;
     border-radius: 12px;
@@ -2720,8 +2720,8 @@ section,
 }
 
 .events .event-item .event-details .event-category .badge.arts {
-    background: linear-gradient(45deg, #ffebee, #ffcdd2);
-    color: #c6250080;
+    background: linear-gradient(45deg, #fff1eb, #f8c0b0);
+    color: #984938cc;
 }
 
 .events .event-item .event-details .event-category .badge.community {
@@ -4949,7 +4949,7 @@ section,
     left: 0;
     right: 0;
     height: 4px;
-    background: linear-gradient(45deg, var(--accent-color), color-mix(in srgb, var(--accent-color), #ff6b6b 30%));
+    background: linear-gradient(45deg, var(--accent-color), color-mix(in srgb, var(--accent-color), #ec8d71 30%));
     z-index: 1;
 }
 
@@ -4966,7 +4966,7 @@ section,
 .campus-facilities .facilities-grid .category-card .card-header .icon-wrapper {
     width: 80px;
     height: 80px;
-    background: linear-gradient(45deg, var(--accent-color), color-mix(in srgb, var(--accent-color), #ff6b6b 20%));
+    background: linear-gradient(45deg, var(--accent-color), color-mix(in srgb, var(--accent-color), #ec8d71 20%));
     border-radius: 50%;
     display: flex;
     align-items: center;
@@ -5214,7 +5214,7 @@ section,
     transform: translateX(-50%);
     width: 60px;
     height: 4px;
-    background: linear-gradient(45deg, var(--accent-color), color-mix(in srgb, var(--accent-color), #ff6b6b 30%));
+    background: linear-gradient(45deg, var(--accent-color), color-mix(in srgb, var(--accent-color), #ec8d71 30%));
     border-radius: 2px;
 }
 
@@ -8027,7 +8027,7 @@ section,
 }
 
 .terms-of-service .terms-grid .terms-card .card-content .restrictions-list .restriction-item i {
-    color: #dc3545;
+    color: #bd5d49;
     font-size: 1.1rem;
 }
 
@@ -9024,7 +9024,7 @@ textarea[name="post_content"],
 }
 
 .gradient-secondary {
-    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    background: linear-gradient(135deg, #f3a38e 0%, #ec8d71 100%);
 }
 
 .gradient-success {
@@ -9732,7 +9732,7 @@ textarea[name="post_content"],
 }
 
 .tiny-loader.danger {
-    border-top-color: #ef4444;
+    border-top-color: #ec8d71;
 }
 
 .tiny-loader.warning {
@@ -11000,7 +11000,7 @@ body {
                                                     }
                                                     
                                                     .reaction-option.love:hover {
-                                                        color: #f02849;
+                                                        color: #d97760;
                                                     }
                                                     
                                                     .reaction-option.care:hover {
@@ -11029,7 +11029,7 @@ body {
                                                     }
                                                     
                                                     .like-btn.active-love {
-                                                        color: #f02849;
+                                                        color: #d97760;
                                                     }
                                                     
                                                     .like-btn.active-care {
@@ -11308,7 +11308,7 @@ body {
                                                         top: 0;
                                                         width: 8px;
                                                         height: 12px;
-                                                        background: #ef4444;
+                                                        background: #ec8d71;
                                                         border-radius: 8px 8px 0 0;
                                                         transform: rotate(-45deg);
                                                         transform-origin: 0 100%;
@@ -11760,7 +11760,7 @@ body {
                                                         animation: modalAppear 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
                                                         box-shadow: 0 25px 50px -12px rgba(236, 72, 153, 0.5);
                                                         border: 3px solid;
-                                                        border-image: linear-gradient(45deg, #ec4899, #fbbf24, #3b82f6) 1;
+                                                        border-image: linear-gradient(45deg, #ec8d71, #fbbf24, #3b82f6) 1;
                                                     }
                                                     
                                                     @keyframes modalAppear {
@@ -11861,7 +11861,7 @@ body {
                                                         border-radius: 1.5rem;
                                                         padding: 1.5rem;
                                                         border: 2px solid;
-                                                        border-image: linear-gradient(45deg, #fbbf24, #ec4899) 1;
+                                                        border-image: linear-gradient(45deg, #fbbf24, #ec8d71) 1;
                                                         transition: all 0.3s ease;
                                                         position: relative;
                                                         overflow: hidden;
@@ -12337,7 +12337,7 @@ body {
                                                     }
                                                     
                                                     .connection-status.disconnected {
-                                                        color: #f87171;
+                                                        color: #ee937c;
                                                     }
                                                     /* Friends List */
                                                     
@@ -13019,11 +13019,11 @@ body {
                                                     }
                                                     
                                                     .context-menu-item.danger {
-                                                        color: #ef4444;
+                                                        color: #ec8d71;
                                                     }
                                                     
                                                     .context-menu-item.danger:hover {
-                                                        background: #fef2f2;
+                                                        background: #fff1eb;
                                                     }
                                                     /* Animations */
                                                     
@@ -13244,8 +13244,8 @@ body {
                                                     /* Debug: Add visible borders to see if sidebars are present */
                                                     
                                                     .debug-sidebar {
-                                                        border: 3px solid red !important;
-                                                        background: rgba(255, 0, 0, 0.1) !important;
+                                                        border: 3px solid #ec8d71 !important;
+                                                        background: rgba(236, 141, 113, 0.1) !important;
                                                     }
                                                     /* Ensure messenger doesn't auto-open on page load */
                                                     
@@ -14241,7 +14241,7 @@ body {
   --kb-primary-600: #7c3aed;
   --kb-primary-700: #6d28d9;
   --kb-primary-800: #5b21b6;
-  --kb-accent: #ec4899;
+  --kb-accent: #ec8d71;
   --kb-bg: #f8f7fc;
   --kb-card: #ffffff;
   --kb-border: #e8e5f0;
@@ -14776,12 +14776,12 @@ nav .searching .search_input:focus {
 }
 
 .kb-composer-btn.photo i { color: #10b981; }
-.kb-composer-btn.video i { color: #ef4444; }
-.kb-composer-btn.live i { color: #f43f5e; }
+.kb-composer-btn.video i { color: #ec8d71; }
+.kb-composer-btn.live i { color: #ec8d71; }
 .kb-composer-btn.gif i { color: #6366f1; }
 .kb-composer-btn.poll i { color: #f59e0b; }
-.kb-composer-btn.feeling i { color: #ec4899; }
-.kb-composer-btn.live { color: #e11d48; background: #fff1f2; }
+.kb-composer-btn.feeling i { color: #ec8d71; }
+.kb-composer-btn.live { color: #ec8d71; background: #fff1eb; }
 .kb-composer-btn.gif { color: #4f46e5; background: #eef2ff; }
 
 .kb-post-btn {

@@ -5,7 +5,7 @@
   "start_url": "/pwa/launch",
   "display": "standalone",
   "background_color": "#fffdfb",
-  "theme_color": "#7c3aed",
+  "theme_color": "#ec8d71",
   "icons": [
     {
       "src": "/static/img/icons/icon-192x192.png",

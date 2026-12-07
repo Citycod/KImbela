@@ -327,7 +327,7 @@
 {% set sponsored_item = sponsored_items[(loop.index // 5 - 1) % sponsored_items|length] %}
 <div class="sponsored-feed-card my-6 bg-white rounded-2xl shadow-soft border border-gray-100 overflow-hidden" data-sponsored-card="true">
   <div class="p-3.5 px-4 flex items-center justify-between border-b border-gray-50 bg-gray-50/50">
-    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold {% if sponsored_item and sponsored_item.is_boost %}bg-rose-50 text-[#f76f69] border border-rose-100{% else %}bg-blue-50 text-blue-600 border border-blue-100{% endif %}">
+    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold {% if sponsored_item and sponsored_item.is_boost %}bg-rose-50 text-[#ec8d71] border border-rose-100{% else %}bg-blue-50 text-blue-600 border border-blue-100{% endif %}">
       <i class="bi {% if sponsored_item and sponsored_item.is_boost %}bi-stars{% else %}bi-megaphone-fill{% endif %}"></i>
       {{ sponsored_item.badge if sponsored_item else 'Sponsored' }}
     </span>
@@ -337,7 +337,7 @@
   <div class="p-4 sm:p-5 flex flex-col sm:flex-row items-center sm:items-start gap-4">
     <div class="relative flex-shrink-0">
       <img src="{{ sponsored_item.image_url }}" alt="{{ sponsored_item.title }}" class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover shadow-sm border-2 border-rose-100" loading="lazy">
-      <div class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#f76f69] text-white flex items-center justify-center text-xs shadow-sm">
+      <div class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#ec8d71] text-white flex items-center justify-center text-xs shadow-sm">
         <i class="bi bi-heart-fill"></i>
       </div>
     </div>
@@ -360,7 +360,7 @@
       <p class="text-sm text-gray-600 line-clamp-2 mb-3">{{ sponsored_item.description }}</p>
       {% endif %}
       <div class="mt-2 flex items-center justify-center sm:justify-start">
-        <a href="{{ sponsored_item.target_url }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white bg-[#f76f69] hover:bg-[#e65d57] transition-all shadow-sm">
+        <a href="{{ sponsored_item.target_url }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white bg-[#ec8d71] hover:bg-[#d97760] transition-all shadow-sm">
           <i class="bi bi-person-fill"></i> {{ sponsored_item.call_to_action or 'View Profile' }}
         </a>
       </div>
@@ -379,7 +379,7 @@
       <p class="text-sm text-gray-600 line-clamp-3 mb-3">{{ sponsored_item.description }}</p>
       {% endif %}
       <div class="flex items-center justify-center md:justify-start">
-        <a href="{{ sponsored_item.target_url }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white bg-[#f76f69] hover:bg-[#e65d57] transition-all shadow-sm" data-sponsored-ad-id="{{ sponsored_item.raw_id }}">
+        <a href="{{ sponsored_item.target_url }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white bg-[#ec8d71] hover:bg-[#d97760] transition-all shadow-sm" data-sponsored-ad-id="{{ sponsored_item.raw_id }}">
           {{ sponsored_item.call_to_action or 'Learn More' }} <i class="bi bi-arrow-right"></i>
         </a>
       </div>

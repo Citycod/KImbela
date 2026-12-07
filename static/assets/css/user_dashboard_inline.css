@@ -49,7 +49,7 @@
                                                     }
                                                     
                                                     .reaction-option.love:hover {
-                                                        color: #f02849;
+                                                        color: #d97760;
                                                     }
                                                     
                                                     .reaction-option.care:hover {
@@ -78,7 +78,7 @@
                                                     }
                                                     
                                                     .like-btn.active-love {
-                                                        color: #f02849;
+                                                        color: #d97760;
                                                     }
                                                     
                                                     .like-btn.active-care {
@@ -357,7 +357,7 @@
                                                         top: 0;
                                                         width: 8px;
                                                         height: 12px;
-                                                        background: #ef4444;
+                                                        background: #ec8d71;
                                                         border-radius: 8px 8px 0 0;
                                                         transform: rotate(-45deg);
                                                         transform-origin: 0 100%;
@@ -809,7 +809,7 @@
                                                         animation: modalAppear 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
                                                         box-shadow: 0 25px 50px -12px rgba(236, 72, 153, 0.5);
                                                         border: 3px solid;
-                                                        border-image: linear-gradient(45deg, #ec4899, #fbbf24, #3b82f6) 1;
+                                                        border-image: linear-gradient(45deg, #ec8d71, #fbbf24, #3b82f6) 1;
                                                     }
                                                     
                                                     @keyframes modalAppear {
@@ -910,7 +910,7 @@
                                                         border-radius: 1.5rem;
                                                         padding: 1.5rem;
                                                         border: 2px solid;
-                                                        border-image: linear-gradient(45deg, #fbbf24, #ec4899) 1;
+                                                        border-image: linear-gradient(45deg, #fbbf24, #ec8d71) 1;
                                                         transition: all 0.3s ease;
                                                         position: relative;
                                                         overflow: hidden;
@@ -1386,7 +1386,7 @@
                                                     }
                                                     
                                                     .connection-status.disconnected {
-                                                        color: #f87171;
+                                                        color: #ee937c;
                                                     }
                                                     /* Friends List */
                                                     
@@ -2068,11 +2068,11 @@
                                                     }
                                                     
                                                     .context-menu-item.danger {
-                                                        color: #ef4444;
+                                                        color: #ec8d71;
                                                     }
                                                     
                                                     .context-menu-item.danger:hover {
-                                                        background: #fef2f2;
+                                                        background: #fff1eb;
                                                     }
                                                     /* Animations */
                                                     
@@ -2293,8 +2293,8 @@
                                                     /* Debug: Add visible borders to see if sidebars are present */
                                                     
                                                     .debug-sidebar {
-                                                        border: 3px solid red !important;
-                                                        background: rgba(255, 0, 0, 0.1) !important;
+                                                        border: 3px solid #ec8d71 !important;
+                                                        background: rgba(236, 141, 113, 0.1) !important;
                                                     }
                                                     /* Ensure messenger doesn't auto-open on page load */
                                                     

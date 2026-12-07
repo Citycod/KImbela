@@ -307,7 +307,7 @@
             // Create confetti effect
             function createConfetti() {
                 const container = document.getElementById('confetti-container');
-                const colors = ['#f59e0b', '#10b981', '#3b82f6', '#ef4444', '#8b5cf6'];
+                const colors = ['#f59e0b', '#10b981', '#3b82f6', '#ec8d71', '#8b5cf6'];
                 
                 for (let i = 0; i < 50; i++) {
                     const confetti = document.createElement('div');
@@ -361,7 +361,7 @@
             document.body.addEventListener('click', function() {
                 clearInterval(countdownInterval);
                 countdownElement.textContent = 'redirect cancelled';
-                countdownElement.style.color = '#ef4444';
+                countdownElement.style.color = '#ec8d71';
             });
         });
     </script>

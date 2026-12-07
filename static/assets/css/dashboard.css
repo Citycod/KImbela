@@ -669,7 +669,7 @@ textarea[name="post_content"],
 }
 
 .gradient-secondary {
-    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    background: linear-gradient(135deg, #f3a38e 0%, #ec8d71 100%);
 }
 
 .gradient-success {
@@ -1377,7 +1377,7 @@ textarea[name="post_content"],
 }
 
 .tiny-loader.danger {
-    border-top-color: #ef4444;
+    border-top-color: #ec8d71;
 }
 
 .tiny-loader.warning {

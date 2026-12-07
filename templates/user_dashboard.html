@@ -992,7 +992,7 @@ placement='dashboard-top') %}
       {% set sponsored_item = sponsored_items[0] if (sponsored_items and sponsored_items|length > 0) else None %}
       <div class="sponsored-feed-card my-6 bg-white rounded-2xl shadow-soft border border-gray-100 overflow-hidden" data-sponsored-card="true">
         <div class="p-3.5 px-4 flex items-center justify-between border-b border-gray-50 bg-gray-50/50">
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold {% if sponsored_item and sponsored_item.is_boost %}bg-rose-50 text-[#f76f69] border border-rose-100{% else %}bg-blue-50 text-blue-600 border border-blue-100{% endif %}">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold {% if sponsored_item and sponsored_item.is_boost %}bg-rose-50 text-[#ec8d71] border border-rose-100{% else %}bg-blue-50 text-blue-600 border border-blue-100{% endif %}">
             <i class="bi {% if sponsored_item and sponsored_item.is_boost %}bi-stars{% else %}bi-megaphone-fill{% endif %}"></i>
             {{ sponsored_item.badge if sponsored_item else 'Sponsored' }}
           </span>
@@ -1002,7 +1002,7 @@ placement='dashboard-top') %}
         <div class="p-4 sm:p-5 flex flex-col sm:flex-row items-center sm:items-start gap-4">
           <div class="relative flex-shrink-0">
             <img src="{{ sponsored_item.image_url }}" alt="{{ sponsored_item.title }}" class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover shadow-sm border-2 border-rose-100" loading="lazy">
-            <div class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#f76f69] text-white flex items-center justify-center text-xs shadow-sm">
+            <div class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#ec8d71] text-white flex items-center justify-center text-xs shadow-sm">
               <i class="bi bi-heart-fill"></i>
             </div>
           </div>
@@ -1025,7 +1025,7 @@ placement='dashboard-top') %}
             <p class="text-sm text-gray-600 line-clamp-2 mb-3">{{ sponsored_item.description }}</p>
             {% endif %}
             <div class="mt-2 flex items-center justify-center sm:justify-start">
-              <a href="{{ sponsored_item.target_url }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white bg-[#f76f69] hover:bg-[#e65d57] transition-all shadow-sm">
+              <a href="{{ sponsored_item.target_url }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white bg-[#ec8d71] hover:bg-[#d97760] transition-all shadow-sm">
                 <i class="bi bi-person-fill"></i> {{ sponsored_item.call_to_action or 'View Profile' }}
               </a>
             </div>
@@ -1044,7 +1044,7 @@ placement='dashboard-top') %}
             <p class="text-sm text-gray-600 line-clamp-3 mb-3">{{ sponsored_item.description }}</p>
             {% endif %}
             <div class="flex items-center justify-center md:justify-start">
-              <a href="{{ sponsored_item.target_url }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white bg-[#f76f69] hover:bg-[#e65d57] transition-all shadow-sm" data-sponsored-ad-id="{{ sponsored_item.raw_id }}">
+              <a href="{{ sponsored_item.target_url }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white bg-[#ec8d71] hover:bg-[#d97760] transition-all shadow-sm" data-sponsored-ad-id="{{ sponsored_item.raw_id }}">
                 {{ sponsored_item.call_to_action or 'Learn More' }} <i class="bi bi-arrow-right"></i>
               </a>
             </div>
@@ -1076,7 +1076,7 @@ placement='dashboard-top') %}
       {% set sponsored_item = sponsored_items[1] if (sponsored_items and sponsored_items|length > 1) else (sponsored_items[0] if (sponsored_items and sponsored_items|length > 0) else None) %}
       <div class="sponsored-feed-card my-6 bg-white rounded-2xl shadow-soft border border-gray-100 overflow-hidden" data-sponsored-card="true">
         <div class="p-3.5 px-4 flex items-center justify-between border-b border-gray-50 bg-gray-50/50">
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold {% if sponsored_item and sponsored_item.is_boost %}bg-rose-50 text-[#f76f69] border border-rose-100{% else %}bg-blue-50 text-blue-600 border border-blue-100{% endif %}">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold {% if sponsored_item and sponsored_item.is_boost %}bg-rose-50 text-[#ec8d71] border border-rose-100{% else %}bg-blue-50 text-blue-600 border border-blue-100{% endif %}">
             <i class="bi {% if sponsored_item and sponsored_item.is_boost %}bi-stars{% else %}bi-megaphone-fill{% endif %}"></i>
             {{ sponsored_item.badge if sponsored_item else 'Sponsored' }}
           </span>
@@ -1086,7 +1086,7 @@ placement='dashboard-top') %}
         <div class="p-4 sm:p-5 flex flex-col sm:flex-row items-center sm:items-start gap-4">
           <div class="relative flex-shrink-0">
             <img src="{{ sponsored_item.image_url }}" alt="{{ sponsored_item.title }}" class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover shadow-sm border-2 border-rose-100" loading="lazy">
-            <div class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#f76f69] text-white flex items-center justify-center text-xs shadow-sm">
+            <div class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#ec8d71] text-white flex items-center justify-center text-xs shadow-sm">
               <i class="bi bi-heart-fill"></i>
             </div>
           </div>
@@ -1109,7 +1109,7 @@ placement='dashboard-top') %}
             <p class="text-sm text-gray-600 line-clamp-2 mb-3">{{ sponsored_item.description }}</p>
             {% endif %}
             <div class="mt-2 flex items-center justify-center sm:justify-start">
-              <a href="{{ sponsored_item.target_url }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white bg-[#f76f69] hover:bg-[#e65d57] transition-all shadow-sm">
+              <a href="{{ sponsored_item.target_url }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white bg-[#ec8d71] hover:bg-[#d97760] transition-all shadow-sm">
                 <i class="bi bi-person-fill"></i> {{ sponsored_item.call_to_action or 'View Profile' }}
               </a>
             </div>
@@ -1128,7 +1128,7 @@ placement='dashboard-top') %}
             <p class="text-sm text-gray-600 line-clamp-3 mb-3">{{ sponsored_item.description }}</p>
             {% endif %}
             <div class="flex items-center justify-center md:justify-start">
-              <a href="{{ sponsored_item.target_url }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white bg-[#f76f69] hover:bg-[#e65d57] transition-all shadow-sm" data-sponsored-ad-id="{{ sponsored_item.raw_id }}">
+              <a href="{{ sponsored_item.target_url }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white bg-[#ec8d71] hover:bg-[#d97760] transition-all shadow-sm" data-sponsored-ad-id="{{ sponsored_item.raw_id }}">
                 {{ sponsored_item.call_to_action or 'Learn More' }} <i class="bi bi-arrow-right"></i>
               </a>
             </div>
@@ -1710,7 +1710,7 @@ placement='dashboard-top') %}
       <a href="{{ url_for('match.requests') }}"
         class="sidebar-item flex items-center p-3 rounded-lg text-fb-text hover:bg-gradient-to-r hover:from-pink-50 hover:to-rose-50 transition-all duration-300 mb-2 group border border-transparent hover:border-pink-200 shadow-sm hover:shadow-md">
         <i class="bi bi-heart-fill mr-3 text-lg group-hover:scale-110 group-hover:animate-bounce transition-all duration-300"
-          style="color: #ec4899; animation: heartbeat 1.5s ease-in-out infinite;"></i>
+          style="color: #ec8d71; animation: heartbeat 1.5s ease-in-out infinite;"></i>
         <span class="font-medium group-hover:text-pink-700 transition-colors duration-300">Boost Your Profile</span>
       </a>
 
@@ -1724,7 +1724,7 @@ placement='dashboard-top') %}
       <a href="{{ url_for('market.main_market') }}"
         class="sidebar-item flex items-center p-3 rounded-lg text-fb-text hover:bg-gradient-to-r hover:from-indigo-50 hover:to-purple-50 transition-all duration-300 mb-2 group border border-transparent hover:border-indigo-200 shadow-sm hover:shadow-md">
         <i class="bi bi-shop mr-3 text-lg group-hover:scale-110 group-hover:rotate-12 transition-all duration-300"
-          style="color: #f5260bff"></i>
+          style="color: #ec8d71"></i>
         <span class="font-medium group-hover:text-indigo-700 transition-colors duration-300">Marketplace</span>
       </a>
 
@@ -2852,13 +2852,13 @@ Happy Birthday! Wishing you all the happiness in the world! 🎉🎁</textarea>
 <!--   SUBTLE BACKGROUNDS-->
 <!--   ======================================== */-->
 <!--.birthday-content .bg-gradient-to-br {-->
-<!--    background: linear-gradient(135deg, #fdf2f8 0%, #fefce8 100%) !important;-->
-<!--    border: 1px solid #fbcfe8 !important;-->
+<!--    background: linear-gradient(135deg, #fff1eb 0%, #fefce8 100%) !important;-->
+<!--    border: 1px solid #f8c0b0 !important;-->
 <!--}-->
 
 <!--#birthdayWishMessage {-->
 <!--    background: rgba(255, 255, 255, 0.7) !important;-->
-<!--    border: 1px solid #f9a8d4 !important;-->
+<!--    border: 1px solid #f3a38e !important;-->
 <!--}-->
 <!--</style>-->
 {% include 'partials/user_dashboard_body_scripts.html' %}
@@ -3417,7 +3417,7 @@ Happy Birthday! Wishing you all the happiness in the world! 🎉🎁</textarea>
     top: 18px;
     left: 18px;
     background: rgba(255, 248, 244, 0.74);
-    color: #a6574d;
+    color: #bd5d49;
     padding: 6px 12px;
     border-radius: 999px;
     font-size: 0.72rem;
@@ -3474,8 +3474,8 @@ Happy Birthday! Wishing you all the happiness in the world! 🎉🎁</textarea>
     padding: 20px 18px 22px;
     border-radius: 20px;
     color: #111827;
-    background: linear-gradient(135deg, #fff1f2 0%, #ffe4e6 100%);
-    border: 1px solid #fecdd3;
+    background: linear-gradient(135deg, #fff1eb 0%, #ffe1d8 100%);
+    border: 1px solid #f8c0b0;
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
     overflow: hidden;
     animation: none;
@@ -3503,7 +3503,7 @@ Happy Birthday! Wishing you all the happiness in the world! 🎉🎁</textarea>
     padding: 6px 12px;
     border-radius: 999px;
     background: rgba(255, 248, 244, 0.74);
-    color: #a6574d;
+    color: #bd5d49;
     font-size: 0.72rem;
     font-weight: 800;
     letter-spacing: 0.08em;
@@ -3543,7 +3543,7 @@ Happy Birthday! Wishing you all the happiness in the world! 🎉🎁</textarea>
     font-weight: 700;
     font-size: 0.82rem;
     text-decoration: none;
-    box-shadow: 0 4px 12px rgba(225, 29, 72, 0.28);
+    box-shadow: 0 4px 12px rgba(236, 141, 113, 0.28);
     transition: transform 0.2s ease, box-shadow 0.2s ease;
   }
 
@@ -3721,7 +3721,7 @@ Happy Birthday! Wishing you all the happiness in the world! 🎉🎁</textarea>
   .sidebar-ad-badge {
     display: inline-block;
     background: rgba(255, 248, 244, 0.74);
-    color: #a6574d;
+    color: #bd5d49;
     padding: 5px 10px;
     border-radius: 999px;
     font-size: 0.72rem;
@@ -3748,7 +3748,7 @@ Happy Birthday! Wishing you all the happiness in the world! 🎉🎁</textarea>
   .sidebar-ad-icon i {
     font-size: 1.8rem;
     transform: rotate(-15deg);
-    color: #a6574d;
+    color: #bd5d49;
   }
 
   .sidebar-ad-icon::before,
@@ -3932,7 +3932,7 @@ Happy Birthday! Wishing you all the happiness in the world! 🎉🎁</textarea>
 
   .matchmaking-highlight {
     font-size: 1.6rem;
-    background: linear-gradient(90deg, #fef3c7, #fbcfe8, #e0e7ff);
+    background: linear-gradient(90deg, #fef3c7, #f8c0b0, #e0e7ff);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -4112,7 +4112,7 @@ Happy Birthday! Wishing you all the happiness in the world! 🎉🎁</textarea>
     bottom: -25px;
     width: 140px;
     height: 140px;
-    background: radial-gradient(circle at center, #fb7185 0%, #db2777 45%, #a855f7 90%);
+    background: radial-gradient(circle at center, #f3a38e 0%, #bd5d49 45%, #a855f7 90%);
     opacity: 0.12;
     border-radius: 50%;
     pointer-events: none;
@@ -4193,13 +4193,13 @@ Happy Birthday! Wishing you all the happiness in the world! 🎉🎁</textarea>
     text-decoration: none;
     font-weight: 700;
     font-size: 0.82rem;
-    box-shadow: 0 4px 12px rgba(225, 29, 72, 0.28);
+    box-shadow: 0 4px 12px rgba(236, 141, 113, 0.28);
     transition: transform 0.2s ease, box-shadow 0.2s ease;
   }
 
   .marketplace-cta:hover {
     transform: translateY(-2px);
-    box-shadow: 0 6px 16px rgba(225, 29, 72, 0.35);
+    box-shadow: 0 6px 16px rgba(236, 141, 113, 0.35);
   }
 
   @keyframes marketplaceFloat {
@@ -4367,7 +4367,7 @@ Happy Birthday! Wishing you all the happiness in the world! 🎉🎁</textarea>
     justify-content: center;
     padding: 8px 14px;
     border-radius: 999px;
-    background: linear-gradient(120deg, #38bdf8, #a855f7, #f97316);
+    background: linear-gradient(120deg, #38bdf8, #a855f7, #ec8d71);
     color: #0f172a;
     font-weight: 800;
     font-size: 0.74rem;
@@ -4593,7 +4593,7 @@ Happy Birthday! Wishing you all the happiness in the world! 🎉🎁</textarea>
     justify-content: center;
     padding: 10px 20px;
     border-radius: 999px;
-    background: linear-gradient(120deg, #38bdf8, #a855f7, #f97316);
+    background: linear-gradient(120deg, #38bdf8, #a855f7, #ec8d71);
     color: #0f172a;
     font-weight: 500;
     font-size: 0.88rem;
@@ -5052,7 +5052,7 @@ Happy Birthday! Wishing you all the happiness in the world! 🎉🎁</textarea>
       border: 1px solid rgba(166, 87, 77, 0.14);
       border-radius: 999px;
       background: rgba(255, 248, 244, 0.8) !important;
-      color: #a6574d !important;
+      color: #bd5d49 !important;
       backdrop-filter: blur(10px);
       box-shadow: 0 8px 18px rgba(15, 23, 42, 0.12);
     }
@@ -5063,7 +5063,7 @@ Happy Birthday! Wishing you all the happiness in the world! 🎉🎁</textarea>
       margin-bottom: 0.95rem;
       border-radius: 18px;
       background: linear-gradient(145deg, rgba(242, 139, 107, 0.22), rgba(187, 140, 255, 0.22));
-      color: #a6574d;
+      color: #bd5d49;
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 12px 24px rgba(170, 92, 76, 0.14);
     }
 

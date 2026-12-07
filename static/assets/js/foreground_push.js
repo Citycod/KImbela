@@ -83,7 +83,7 @@
         ? 'bi bi-heart-fill'
         : 'bi bi-chat-dots-fill';
       indicator.style.cssText = notification.eventType === 'like'
-        ? 'color:#ec4899'
+        ? 'color:#ec8d71'
         : 'color:#7c3aed';
       indicator.setAttribute('aria-hidden', 'true');
       titleRow.appendChild(indicator);

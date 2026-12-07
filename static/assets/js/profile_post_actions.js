@@ -21,7 +21,7 @@
       padding: '0.75rem 1rem',
       borderRadius: '0.75rem',
       color: '#fff',
-      background: isError ? '#b91c1c' : '#047857',
+      background: isError ? '#bd5d49' : '#047857',
       fontSize: '0.875rem',
       fontWeight: '600',
     });

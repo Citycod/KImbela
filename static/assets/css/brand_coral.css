@@ -1,0 +1,72 @@
+/* Kimbela's shared coral palette. Loaded after page styles so every surface
+   uses the same brand accent, including utility classes from Tailwind. */
+:root,
+body,
+body.index-page {
+  --kb-coral: #ec8d71;
+  --kb-coral-dark: #bd5d49;
+  --kb-coral-soft: #fff1eb;
+  --accent-color: var(--kb-coral);
+  --accent: var(--kb-coral);
+  --accent-deep: var(--kb-coral-dark);
+  --accent-soft: var(--kb-coral-soft);
+  --primary: var(--kb-coral);
+  --primary-color: var(--kb-coral);
+  --primary-dark: var(--kb-coral-dark);
+  --bs-danger: var(--kb-coral-dark);
+  --bs-danger-rgb: 189, 93, 73;
+}
+
+/* Replace red, rose, and pink utility colors with coral tones everywhere. */
+[class~="text-red-50"], [class~="text-rose-50"], [class~="text-pink-50"] { color: #fff1eb !important; }
+[class~="text-red-100"], [class~="text-rose-100"], [class~="text-pink-100"] { color: #ffe1d8 !important; }
+[class~="text-red-200"], [class~="text-rose-200"], [class~="text-pink-200"] { color: #f8c0b0 !important; }
+[class~="text-red-300"], [class~="text-rose-300"], [class~="text-pink-300"] { color: #f3a38e !important; }
+[class~="text-red-400"], [class~="text-rose-400"], [class~="text-pink-400"] { color: #ee937c !important; }
+[class~="text-red-500"], [class~="text-rose-500"], [class~="text-pink-500"] { color: #ec8d71 !important; }
+[class~="text-red-600"], [class~="text-rose-600"], [class~="text-pink-600"] { color: #d97760 !important; }
+[class~="text-red-700"], [class~="text-rose-700"], [class~="text-pink-700"] { color: #bd5d49 !important; }
+[class~="text-red-800"], [class~="text-rose-800"], [class~="text-pink-800"] { color: #984938 !important; }
+[class~="text-red-900"], [class~="text-rose-900"], [class~="text-pink-900"] { color: #74392e !important; }
+
+[class~="bg-red-50"], [class~="bg-rose-50"], [class~="bg-pink-50"] { background-color: #fff1eb !important; }
+[class~="bg-red-100"], [class~="bg-rose-100"], [class~="bg-pink-100"] { background-color: #ffe1d8 !important; }
+[class~="bg-red-200"], [class~="bg-rose-200"], [class~="bg-pink-200"] { background-color: #f8c0b0 !important; }
+[class~="bg-red-300"], [class~="bg-rose-300"], [class~="bg-pink-300"] { background-color: #f3a38e !important; }
+[class~="bg-red-400"], [class~="bg-rose-400"], [class~="bg-pink-400"] { background-color: #ee937c !important; }
+[class~="bg-red-500"], [class~="bg-rose-500"], [class~="bg-pink-500"] { background-color: #ec8d71 !important; }
+[class~="bg-red-600"], [class~="bg-rose-600"], [class~="bg-pink-600"] { background-color: #d97760 !important; }
+[class~="bg-red-700"], [class~="bg-rose-700"], [class~="bg-pink-700"] { background-color: #bd5d49 !important; }
+[class~="bg-red-800"], [class~="bg-rose-800"], [class~="bg-pink-800"] { background-color: #984938 !important; }
+[class~="bg-red-900"], [class~="bg-rose-900"], [class~="bg-pink-900"] { background-color: #74392e !important; }
+
+[class~="border-red-50"], [class~="border-rose-50"], [class~="border-pink-50"] { border-color: #fff1eb !important; }
+[class~="border-red-100"], [class~="border-rose-100"], [class~="border-pink-100"] { border-color: #ffe1d8 !important; }
+[class~="border-red-200"], [class~="border-rose-200"], [class~="border-pink-200"] { border-color: #f8c0b0 !important; }
+[class~="border-red-300"], [class~="border-rose-300"], [class~="border-pink-300"] { border-color: #f3a38e !important; }
+[class~="border-red-400"], [class~="border-rose-400"], [class~="border-pink-400"] { border-color: #ee937c !important; }
+[class~="border-red-500"], [class~="border-rose-500"], [class~="border-pink-500"] { border-color: #ec8d71 !important; }
+[class~="border-red-600"], [class~="border-rose-600"], [class~="border-pink-600"] { border-color: #d97760 !important; }
+[class~="border-red-700"], [class~="border-rose-700"], [class~="border-pink-700"] { border-color: #bd5d49 !important; }
+
+[class*="hover:bg-red-"], [class*="hover:bg-rose-"], [class*="hover:bg-pink-"] { --tw-bg-opacity: 1; }
+[class*="hover:bg-red-50"]:hover, [class*="hover:bg-rose-50"]:hover, [class*="hover:bg-pink-50"]:hover { background-color: #fff1eb !important; }
+[class*="hover:bg-red-100"]:hover, [class*="hover:bg-rose-100"]:hover, [class*="hover:bg-pink-100"]:hover { background-color: #ffe1d8 !important; }
+[class*="hover:bg-red-200"]:hover, [class*="hover:bg-rose-200"]:hover, [class*="hover:bg-pink-200"]:hover { background-color: #f8c0b0 !important; }
+[class*="hover:bg-red-500"]:hover, [class*="hover:bg-rose-500"]:hover, [class*="hover:bg-pink-500"]:hover { background-color: #ec8d71 !important; }
+[class*="hover:bg-red-600"]:hover, [class*="hover:bg-rose-600"]:hover, [class*="hover:bg-pink-600"]:hover { background-color: #d97760 !important; }
+[class*="hover:bg-red-700"]:hover, [class*="hover:bg-rose-700"]:hover, [class*="hover:bg-pink-700"]:hover { background-color: #bd5d49 !important; }
+[class*="hover:text-red-"]:hover, [class*="hover:text-rose-"]:hover, [class*="hover:text-pink-"]:hover { color: #bd5d49 !important; }
+[class*="hover:border-red-"]:hover, [class*="hover:border-rose-"]:hover, [class*="hover:border-pink-"]:hover { border-color: #ec8d71 !important; }
+
+[class*="ring-red-"], [class*="ring-rose-"], [class*="ring-pink-"] { --tw-ring-color: #ec8d71 !important; }
+[class*="accent-red-"], [class*="accent-rose-"], [class*="accent-pink-"] { accent-color: #ec8d71 !important; }
+[class*="from-red-"], [class*="from-rose-"], [class*="from-pink-"] { --tw-gradient-from: #ec8d71 var(--tw-gradient-from-position) !important; --tw-gradient-to: rgb(236 141 113 / 0) var(--tw-gradient-to-position) !important; }
+[class*="via-red-"], [class*="via-rose-"], [class*="via-pink-"] { --tw-gradient-via: #ec8d71 var(--tw-gradient-via-position) !important; }
+[class*="to-red-"], [class*="to-rose-"], [class*="to-pink-"] { --tw-gradient-to: #ec8d71 var(--tw-gradient-to-position) !important; }
+
+.text-danger { color: #bd5d49 !important; }
+.bg-danger { background-color: #bd5d49 !important; }
+.border-danger { border-color: #bd5d49 !important; }
+.btn-danger { --bs-btn-bg: #bd5d49; --bs-btn-border-color: #bd5d49; --bs-btn-hover-bg: #a74e3b; --bs-btn-hover-border-color: #a74e3b; }
+.alert-danger { --bs-alert-color: #74392e; --bs-alert-bg: #fff1eb; --bs-alert-border-color: #f3a38e; }
