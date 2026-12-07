@@ -1968,7 +1968,7 @@ def user_dashboard():
                 "next_cursor": next_cursor,
                 "has_more": has_more,
                 "count": len(posts),
-                "sponsored_ads": ads_data[:1],
+                "sponsored_ads": ads_data,
                 "sponsored_items": ads_data,
             }
         )
@@ -3643,7 +3643,9 @@ def get_user_profile(user_id):
     show_age = bool(getattr(user, "show_age_on_profile", True))
     user_age = user.age if (show_age or is_privileged_viewer) else None
 
-    marital_status = user.marital_status
+    marital_status = (
+        "Married" if user.marital_status == "Alumni" else user.marital_status
+    )
     if marital_status == "Prefer not to say" and not is_privileged_viewer:
         marital_status = None
 

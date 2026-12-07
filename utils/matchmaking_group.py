@@ -84,6 +84,11 @@ def group_requires_private_access(group):
 def can_view_group(group, user):
     if group is None:
         return False
+    if is_matchmaking_group(group):
+        return bool(
+            getattr(user, "is_admin", False)
+            or getattr(user, "is_super_admin", False)
+        )
     if not group_requires_private_access(group):
         return True
     return bool(
@@ -98,13 +103,23 @@ def can_open_group_landing(group, user):
     if group is None:
         return False
     if is_matchmaking_group(group):
-        return False
+        return bool(
+            user
+            and getattr(user, "is_authenticated", False)
+            and (
+                getattr(user, "is_admin", False)
+                or getattr(user, "is_super_admin", False)
+            )
+        )
     return bool(user and getattr(user, "is_authenticated", False))
 
 
 def can_join_group(group, user):
     if is_matchmaking_group(group):
-        return bool(user and getattr(user, "is_authenticated", False))
+        return bool(
+            getattr(user, "is_admin", False)
+            or getattr(user, "is_super_admin", False)
+        )
     if not group_requires_private_access(group):
         return True
     return bool(

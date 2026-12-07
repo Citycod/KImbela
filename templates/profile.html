@@ -223,7 +223,7 @@
                             <i class="fas fa-heart text-green-600 text-base"></i>
                             <div>
                                 <p class="text-gray-600">Status</p>
-                                <p class="font-semibold text-gray-900">{{ user.marital_status }}</p>
+                                <p class="font-semibold text-gray-900">{{ 'Married' if user.marital_status == 'Alumni' else user.marital_status }}</p>
                             </div>
                         </div>
                         {% endif %}
@@ -460,7 +460,7 @@
                             <i class="fas fa-heart text-green-600 text-base"></i>
                             <div>
                                 <p class="text-gray-600">Status</p>
-                                <p class="font-semibold text-gray-900">{{ user.marital_status }}</p>
+                                <p class="font-semibold text-gray-900">{{ 'Married' if user.marital_status == 'Alumni' else user.marital_status }}</p>
                             </div>
                         </div>
                         {% endif %}
@@ -759,7 +759,7 @@
                     <i class="fas fa-heart text-pink-500 w-5 text-center"></i>
                     <div>
                         <p class="text-xs text-gray-500">Status</p>
-                        <p class="text-sm font-semibold text-gray-900">{{ user.marital_status }}</p>
+                        <p class="text-sm font-semibold text-gray-900">{{ 'Married' if user.marital_status == 'Alumni' else user.marital_status }}</p>
                     </div>
                 </div>
                 {% endif %}
