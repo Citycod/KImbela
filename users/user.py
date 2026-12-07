@@ -4760,7 +4760,8 @@ def forgot_password():
 
 @user.route("/about", methods=["GET", "POST"])
 def about():
-    return render_template("about.html")
+    # Keep the page source for a future launch while hiding it from visitors.
+    return redirect(url_for("user.index"))
 
 
 @user.route("/features", methods=["GET", "POST"])
