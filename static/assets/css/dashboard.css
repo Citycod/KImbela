@@ -19,7 +19,7 @@
     width: 50px;
     height: 50px;
     border: 4px solid #e5e7eb;
-    border-top: 4px solid #1877f2;
+    border-top: 4px solid #ec8d71;
     border-radius: 50%;
     animation: spin 0.8s linear infinite;
     margin-bottom: 1rem;
@@ -118,8 +118,8 @@
 }
 
 .sidebar-item.active {
-    background: #eff6ff;
-    color: #2563eb;
+    background: #fff1eb;
+    color: #d97760;
 }
 
 .sidebar-item i {
@@ -347,7 +347,7 @@
     width: 40px;
     height: 40px;
     border: 3px solid #e5e7eb;
-    border-top: 3px solid #2563eb;
+    border-top: 3px solid #d97760;
     border-radius: 50%;
     animation: spin 1s linear infinite;
     margin-bottom: 1rem;
@@ -399,7 +399,7 @@
 .btn-add-friend {
     width: 100%;
     padding: 0.5rem;
-    background: #2563eb;
+    background: #d97760;
     color: white;
     border: none;
     border-radius: 0.375rem;
@@ -408,7 +408,7 @@
 }
 
 .btn-add-friend:hover {
-    background: #1d4ed8;
+    background: #bd5d49;
 }
 
 
@@ -665,7 +665,7 @@ textarea[name="post_content"],
 /* Gradient backgrounds */
 
 .gradient-primary {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(135deg, #ec8d71 0%, #bd5d49 100%);
 }
 
 .gradient-secondary {
@@ -1195,14 +1195,14 @@ textarea[name="post_content"],
     font-size: 2.5rem;
     font-weight: 700;
     margin-bottom: 2rem;
-    color: #1877f2;
+    color: #ec8d71;
 }
 
 .loader-spinner {
     width: 50px;
     height: 50px;
     border: 4px solid #e5e7eb;
-    border-top: 4px solid #1877f2;
+    border-top: 4px solid #ec8d71;
     border-radius: 50%;
     animation: spin 0.8s linear infinite;
     margin-bottom: 1rem;
@@ -1369,7 +1369,7 @@ textarea[name="post_content"],
 }
 
 .tiny-loader.primary {
-    border-top-color: #2563eb;
+    border-top-color: #d97760;
 }
 
 .tiny-loader.success {
@@ -1385,7 +1385,7 @@ textarea[name="post_content"],
 }
 
 .tiny-loader.purple {
-    border-top-color: #8b5cf6;
+    border-top-color: #ec8d71;
 }
 
 
@@ -1488,7 +1488,7 @@ textarea[name="post_content"],
     width: 2.5rem;
     height: 2.5rem;
     border: 2px solid rgba(0, 0, 0, 0.1);
-    border-top-color: #2563eb;
+    border-top-color: #d97760;
     border-radius: 50%;
     animation: spin 0.8s linear infinite;
 }
@@ -1982,7 +1982,7 @@ body {
 }
 
 .read-receipt {
-    background: #1877f2 !important;
+    background: #ec8d71 !important;
 }
 
 .tick i {
@@ -2022,7 +2022,7 @@ body {
 /* Native Ad Styling */
 
 #nativeAd {
-    border-left: 4px solid #8b5cf6;
+    border-left: 4px solid #ec8d71;
     background: linear-gradient(135deg, #ffffff 0%, #fafafe 100%);
 }
 
@@ -2082,7 +2082,7 @@ body {
 
 .gradient-border {
     position: relative;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(135deg, #ec8d71 0%, #bd5d49 100%);
     padding: 2px;
     border-radius: 16px;
 }
@@ -2105,7 +2105,7 @@ body {
 
 .gradient-border {
     position: relative;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(135deg, #ec8d71 0%, #bd5d49 100%);
     padding: 2px;
     border-radius: 16px;
 }
@@ -2128,7 +2128,7 @@ body {
 
 .gradient-border {
     position: relative;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(135deg, #ec8d71 0%, #bd5d49 100%);
     padding: 2px;
     border-radius: 16px;
 }
@@ -2151,7 +2151,7 @@ body {
 
 .gradient-border {
     position: relative;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(135deg, #ec8d71 0%, #bd5d49 100%);
     padding: 2px;
     border-radius: 16px;
 }

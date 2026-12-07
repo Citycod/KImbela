@@ -372,11 +372,13 @@ def get_groups_data_for_user(user_id):
     }
     viewer = db.session.get(User, user_id)
     groups_query = Group.query.filter(Group.is_active.is_(True))
+    protected_group_id = configured_matchmaking_group_id()
+    if protected_group_id is not None:
+        groups_query = groups_query.filter(Group.id != protected_group_id)
     if not (
         viewer
         and (viewer.is_admin or viewer.is_super_admin)
     ):
-        protected_group_id = configured_matchmaking_group_id()
         public_group_clause = Group.is_private.is_(False)
         if protected_group_id is not None:
             public_group_clause = and_(
@@ -5625,9 +5627,8 @@ def get_all_groups():
     query = Group.query.filter(Group.is_active.is_(True))
     protected_group_id = configured_matchmaking_group_id()
 
-    if not (current_user.is_admin or current_user.is_super_admin):
-        if protected_group_id is not None:
-            query = query.filter(Group.id != protected_group_id)
+    if protected_group_id is not None:
+        query = query.filter(Group.id != protected_group_id)
 
     if search:
         query = query.filter(

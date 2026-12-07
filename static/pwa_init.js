@@ -662,7 +662,7 @@ function ensureInstallPromptStyles() {
       outline-offset: 2px;
     }
     .kimbela-install-button-primary {
-      background: #0d6efd;
+      background: #ec8d71;
       color: #ffffff;
     }
     .kimbela-install-button-secondary {

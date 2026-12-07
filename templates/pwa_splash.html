@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#7c3aed" />
+  <meta name="theme-color" content="#bd5d49" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Kimbela" />
@@ -21,9 +21,9 @@
       --kb-ink: #111827;
       --kb-muted: #374151;
       --kb-purple-light: #e9d5ff;
-      --kb-purple-mid: #a855f7;
-      --kb-purple-brand: #8e44ad;
-      --kb-purple-deep: #7c3aed;
+      --kb-purple-mid: #ec8d71;
+      --kb-purple-brand: #bd5d49;
+      --kb-purple-deep: #bd5d49;
     }
 
     *,
@@ -223,19 +223,20 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="{{ url_for('static', filename='assets/css/brand_coral.css', v='coral-brand-3') }}">
 </head>
 <body data-destination="{{ destination }}" data-authenticated="{{ 'true' if is_authenticated else 'false' }}">
   <main class="splash-shell" id="kimbelaSplashShell" aria-label="Launching Kimbela">
     <svg class="splash-top-wave" viewBox="0 0 390 260" preserveAspectRatio="none" aria-hidden="true">
       <defs>
         <linearGradient id="kbTopLavender" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#ede9fe" stop-opacity="0.92" />
-          <stop offset="55%" stop-color="#f3e8ff" stop-opacity="0.6" />
+          <stop offset="0%" stop-color="#ffe1d8" stop-opacity="0.92" />
+          <stop offset="55%" stop-color="#ffe1d8" stop-opacity="0.6" />
           <stop offset="100%" stop-color="#fffdfb" stop-opacity="0" />
         </linearGradient>
       </defs>
       <path d="M0,0 L390,0 L390,52 C305,78 235,148 152,188 C94,216 42,226 0,220 Z" fill="url(#kbTopLavender)" />
-      <path d="M0,0 L285,0 C235,62 175,112 96,136 C56,148 22,150 0,145 Z" fill="#ddd6fe" fill-opacity="0.32" />
+      <path d="M0,0 L285,0 C235,62 175,112 96,136 C56,148 22,150 0,145 Z" fill="#f8c0b0" fill-opacity="0.32" />
     </svg>
 
     <div class="splash-spacer" aria-hidden="true"></div>
@@ -253,12 +254,12 @@
         <defs>
           <linearGradient id="kbWaveBack" x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stop-color="#d8b4fe" stop-opacity="0.58" />
-            <stop offset="100%" stop-color="#a855f7" stop-opacity="0.65" />
+            <stop offset="100%" stop-color="#ec8d71" stop-opacity="0.65" />
           </linearGradient>
           <linearGradient id="kbWaveFront" x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stop-color="#b975e8" />
-            <stop offset="50%" stop-color="#8e44ad" />
-            <stop offset="100%" stop-color="#7c3aed" />
+            <stop offset="50%" stop-color="#bd5d49" />
+            <stop offset="100%" stop-color="#bd5d49" />
           </linearGradient>
         </defs>
         <path d="M0,62 C88,18 168,38 250,64 C308,82 350,64 390,34 L390,210 L0,210 Z" fill="url(#kbWaveBack)" />

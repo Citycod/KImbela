@@ -8,7 +8,7 @@
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    
+
     <!-- Bootstrap Icons -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" />
 
@@ -23,22 +23,22 @@
         theme: {
           extend: {
             colors: {
-              primary: '#4F46E5',
-              secondary: '#8B5CF6',
-              accent: '#6366F1',
+              primary: '#bd5d49',
+              secondary: '#ec8d71',
+              accent: '#d97760',
               'rose-gold': '#ec8d71',
               'ivory': '#FFFFFF',
               'dusty-rose': '#ee937c',
               'sage': '#06B6D4',
-              'blush': '#E0E7FF',
+              'blush': '#ffe1d8',
               'champagne': '#F3F4F6',
               'dark-bg': '#1E1B4B',
               'light-bg': '#F8FAFC',
               'border-color': '#E2E8F0',
               'text-primary': '#0F172A',
               'text-secondary': '#475569',
-              'gold-light': '#F5F3FF',
-              'gold-dark': '#8B5CF6',
+              'gold-light': '#fff1eb',
+              'gold-dark': '#ec8d71',
               'rose-light': '#ffe1d8',
               'rose-dark': '#ec8d71',
               'sage-light': '#ECFEFF',
@@ -89,61 +89,61 @@
         0%, 100% { transform: translateY(0) rotate(0deg); }
         50% { transform: translateY(-20px) rotate(5deg); }
       }
-      
+
       @keyframes floatMedium {
         0%, 100% { transform: translateY(0) rotate(0deg); }
         50% { transform: translateY(-15px) rotate(-3deg); }
       }
-      
+
       @keyframes floatFast {
         0%, 100% { transform: translateY(0) rotate(0deg); }
         50% { transform: translateY(-10px) rotate(2deg); }
       }
-      
+
       @keyframes pulseGlow {
-        0%, 100% { 
+        0%, 100% {
           box-shadow: 0 0 20px rgba(236, 72, 153, 0.2);
           transform: scale(1);
         }
-        50% { 
+        50% {
           box-shadow: 0 0 40px rgba(236, 72, 153, 0.4);
           transform: scale(1.02);
         }
       }
-      
+
       @keyframes shimmer {
         0% { background-position: -200% center; }
         100% { background-position: 200% center; }
       }
-      
+
       @keyframes heartBeat {
         0%, 100% { transform: scale(1); }
         25% { transform: scale(1.1); }
         50% { transform: scale(1); }
         75% { transform: scale(1.05); }
       }
-      
+
       @keyframes slideUp {
-        from { 
+        from {
           opacity: 0;
           transform: translateY(30px) scale(0.95);
         }
-        to { 
+        to {
           opacity: 1;
           transform: translateY(0) scale(1);
         }
       }
-      
+
       @keyframes fadeIn {
         from { opacity: 0; }
         to { opacity: 1; }
       }
-      
+
       @keyframes confettiRain {
         0% { transform: translateY(-100vh) rotate(0deg); opacity: 1; }
         100% { transform: translateY(100vh) rotate(360deg); opacity: 0; }
       }
-      
+
       /* Base Styles */
       body {
         font-family: 'Roboto', sans-serif;
@@ -151,34 +151,34 @@
         line-height: 1.4;
         background: linear-gradient(135deg, #F8FAFC 0%, #F1F5F9 100%);
       }
-      
+
       h1, h2, h3, h4, h5, h6 {
         font-family: 'Roboto', sans-serif;
         font-weight: 600;
         line-height: 1.3;
       }
-      
+
       .elegant-heading {
         font-weight: 700;
-        background: linear-gradient(135deg, #4F46E5 0%, #ec8d71 100%);
+        background: linear-gradient(135deg, #bd5d49 0%, #ec8d71 100%);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
       }
-      
+
       /* Glass Effect */
       .glass-effect {
         background: rgba(255, 255, 255, 0.85);
         backdrop-filter: blur(10px) saturate(180%);
         border-bottom: 1px solid rgba(79, 70, 229, 0.15);
       }
-      
+
       /* Gradient Backgrounds */
       .gradient-bg {
-        background: linear-gradient(135deg, #4F46E5 0%, #8B5CF6 100%);
+        background: linear-gradient(135deg, #bd5d49 0%, #ec8d71 100%);
         position: relative;
         overflow: hidden;
       }
-      
+
       .gradient-bg::before {
         content: '';
         position: absolute;
@@ -186,57 +186,57 @@
         left: 0;
         right: 0;
         bottom: 0;
-        background: linear-gradient(45deg, 
-          transparent 30%, 
-          rgba(255, 255, 255, 0.1) 50%, 
+        background: linear-gradient(45deg,
+          transparent 30%,
+          rgba(255, 255, 255, 0.1) 50%,
           transparent 70%);
         animation: shimmer 3s infinite;
       }
-      
+
       .gradient-rose {
         background: linear-gradient(135deg, #ec8d71 0%, #ee937c 100%);
       }
-      
+
       .gradient-sage {
         background: linear-gradient(135deg, #06B6D4 0%, #38BDF8 100%);
       }
-      
+
       .gradient-gold {
-        background: linear-gradient(135deg, #8B5CF6 0%, #F3F4F6 100%);
+        background: linear-gradient(135deg, #ec8d71 0%, #F3F4F6 100%);
       }
-      
+
       .gradient-champagne {
         background: linear-gradient(135deg, #F3F4F6 0%, #E5E7EB 100%);
       }
-      
+
       .gradient-love {
-        background: linear-gradient(45deg, 
+        background: linear-gradient(45deg,
           #ec8d71 0%,
-          #8B5CF6 25%, 
-          #06B6D4 50%, 
-          #6366F1 75%, 
+          #ec8d71 25%,
+          #06B6D4 50%,
+          #d97760 75%,
           #ee937c 100%);
         background-size: 400% 400%;
         animation: shimmer 8s ease infinite;
       }
-      
+
       /* Shadow Effects */
       .shadow-soft {
         box-shadow: 0 4px 20px rgba(79, 70, 229, 0.08);
       }
-      
+
       .shadow-medium {
         box-shadow: 0 8px 30px rgba(79, 70, 229, 0.12);
       }
-      
+
       .shadow-glow {
         box-shadow: 0 0 30px rgba(236, 72, 153, 0.2);
       }
-      
+
       .shadow-float {
         box-shadow: 0 20px 60px rgba(79, 70, 229, 0.15);
       }
-      
+
       /* Card Styles */
       .floral-card {
         background: linear-gradient(135deg, #FFFFFF 0%, #FFFFFF 100%);
@@ -247,7 +247,7 @@
         transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
         backdrop-filter: blur(5px);
       }
-      
+
       .floral-card::before {
         content: "";
         position: absolute;
@@ -255,14 +255,14 @@
         left: 0;
         right: 0;
         height: 3px;
-        background: linear-gradient(90deg, 
+        background: linear-gradient(90deg,
           #ec8d71 0%,
-          #8B5CF6 33%, 
-          #06B6D4 66%, 
-          #6366F1 100%);
+          #ec8d71 33%,
+          #06B6D4 66%,
+          #d97760 100%);
         z-index: 1;
       }
-      
+
       .floral-card::after {
         content: '';
         position: absolute;
@@ -270,19 +270,19 @@
         left: -50%;
         width: 200%;
         height: 200%;
-        background: linear-gradient(45deg, 
-          transparent 30%, 
-          rgba(255, 255, 255, 0.1) 50%, 
+        background: linear-gradient(45deg,
+          transparent 30%,
+          rgba(255, 255, 255, 0.1) 50%,
           transparent 70%);
         animation: shimmer 6s infinite linear;
         pointer-events: none;
       }
-      
+
       .floral-card:hover {
         transform: translateY(-4px) scale(1.01);
         box-shadow: 0 15px 40px rgba(79, 70, 229, 0.2);
       }
-      
+
       /* Matchmaking Card Sections */
       .matchmaking-header {
         background: linear-gradient(135deg, #F3F4F6 0%, #E5E7EB 100%);
@@ -291,7 +291,7 @@
         position: relative;
         overflow: hidden;
       }
-      
+
       .matchmaking-header::before {
         content: '';
         position: absolute;
@@ -299,24 +299,24 @@
         left: 0;
         right: 0;
         height: 2px;
-        background: linear-gradient(90deg, 
-          transparent 0%, 
+        background: linear-gradient(90deg,
+          transparent 0%,
           #ec8d71 50%,
           transparent 100%);
       }
-      
+
       .matchmaking-body {
         padding: 0.75rem;
         background: linear-gradient(to bottom, #FFFFFF, #FFFFFF);
       }
-      
+
       .matchmaking-footer {
         padding: 0.75rem;
         background: linear-gradient(135deg, #F8FAFC 0%, #F1F5F9 100%);
         border-top: 1px solid rgba(226, 232, 240, 0.5);
         border-radius: 0 0 16px 16px;
       }
-      
+
       /* Interest Tags */
       .interest-tag {
         display: inline-flex;
@@ -333,7 +333,7 @@
         position: relative;
         overflow: hidden;
       }
-      
+
       .interest-tag::before {
         content: '';
         position: absolute;
@@ -341,57 +341,57 @@
         left: -100%;
         width: 100%;
         height: 100%;
-        background: linear-gradient(90deg, 
-          transparent, 
-          rgba(255, 255, 255, 0.4), 
+        background: linear-gradient(90deg,
+          transparent,
+          rgba(255, 255, 255, 0.4),
           transparent);
         transition: left 0.5s ease;
       }
-      
+
       .interest-tag:hover::before {
         left: 100%;
       }
-      
+
       .interest-tag.rose {
         background: linear-gradient(135deg, #fff1eb 0%, #ffe1d8 100%);
         border: 1px solid #f8c0b0;
         color: #bd5d49;
         box-shadow: 0 2px 8px rgba(251, 207, 232, 0.3);
       }
-      
+
       .interest-tag.sage {
         background: linear-gradient(135deg, #F0FDF4 0%, #DCFCE7 100%);
         border: 1px solid #BBF7D0;
         color: #15803D;
         box-shadow: 0 2px 8px rgba(187, 247, 208, 0.3);
       }
-      
+
       .interest-tag.champagne {
         background: linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 100%);
         border: 1px solid #FDE68A;
         color: #B45309;
         box-shadow: 0 2px 8px rgba(253, 230, 138, 0.3);
       }
-      
+
       .interest-tag.dusty {
         background: linear-gradient(135deg, #fff1eb 0%, #ffe1d8 100%);
         border: 1px solid #f8c0b0;
         color: #d97760;
         box-shadow: 0 2px 8px rgba(254, 202, 202, 0.3);
       }
-      
+
       .interest-tag.blush {
         background: linear-gradient(135deg, #FDF4FF 0%, #FAE8FF 100%);
         border: 1px solid #F5D0FE;
         color: #d97760;
         box-shadow: 0 2px 8px rgba(245, 208, 254, 0.3);
       }
-      
+
       .interest-tag:hover {
         transform: translateY(-1px) scale(1.05);
         box-shadow: 0 4px 12px rgba(79, 70, 229, 0.2);
       }
-      
+
       /* Like Button */
       .like-btn {
         transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -399,7 +399,7 @@
         position: relative;
         overflow: hidden;
       }
-      
+
       .like-btn::before {
         content: '';
         position: absolute;
@@ -412,21 +412,21 @@
         transform: translate(-50%, -50%);
         transition: width 0.6s ease, height 0.6s ease;
       }
-      
+
       .like-btn:active::before {
         width: 80px;
         height: 80px;
       }
-      
+
       .like-btn:hover {
         transform: scale(1.1) rotate(5deg);
       }
-      
+
       .like-btn.liked {
         color: #ec8d71;
         text-shadow: 0 0 15px rgba(236, 72, 153, 0.5);
       }
-      
+
       /* Loader */
       .loader-spinner {
         width: 40px;
@@ -437,7 +437,7 @@
         animation: spin 1s linear infinite;
         position: relative;
       }
-      
+
       .loader-spinner::before {
         content: '';
         position: absolute;
@@ -446,16 +446,16 @@
         right: -2px;
         bottom: -2px;
         border: 2px solid transparent;
-        border-top: 2px solid #8B5CF6;
+        border-top: 2px solid #ec8d71;
         border-radius: 50%;
         animation: spin 1.5s linear infinite reverse;
       }
-      
+
       @keyframes spin {
         0% { transform: rotate(0deg); }
         100% { transform: rotate(360deg); }
       }
-      
+
       /* Filter Card */
       .filter-card {
         background: linear-gradient(135deg, #FFFFFF 0%, #FFFFFF 100%);
@@ -465,7 +465,7 @@
         backdrop-filter: blur(10px);
         box-shadow: 0 8px 25px rgba(79, 70, 229, 0.08);
       }
-      
+
       /* Empty State */
       .empty-state {
         background: linear-gradient(135deg, #F8FAFC 0%, #F1F5F9 100%);
@@ -476,7 +476,7 @@
         position: relative;
         overflow: hidden;
       }
-      
+
       .empty-state::before {
         content: '';
         position: absolute;
@@ -484,14 +484,14 @@
         left: -50%;
         width: 200%;
         height: 200%;
-        background: linear-gradient(45deg, 
-          transparent 30%, 
-          rgba(255, 255, 255, 0.2) 50%, 
+        background: linear-gradient(45deg,
+          transparent 30%,
+          rgba(255, 255, 255, 0.2) 50%,
           transparent 70%);
         animation: shimmer 4s infinite linear;
         pointer-events: none;
       }
-      
+
       /* Detail Section */
       .detail-section {
         background: linear-gradient(135deg, #F8FAFC 0%, #F1F5F9 100%);
@@ -502,7 +502,7 @@
         position: relative;
         overflow: hidden;
       }
-      
+
       .detail-section::before {
         content: '';
         position: absolute;
@@ -510,25 +510,25 @@
         left: 0;
         width: 3px;
         height: 100%;
-        background: linear-gradient(to bottom, #ec8d71, #8B5CF6, #06B6D4);
+        background: linear-gradient(to bottom, #ec8d71, #ec8d71, #06B6D4);
       }
-      
+
       .detail-label {
         font-weight: 600;
-        color: #4F46E5;
+        color: #bd5d49;
         margin-bottom: 0.25rem;
         font-size: 0.6875rem;
         text-transform: uppercase;
         letter-spacing: 0.5px;
       }
-      
+
       .detail-value {
         color: #0F172A;
         font-size: 0.8125rem;
         line-height: 1.4;
         font-weight: 500;
       }
-      
+
       /* Compatibility Badge */
       .compatibility-badge {
         display: inline-flex;
@@ -543,7 +543,7 @@
         position: relative;
         overflow: hidden;
       }
-      
+
       .compatibility-badge::before {
         content: '';
         position: absolute;
@@ -551,13 +551,13 @@
         left: -100%;
         width: 100%;
         height: 100%;
-        background: linear-gradient(90deg, 
-          transparent, 
-          rgba(255, 255, 255, 0.3), 
+        background: linear-gradient(90deg,
+          transparent,
+          rgba(255, 255, 255, 0.3),
           transparent);
         animation: shimmer 2s infinite;
       }
-      
+
       /* Buttons */
       .btn {
         display: inline-flex;
@@ -575,7 +575,7 @@
         position: relative;
         overflow: hidden;
       }
-      
+
       .btn::before {
         content: '';
         position: absolute;
@@ -583,64 +583,64 @@
         left: -100%;
         width: 100%;
         height: 100%;
-        background: linear-gradient(90deg, 
-          transparent, 
-          rgba(255, 255, 255, 0.2), 
+        background: linear-gradient(90deg,
+          transparent,
+          rgba(255, 255, 255, 0.2),
           transparent);
         transition: left 0.5s ease;
       }
-      
+
       .btn:hover::before {
         left: 100%;
       }
-      
+
       .btn-primary {
-        background: linear-gradient(135deg, #4F46E5 0%, #ec8d71 100%);
+        background: linear-gradient(135deg, #bd5d49 0%, #ec8d71 100%);
         color: white;
         box-shadow: 0 4px 15px rgba(79, 70, 229, 0.3);
       }
-      
+
       .btn-primary:hover {
         transform: translateY(-2px);
         box-shadow: 0 8px 25px rgba(79, 70, 229, 0.4);
       }
-      
+
       .btn-secondary {
-        background: linear-gradient(135deg, #8B5CF6 0%, #F3F4F6 100%);
+        background: linear-gradient(135deg, #ec8d71 0%, #F3F4F6 100%);
         color: #0F172A;
         box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3);
       }
-      
+
       .btn-secondary:hover {
         transform: translateY(-2px);
         box-shadow: 0 8px 25px rgba(139, 92, 246, 0.4);
       }
-      
+
       .btn-rose {
         background: #ec8d71;
         color: white;
         box-shadow: 0 4px 15px rgba(247, 111, 105, 0.3);
       }
-      
+
       .btn-rose:hover {
         background: #d97760;
         transform: translateY(-2px);
         box-shadow: 0 8px 25px rgba(247, 111, 105, 0.4);
       }
-      
+
       .btn-outline {
         background: transparent;
         border: 1px solid #E2E8F0;
         color: #0F172A;
       }
-      
+
       .btn-outline:hover {
         background: #F8FAFC;
         border-color: #ec8d71;
         transform: translateY(-2px);
         box-shadow: 0 4px 15px rgba(236, 72, 153, 0.2);
       }
-      
+
       /* Form Controls */
       .form-input {
         width: 100%;
@@ -651,14 +651,14 @@
         background: linear-gradient(135deg, #FFFFFF 0%, #FFFFFF 100%);
         transition: all 0.3s ease;
       }
-      
+
       .form-input:focus {
         outline: none;
         border-color: #ec8d71;
         box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.1);
         background: white;
       }
-      
+
       .form-select {
         width: 100%;
         padding: 0.5rem 0.75rem;
@@ -674,81 +674,81 @@
         appearance: none;
         transition: all 0.3s ease;
       }
-      
+
       .form-select:focus {
         outline: none;
         border-color: #ec8d71;
         box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.1);
         background: white;
       }
-      
+
       /* Responsive Design */
       @media (max-width: 768px) {
         body {
           font-size: 0.75rem;
         }
-        
+
         .btn {
           padding: 0.375rem 0.625rem;
           font-size: 0.6875rem;
           gap: 0.25rem;
         }
-        
+
         .filter-card {
           padding: 0.75rem;
         }
-        
+
         .matchmaking-header, .matchmaking-body, .matchmaking-footer {
           padding: 0.625rem;
         }
-        
+
         .detail-section {
           padding: 0.625rem;
           margin-bottom: 0.625rem;
         }
-        
+
         .floral-card {
           border-radius: 12px;
         }
-        
+
         .interest-tag {
           padding: 0.1875rem 0.375rem;
           font-size: 0.625rem;
         }
       }
-      
+
       @media (max-width: 480px) {
         body {
           font-size: 0.6875rem;
         }
-        
+
         .btn {
           padding: 0.25rem 0.5rem;
           font-size: 0.625rem;
         }
-        
+
         .form-input, .form-select {
           padding: 0.375rem 0.625rem;
           font-size: 0.6875rem;
         }
       }
-      
+
       /* Utility Classes */
       .compact-space > * + * {
         margin-top: 0.5rem;
       }
-      
+
       .compact-space-horizontal > * + * {
         margin-left: 0.5rem;
       }
-      
+
       .text-gradient {
-        background: linear-gradient(135deg, #4F46E5 0%, #ec8d71 100%);
+        background: linear-gradient(135deg, #bd5d49 0%, #ec8d71 100%);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
         background-clip: text;
       }
-      
+
       /* Confetti Effect */
       .confetti {
         position: absolute;
@@ -758,10 +758,10 @@
         opacity: 0.7;
         animation: confettiRain 5s infinite linear;
       }
-      
-      .confetti:nth-child(2n) { background: #8B5CF6; }
+
+      .confetti:nth-child(2n) { background: #ec8d71; }
       .confetti:nth-child(3n) { background: #06B6D4; }
-      .confetti:nth-child(4n) { background: #6366F1; }
+      .confetti:nth-child(4n) { background: #d97760; }
       .confetti:nth-child(5n) { background: #ee937c; }
 
       /* Modal Positioning */
@@ -795,12 +795,12 @@
       }
 
       .edit-tab:hover {
-        color: #4F46E5;
+        color: #bd5d49;
         background: rgba(79, 70, 229, 0.05);
       }
 
       .edit-tab.active {
-        color: #4F46E5;
+        color: #bd5d49;
         border-bottom-color: #ec8d71;
         background: linear-gradient(to bottom, rgba(79, 70, 229, 0.08), transparent);
       }
@@ -813,9 +813,9 @@
         border-radius: 999px;
         font-size: 0.6875rem;
         font-weight: 600;
-        background: linear-gradient(135deg, #EEF2FF, #E0E7FF);
-        color: #4F46E5;
-        border: 1px solid #C7D2FE;
+        background: linear-gradient(135deg, #fff1eb, #ffe1d8);
+        color: #bd5d49;
+        border: 1px solid #f8c0b0;
         animation: fadeIn 0.2s ease-out;
       }
 
@@ -823,7 +823,7 @@
         background: none;
         border: none;
         cursor: pointer;
-        color: #A5B4FC;
+        color: #f3a38e;
         font-size: 0.75rem;
         padding: 0;
         line-height: 1;
@@ -973,13 +973,13 @@
           <i class="bi bi-heart-fill text-white/10 text-3xl"></i>
         </div>
       </div>
-      
+
       <div class="container mx-auto px-3 text-center relative z-10">
         <h1 class="match-hero-title font-bold mb-3 drop-shadow-lg">
           Find Your Match
         </h1>
         <p class="match-hero-copy text-ivory max-w-2xl mx-auto opacity-95">
-          Discover meaningful connections through our curated matchmaking community. 
+          Discover meaningful connections through our curated matchmaking community.
           Every heart has a story, every story deserves a happy ending.
         </p>
       </div>
@@ -1030,7 +1030,7 @@
                   <input type="number" id="maxAgeFilter" min="18" max="120" placeholder="Max" class="form-input w-1/2">
                 </div>
               </div>
-              
+
               <div>
                 <label class="block text-text-secondary mb-1">Gender</label>
                 <select id="genderFilter" class="form-select">
@@ -1040,7 +1040,7 @@
                   <option value="other">Other</option>
                 </select>
               </div>
-              
+
               <div>
                   <label class="block text-text-secondary mb-1">Location Filter</label>
 
@@ -1071,7 +1071,7 @@
                       Filter by country, state, or city
                   </p>
               </div>
-              
+
               <div class="flex gap-2 pt-1">
                 <button id="applyFilters" class="btn btn-rose flex-1">
                   <i class="bi bi-check-circle text-xs"></i>
@@ -1167,7 +1167,7 @@
     <!-- Request Detail Modal -->
     <div id="requestModal" class="fixed inset-0 z-50 hidden">
       <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" onclick="closeModal()"></div>
-      
+
       <div class="modal-center animate-slide-up">
         <!-- Modal Content -->
         <div class="relative bg-gradient-to-br from-white via-ivory to-champagne rounded-xl shadow-float overflow-hidden max-h-[85vh]">
@@ -1216,14 +1216,14 @@
         <button onclick="closeFullscreenImage()" class="absolute top-4 right-4 p-2 rounded-full bg-white/10 hover:bg-white/20 transition-all z-10">
           <i class="bi bi-x-lg text-white text-lg"></i>
         </button>
-        
+
         <div class="absolute bottom-4 left-0 right-0 text-center">
           <p id="imageCaption" class="text-white/90 text-sm font-medium bg-black/30 backdrop-blur-sm py-1 px-3 rounded-full inline-block"></p>
         </div>
-        
-        <img id="fullscreenImage" class="max-w-full max-h-full object-contain cursor-zoom-out" 
-             onclick="closeFullscreenImage()" 
-             src="" 
+
+        <img id="fullscreenImage" class="max-w-full max-h-full object-contain cursor-zoom-out"
+             onclick="closeFullscreenImage()"
+             src=""
              alt="Fullscreen view">
       </div>
     </div>
@@ -1231,7 +1231,7 @@
     <!-- Edit Request Modal -->
     <div id="editRequestModal" class="fixed inset-0 z-[70] hidden">
       <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeEditModal()"></div>
-      
+
       <div class="modal-center animate-slide-up">
         <div class="relative bg-gradient-to-br from-white via-ivory to-champagne rounded-xl shadow-float overflow-hidden max-h-[90vh]">
           <!-- Modal Header -->
@@ -1677,13 +1677,13 @@
         try {
           const response = await fetch('/api/my-active-request');
           const data = await response.json();
-          
+
           if (data.success && data.has_active_request) {
             userHasActiveRequest = true;
             const createButton = document.getElementById('createButton');
             if (createButton) {
               createButton.classList.add('hidden');
-              
+
               // Add active request badge
               const headerButtons = document.getElementById('headerButtons');
               const activeBadge = document.createElement('div');
@@ -1773,7 +1773,7 @@
         currentView = view;
         const gridBtn = document.getElementById('gridView');
         const listBtn = document.getElementById('listView');
-        
+
         if (view === 'grid') {
           gridBtn.classList.add('bg-white', 'shadow-soft');
           gridBtn.querySelector('i').classList.add('text-rose-gold');
@@ -1791,7 +1791,7 @@
           document.getElementById('requestsContainer').classList.remove('grid', 'grid-cols-1', 'md:grid-cols-2');
           document.getElementById('requestsContainer').classList.add('space-y-4');
         }
-        
+
         renderRequests();
       }
 
@@ -1938,21 +1938,21 @@
 
       function renderRequests(requests = []) {
         const container = document.getElementById('requestsContainer');
-        
+
         if (currentPage === 1) {
           container.innerHTML = '';
         }
-        
+
         if (requests.length === 0 && currentPage === 1) {
           document.getElementById('emptyState').classList.remove('hidden');
           document.getElementById('loadMoreContainer').classList.add('hidden');
           return;
         }
-        
+
         requests.forEach(profile => {
           container.appendChild(createProfileElement(profile));
         });
-        
+
         document.getElementById('loadMoreContainer').classList.toggle('hidden', !hasMore);
       }
 
@@ -2009,10 +2009,10 @@
         const div = document.createElement('div');
         div.className = `floral-card cursor-pointer transform transition-all duration-300 hover:scale-[1.01] ${request.is_own_request ? 'border-2 border-rose-gold shadow-glow' : ''}`;
         div.addEventListener('click', () => openRequestModal(request));
-        
+
         const tagColors = ['rose', 'sage', 'champagne'];
         const interests = request.interests || [];
-        
+
         div.innerHTML = `
             ${request.is_own_request ? `
                 <div class="bg-gradient-to-r from-rose-gold to-primary text-white text-xs font-bold px-2 py-1 rounded-t-[15px] flex items-center gap-1">
@@ -2020,12 +2020,12 @@
                     <span>Your Profile Boost</span>
                 </div>
             ` : ''}
-            
+
             <div class="matchmaking-header">
                 <div class="flex items-center gap-2">
                     <div class="profile-image-container relative">
-                        <img src="${request.user.profile_pic || '/static/assets/img/default-avatar.png'}" 
-                             alt="${request.user.full_name}" 
+                        <img src="${request.user.profile_pic || '/static/assets/img/default-avatar.png'}"
+                             alt="${request.user.full_name}"
                              class="w-10 h-10 rounded-full object-cover border-2 ${request.is_own_request ? 'border-rose-gold' : 'border-white'} shadow-soft">
                     </div>
                     <div class="flex-1">
@@ -2045,10 +2045,10 @@
                     </div>
                 </div>
             </div>
-            
+
             <div class="matchmaking-body">
                 <p class="text-xs text-text-primary line-clamp-2 mb-3 leading-relaxed">${request.about_you}</p>
-                
+
                 ${interests.length > 0 ? `
                 <div class="flex flex-wrap gap-1 mb-3">
                     ${interests.slice(0, 3).map((interest, index) => `
@@ -2066,7 +2066,7 @@
                 </div>
                 ` : ''}
             </div>
-            
+
             <div class="matchmaking-footer">
                 <div class="flex justify-between items-center text-xs">
                     <div class="flex gap-3 text-text-secondary">
@@ -2096,7 +2096,7 @@
                 </div>
             </div>
         `;
-        
+
         return div;
       }
 
@@ -2106,20 +2106,20 @@
             document.getElementById('modalLoader').classList.remove('hidden');
             document.getElementById('requestModal').classList.remove('hidden');
             document.body.style.overflow = 'hidden';
-            
+
             const response = await fetch(`/api/requests/${request.id}`);
             const data = await response.json();
-            
+
             if (data.success) {
                 const requestDetail = data.request;
                 // Store user id from request detail
                 currentUserId = requestDetail.user?.id;
                 const modalContent = document.getElementById('requestModalContent');
                 modalContent.innerHTML = createDetailedModalContent(requestDetail);
-                
+
                 // Hide loader
                 document.getElementById('modalLoader').classList.add('hidden');
-                
+
                 // Add click event to uploaded image if exists
                 setTimeout(() => {
                     const uploadedImage = document.querySelector('.uploaded-image-container');
@@ -2131,7 +2131,7 @@
                             openFullscreenImage(src, caption);
                         });
                     }
-                    
+
                     // Add click event to profile image
                     const profileImage = document.querySelector('.profile-image-container img');
                     if (profileImage) {
@@ -2162,16 +2162,16 @@
         const interests = request.interests || [];
         const lifestyles = request.lifestyles || [];
         const partnerInterests = request.partner_interests || [];
-        
+
         // Calculate compatibility
         const compatibilityScore = calculateCompatibility(request);
-        
+
         // Check if this is user's own request
         const isOwnRequest = request.is_own_request || false;
-        
+
         // Check if there's an uploaded image
         const hasUploadedImage = request.image;
-        
+
         return `
             <div class="p-4 compact-space">
                 <!-- Profile Hero Section -->
@@ -2181,11 +2181,11 @@
                         <div class="flex flex-col sm:flex-row items-center sm:items-start gap-3">
                             <!-- Profile Image -->
                             <div class="profile-image-container relative group mb-2 sm:mb-0">
-                                <img src="${request.user.profile_pic || '/static/assets/img/default-avatar.png'}" 
-                                     alt="${request.user.full_name}" 
+                                <img src="${request.user.profile_pic || '/static/assets/img/default-avatar.png'}"
+                                     alt="${request.user.full_name}"
                                      class="w-16 h-16 rounded-lg object-cover border-4 border-white/80 shadow-float cursor-pointer transform group-hover:scale-105 transition-transform duration-300">
                             </div>
-                            
+
                             <!-- Profile Info -->
                             <div class="flex-1 text-center sm:text-left">
                                 <div class="mb-2">
@@ -2204,7 +2204,7 @@
                                         ` : ''}
                                     </div>
                                 </div>
-                                
+
                                 ${!isOwnRequest ? `
                                 <!-- Compatibility Score -->
                                 <div class="inline-flex items-center gap-2 px-3 py-1 bg-white/80 backdrop-blur-sm rounded-full border border-white shadow-soft">
@@ -2226,7 +2226,7 @@
                                             <defs>
                                                 <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="0%">
                                                     <stop offset="0%" stop-color="#ec8d71" />
-                                                    <stop offset="50%" stop-color="#8B5CF6" />
+                                                    <stop offset="50%" stop-color="#ec8d71" />
                                                     <stop offset="100%" stop-color="#06B6D4" />
                                                 </linearGradient>
                                             </defs>
@@ -2245,7 +2245,7 @@
                         </div>
                     </div>
                 </div>
-                
+
                 <!-- Stats Cards -->
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mb-4">
                     <div class="bg-gradient-to-br from-white to-rose-50 rounded-lg p-2 text-center border border-rose-100 shadow-soft">
@@ -2265,7 +2265,7 @@
                         <div class="text-xs text-text-secondary font-medium">Package</div>
                     </div>
                 </div>
-                
+
                 <!-- Uploaded Image Section -->
                 ${hasUploadedImage || request.is_own_request ? `
                 <div class="mb-4">
@@ -2282,8 +2282,8 @@
                     </div>
                     ${hasUploadedImage ? `
                     <div class="uploaded-image-container relative group cursor-pointer" data-src="${request.image}" data-caption="Featured image by ${request.user.full_name}" id="matchmakingImageContainer_${request.id}">
-                        <img src="${request.image}" 
-                             alt="Featured image" 
+                        <img src="${request.image}"
+                             alt="Featured image"
                              class="w-full h-auto max-h-96 object-contain bg-black/5 rounded-lg border-2 border-white shadow-float transform group-hover:scale-[1.01] transition-transform duration-300"
                              id="matchmakingImageDisplay_${request.id}">
                         <div class="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end justify-center p-2">
@@ -2298,7 +2298,7 @@
                     `}
                 </div>
                 ` : ''}
-                
+
                 <!-- About Me Section -->
                 <div class="mb-4">
                     <h5 class="font-semibold text-sm text-primary mb-2">About Me</h5>
@@ -2306,7 +2306,7 @@
                         <p class="text-text-primary text-xs leading-relaxed">${request.about_you}</p>
                     </div>
                 </div>
-                
+
                 <!-- Interests Section -->
                 ${interests.length > 0 ? `
                 <div class="mb-4">
@@ -2320,13 +2320,13 @@
                     </div>
                 </div>
                 ` : ''}
-                
+
                 <!-- Looking For Section -->
                 <div class="mb-4">
                     <h5 class="font-semibold text-sm text-primary mb-2">Looking For</h5>
                     <div class="bg-gradient-to-br from-white to-rose-50 rounded-lg p-3 border border-rose-100 shadow-soft">
                         <p class="text-text-primary text-xs leading-relaxed mb-3">${request.ideal_partner}</p>
-                        
+
                         <!-- Preferences Grid -->
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             <div class="bg-white rounded-lg p-2 border border-border-color">
@@ -2352,7 +2352,7 @@
                         </div>
                     </div>
                 </div>
-                
+
                 <!-- Partner Interests -->
                 ${partnerInterests.length > 0 ? `
                 <div class="mb-4">
@@ -2367,7 +2367,7 @@
                     </div>
                 </div>
                 ` : ''}
-                
+
                 <!-- Lifestyle Section -->
                 ${lifestyles.length > 0 ? `
                 <div class="mb-4">
@@ -2382,7 +2382,7 @@
                     </div>
                 </div>
                 ` : ''}
-                
+
                 <!-- Action Buttons - Only show if not current user's own request -->
                 ${isOwnRequest ? `
                 <div class="sticky bottom-0 bg-gradient-to-t from-white via-white/95 to-transparent pt-4 pb-2 -mx-4 px-4">
@@ -2395,7 +2395,7 @@
                             <i class="bi bi-chat-heart text-xs"></i>
                             Start Conversation
                         </button>
-                        
+
                     </div>
                 </div>
                 ` : `
@@ -2412,7 +2412,7 @@
                     </div>
                 </div>
                 `}
-                
+
                 <!-- Safety Note -->
                 <div class="p-2 bg-gradient-to-r from-rose-50 to-rose-100 border border-rose-200 rounded-lg text-center">
                     <p class="text-xs text-rose-700 flex items-center justify-center gap-1">
@@ -2434,10 +2434,10 @@
         const imageModal = document.getElementById('imageModal');
         const fullscreenImage = document.getElementById('fullscreenImage');
         const imageCaption = document.getElementById('imageCaption');
-        
+
         fullscreenImage.src = src;
         imageCaption.textContent = caption || 'Image';
-        
+
         imageModal.classList.remove('hidden');
         document.body.style.overflow = 'hidden';
       }
@@ -2463,22 +2463,22 @@
               'X-CSRFToken': csrfToken
             }
           });
-          
+
           const data = await response.json();
-          
+
           if (data.success) {
             const icon = button.querySelector('i');
             const likesCount = button.closest('.matchmaking-footer').querySelector('.bi-heart').nextElementSibling;
-            
+
             // Add confetti effect for like
             createConfetti();
-            
+
             if (data.liked) {
               icon.classList.remove('bi-heart');
               icon.classList.add('bi-heart-fill', 'liked');
               button.classList.add('liked');
               likesCount.textContent = data.like_count;
-              
+
               // Show success message
               showSuccess('Heart signal sent! 💖');
             } else {
@@ -2494,9 +2494,9 @@
       }
 
       function createConfetti() {
-        const colors = ['#ec8d71', '#8B5CF6', '#06B6D4', '#6366F1', '#ee937c'];
+        const colors = ['#ec8d71', '#ec8d71', '#06B6D4', '#d97760', '#ee937c'];
         const container = document.querySelector('body');
-        
+
         for (let i = 0; i < 15; i++) {
           const confetti = document.createElement('div');
           confetti.className = 'confetti';
@@ -2506,9 +2506,9 @@
           confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
           confetti.style.animationDelay = Math.random() * 2 + 's';
           confetti.style.animationDuration = Math.random() * 3 + 2 + 's';
-          
+
           container.appendChild(confetti);
-          
+
           // Remove confetti after animation
           setTimeout(() => {
             confetti.remove();
@@ -2525,9 +2525,9 @@
               'X-CSRFToken': csrfToken
             }
           });
-          
+
           const data = await response.json();
-          
+
           if (data.success) {
             createConfetti();
             showSuccess('Heart signal sent! 💘');
@@ -2542,7 +2542,7 @@
       async function sendMessage(requestId) {
         const message = prompt('Enter your message to start a conversation:');
         if (!message) return;
-        
+
         try {
           const response = await fetch(`/api/requests/${requestId}/message`, {
             method: 'POST',
@@ -2552,9 +2552,9 @@
             },
             body: JSON.stringify({ message })
           });
-          
+
           const data = await response.json();
-          
+
           if (data.success) {
             showSuccess('Message sent! 💌');
             closeModal();
@@ -2574,9 +2574,9 @@
               'X-CSRFToken': csrfToken
             }
           });
-          
+
           const data = await response.json();
-          
+
           if (data.success) {
             showSuccess('Profile saved! 📌');
           } else {
@@ -2589,7 +2589,7 @@
 
       function updateResultsCount(currentCount, totalCount) {
         const resultsElement = document.getElementById('resultsCount');
-        
+
         if (currentCount === 0) {
           resultsElement.textContent = 'No matches found';
         } else if (currentCount === totalCount) {
@@ -2625,9 +2625,9 @@
             <span class="text-sm">${message}</span>
           </div>
         `;
-        
+
         document.body.appendChild(toast);
-        
+
         setTimeout(() => {
           toast.remove();
         }, 3000);
@@ -2643,9 +2643,9 @@
             <span class="text-sm">${message}</span>
           </div>
         `;
-        
+
         document.body.appendChild(toast);
-        
+
         setTimeout(() => {
           toast.remove();
         }, 3000);
@@ -2669,7 +2669,7 @@
           if (container) {
               container.style.opacity = '0.5';
           }
-          
+
           showSuccess('Uploading image...');
 
           try {
@@ -2681,7 +2681,7 @@
                   },
                   body: formData
               });
-              
+
               const uploadData = await uploadRes.json();
               if (!uploadData.success) {
                   throw new Error(uploadData.error || 'Upload failed');
@@ -2696,14 +2696,14 @@
                   },
                   body: JSON.stringify({ image_url: uploadData.image_url })
               });
-              
+
               const updateData = await updateRes.json();
               if (!updateData.success) {
                   throw new Error(updateData.error || 'Failed to update request');
               }
 
               showSuccess('Image updated successfully!');
-              
+
               // 3. Update the modal display immediately
               const displayImg = document.getElementById(`matchmakingImageDisplay_${requestId}`);
               if (displayImg) {
@@ -2712,12 +2712,12 @@
                   // If it was empty before, we might just reload
                   loadRequests();
               }
-              
+
               if (container) {
                   container.dataset.src = updateData.image_url;
                   container.style.opacity = '1';
               }
-              
+
               // 4. Update the card in the background so it reflects if they close the modal
               const requestCardImg = document.querySelector(`.request-card[data-id="${requestId}"] .uploaded-image-container img`);
               if (requestCardImg) {
@@ -2735,7 +2735,7 @@
       // ══════════════════════════════════════════════════════
       // EDIT MODAL LOGIC
       // ══════════════════════════════════════════════════════
-      
+
       let editData = {
         interests: [],
         partnerInterests: [],
@@ -2747,10 +2747,10 @@
       document.addEventListener('click', function(e) {
         const tab = e.target.closest('.edit-tab');
         if (!tab) return;
-        
+
         document.querySelectorAll('.edit-tab').forEach(t => t.classList.remove('active'));
         document.querySelectorAll('.edit-tab-content').forEach(c => c.classList.add('hidden'));
-        
+
         tab.classList.add('active');
         const tabName = tab.dataset.tab;
         document.getElementById(`tab-${tabName}`).classList.remove('hidden');
@@ -3150,7 +3150,7 @@
             closeModal();
           }
         });
-        
+
         document.getElementById('imageModal')?.addEventListener('click', function(e) {
           if (e.target === this) {
             closeFullscreenImage();
