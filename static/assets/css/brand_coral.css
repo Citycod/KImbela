@@ -70,3 +70,38 @@ body.index-page {
 .border-danger { border-color: #bd5d49 !important; }
 .btn-danger { --bs-btn-bg: #bd5d49; --bs-btn-border-color: #bd5d49; --bs-btn-hover-bg: #a74e3b; --bs-btn-hover-border-color: #a74e3b; }
 .alert-danger { --bs-alert-color: #74392e; --bs-alert-bg: #fff1eb; --bs-alert-border-color: #f3a38e; }
+
+/* Dashboard navigation, message, notification, chime, and install controls. */
+.kb-dashboard-layout .nav .item .ic,
+.kb-dashboard-layout .nav button.item .ic,
+.nav-icon-bar .nav-item i,
+.kb-install-mobile-nav .bi,
+[data-notification-sound-icon],
+[data-notification-sound-status],
+.post-card .chime-btn,
+.post-card .chime-btn i {
+  color: #bd5d49 !important;
+  stroke: #bd5d49 !important;
+}
+.kb-sidebar-nav .kb-install-nav,
+.kb-install-mobile-nav {
+  background: #fff1eb !important;
+  border-color: #f8c0b0 !important;
+  color: #984938 !important;
+  box-shadow: 0 4px 12px rgba(189, 93, 73, .12) !important;
+}
+.kb-sidebar-nav .kb-install-nav:hover,
+.kb-install-mobile-nav:hover { background: #ffe1d8 !important; }
+.kb-install-nav-badge { background: #bd5d49 !important; color: #fff !important; }
+.kb-dashboard-layout .nav-icon-bar .nav-item:hover i,
+.kb-dashboard-layout .nav .item:hover .ic { color: #ec8d71 !important; stroke: #ec8d71 !important; }
+
+/* Preserve the complete wide artwork in the spaced mobile feed banners. */
+body .mobile-feed-ad-slot .dashboard-ad-image {
+  min-height: 0 !important;
+  max-height: none !important;
+  height: auto !important;
+  object-fit: contain !important;
+  border-radius: 16px !important;
+}
+body .mobile-feed-ad-slot .dashboard-ad-link::after { display: none !important; }

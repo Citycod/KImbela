@@ -307,26 +307,6 @@ placement='dashboard-top') %}
       </a>
     </nav>
 
-    <!-- Rocket Promo Card -->
-    {% set vertical_banner = dashboard_ads.get('vertical_banner') if dashboard_ads else None %}
-    <div class="kb-sidebar-promo-card vertical-ad-banner {% if vertical_banner %}has-dashboard-ad{% else %}kb-promo-image-card{% endif %}">
-      {% if vertical_banner %}
-      <a class="dashboard-ad-link" href="{{ vertical_banner.target_url }}" target="_blank" rel="noopener">
-        {% if vertical_banner.media_type == 'video' %}
-        <video class="dashboard-ad-video" autoplay muted loop playsinline preload="metadata">
-          <source src="{{ vertical_banner.image_url }}" {% if vertical_banner.video_mime %}type="{{ vertical_banner.video_mime }}" {% endif %} />
-        </video>
-        {% else %}
-        <img src="{{ vertical_banner.image_url }}" alt="{{ vertical_banner.title }}" class="dashboard-ad-image" loading="lazy" />
-        {% endif %}
-      </a>
-      {% else %}
-      <a class="kb-promo-image-link" href="{{ url_for('payments.dashboard_ad_package', placement='dashboard-vertical') }}" aria-label="Promote Your Business Today! Start Advertising">
-        <img src="{{ url_for('static', filename='assets/img/banner-advertise-square.jpg') }}" alt="Promote Your Business Today! Get noticed. Reach more people. Grow your business. Start Advertising" class="kb-promo-banner-img" loading="lazy" />
-        <span class="sr-only">Boost your product today! Grow your brand and reach more people on Kimbela. Learn more &rarr;</span>
-      </a>
-      {% endif %}
-    </div>
   </aside>
 
   <!-- ── MAIN CONTENT ── -->
@@ -563,48 +543,10 @@ placement='dashboard-top') %}
       }
     </style>
 
-    {% set sidebar_banner = dashboard_ads.get('sidebar_banner') if dashboard_ads else None %}
-    {% set vertical_banner = dashboard_ads.get('vertical_banner') if dashboard_ads else None %}
-    {% set spotlight_banner = dashboard_ads.get('spotlight_banner') if dashboard_ads else None %}
     {% set mobile_banner_candidates = [
-    {
-    'key': 'sidebar',
-    'placement': 'dashboard-sidebar',
-    'label': 'Sidebar Boost',
-    'headline': 'Boost your product today',
-    'copy': 'Get your brand seen by active Kimbela shoppers and creators.',
-    'cta': 'Start advertising',
-    'banner': sidebar_banner,
-    'href': sidebar_banner.target_url if sidebar_banner else url_for('payments.dashboard_ad_package',
-    placement='dashboard-sidebar'),
-    'ad_id': sidebar_banner.id if sidebar_banner else None
-    },
-    {
-    'key': 'vertical',
-    'placement': 'dashboard-vertical',
-    'label': 'Vertical Feature',
-    'headline': 'Put your brand in the spotlight',
-    'copy': 'Tall, bold placements that keep your story front and center.',
-    'cta': 'Start your promo',
-    'banner': vertical_banner,
-    'href': vertical_banner.target_url if vertical_banner else url_for('payments.dashboard_ad_package',
-    placement='dashboard-vertical'),
-    'ad_id': vertical_banner.id if vertical_banner else None
-    },
-    {
-    'key': 'spotlight',
-    'placement': 'dashboard-spotlight',
-    'label': 'Spotlight',
-    'headline': 'Turn views into sales',
-    'copy': 'Premium placements that put your products first.',
-    'cta': 'Get featured',
-    'banner': spotlight_banner,
-    'href': spotlight_banner.target_url if spotlight_banner else url_for('payments.dashboard_ad_package',
-    placement='dashboard-spotlight'),
-    'ad_id': spotlight_banner.id if spotlight_banner else None
-    }
+      {'key': 'feed-community', 'label': 'Kimbela Community', 'headline': 'Discover Kimbela', 'banner': {'image_url': url_for('static', filename='assets/img/banner-feed-scroll.jpeg'), 'title': 'Discover a vibrant community on Kimbela', 'media_type': 'image'}, 'href': url_for('user.user_dashboard'), 'ad_id': None},
+      {'key': 'feed-business', 'label': 'Promote Your Business', 'headline': 'Promote your business', 'banner': {'image_url': url_for('static', filename='assets/img/banner-promote-business.jpeg'), 'title': 'Promote Your Business Today', 'media_type': 'image'}, 'href': url_for('payments.dashboard_ad_package', placement='dashboard-spotlight'), 'ad_id': None}
     ] %}
-
     <!-- POSTS FEED (uses existing feed div via JS) -->
     <div id="posts-feed" data-has-more="{{ has_more|tojson }}" data-next-cursor="{{ next_cursor }}">
       <!-- PEOPLE YOU MAY KNOW -->
@@ -1157,35 +1099,6 @@ placement='dashboard-top') %}
         {% endif %}
       </div>
       {% endif %}
-      {% if loop.index % 13 == 0 %}
-      {% set mobile_banner = mobile_banner_candidates|random %}
-      <div class="mobile-feed-ad">
-        {% if mobile_banner.banner %}
-        <a class="mobile-feed-ad-link" href="{{ mobile_banner.banner.target_url }}" target="_blank" rel="noopener">
-          <div class="mobile-feed-ad-badge">{{ mobile_banner.label }}</div>
-          {% if mobile_banner.banner.media_type == 'video' %}
-          <video class="mobile-feed-ad-media" autoplay muted loop playsinline>
-            <source src="{{ mobile_banner.banner.image_url }}" {% if mobile_banner.banner.video_mime
-              %}type="{{ mobile_banner.banner.video_mime }}" {% endif %} />
-          </video>
-          {% else %}
-          <img src="{{ mobile_banner.banner.image_url }}" alt="{{ mobile_banner.banner.title }}"
-            class="mobile-feed-ad-media" loading="lazy" />
-          {% endif %}
-        </a>
-        {% else %}
-        <div class="mobile-feed-ad-inner">
-          <div class="mobile-feed-ad-badge">{{ mobile_banner.label }}</div>
-          <h3>{{ mobile_banner.headline }}</h3>
-          <p>{{ mobile_banner.copy }}</p>
-          <a class="mobile-feed-ad-cta"
-            href="{{ url_for('payments.dashboard_ad_package', placement=mobile_banner.placement) }}">
-            {{ mobile_banner.cta }}
-          </a>
-        </div>
-        {% endif %}
-      </div>
-      {% endif %}
       {% endfor %} {% else %}
       <!-- No posts message -->
       <div class="bg-white rounded-2xl shadow-soft p-8 text-center">
@@ -1335,7 +1248,7 @@ placement='dashboard-top') %}
       </a>
       {% else %}
       <a class="kb-promo-image-link" href="{{ url_for('payments.dashboard_ad_package', placement='dashboard-spotlight') }}" aria-label="Promote Your Business Today! Start Advertising">
-        <img src="{{ url_for('static', filename='assets/img/banner-advertise-square.jpg') }}" alt="Promote Your Business Today! Get noticed. Reach more people. Grow your business. Start Advertising" class="kb-promo-banner-img" loading="lazy" />
+        <img src="{{ url_for('static', filename='assets/img/banner-promote-business.jpeg') }}" alt="Promote Your Business Today! Get noticed. Reach more people. Grow your business. Start Advertising" class="kb-promo-banner-img" loading="lazy" />
         <span class="sr-only">Boost your product today! Get your brand seen by active Kimbela shoppers and creators. Start advertising &rarr;</span>
       </a>
       {% endif %}
@@ -1716,7 +1629,7 @@ placement='dashboard-top') %}
 
       <a href="{{ url_for('user.install_app') }}"
         class="sidebar-item kb-install-mobile-nav flex items-center p-3 rounded-lg text-fb-text transition-colors mb-2">
-        <i class="bi bi-phone-fill mr-3 text-lg" style="color: #4f46e5"></i>
+        <i class="bi bi-phone-fill mr-3 text-lg" style="color: #ec8d71"></i>
         <span class="font-medium">Install Kimbela</span>
         <span class="kb-install-nav-badge ml-auto" aria-hidden="true">APP</span>
       </a>
@@ -1762,9 +1675,9 @@ placement='dashboard-top') %}
       <button type="button" role="switch" aria-checked="true"
         data-notification-sound-toggle title="Notification sounds on"
         class="sidebar-item w-full flex items-center p-3 rounded-lg text-fb-text hover:bg-fb-gray transition-colors mb-2">
-        <i class="bi bi-volume-up-fill mr-3 text-lg text-purple-600" data-notification-sound-icon></i>
+        <i class="bi bi-volume-up-fill mr-3 text-lg text-purple-600" data-notification-sound-icon style="color:#ec8d71"></i>
         <span class="font-medium">Notification sounds</span>
-        <span class="ml-auto text-xs font-semibold text-purple-700" data-notification-sound-status>On</span>
+        <span class="ml-auto text-xs font-semibold text-purple-700" data-notification-sound-status style="color:#bd5d49">On</span>
       </button>
 
       <a class="dropdown-item block px-4 py-2 text-red-500 hover:bg-red-50 transition-colors"
@@ -2090,7 +2003,7 @@ placement='dashboard-top') %}
 <!--  <script src="{{ url_for('static', filename='assets/js/main.js') }}"></script> -->
 {% include 'partials/user_dashboard_pre_scripts.html' %}
 <script src="{{ url_for('static', filename='assets/js/passive_polling.js', v='neon-cost-1') }}"></script>
-<script src="{{ url_for('static', filename='assets/js/dashboard.js', v='post-actions-5') }}"></script>
+<script src="{{ url_for('static', filename='assets/js/dashboard.js', v='feed-coral-1') }}"></script>
 <script src="{{ url_for('static', filename='assets/js/comment_composer.js', v='comment-composer-2') }}"></script>
 
 <!-- Floating Corner Widget -->
@@ -2905,7 +2818,7 @@ Happy Birthday! Wishing you all the happiness in the world! 🎉🎁</textarea>
 
       let currentIndex = 0;
       let timer = null;
-      const autoInterval = 4000;
+      const autoInterval = 2800;
       const numSlides = slides.length;
 
       // Defensive inline styling to guarantee exact slide sizing across all browser engines

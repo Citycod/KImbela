@@ -1988,8 +1988,8 @@
 
                     tempVideo.onloadedmetadata = function() {
                         URL.revokeObjectURL(objectUrl);
-                        if (tempVideo.duration > 120) {
-                            showToast('Video duration exceeds 2 minutes (120 seconds). Please select a shorter video.', 'danger');
+                        if (tempVideo.duration > 600) {
+                            showToast('Video duration exceeds 10 minutes (600 seconds). Please select a shorter video.', 'danger');
                             input.value = '';
                             preview.innerHTML = '';
                             return;

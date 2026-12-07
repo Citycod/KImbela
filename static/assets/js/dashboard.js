@@ -148,7 +148,7 @@ const MobileFeedAds = {
     },
 
     randomInterval() {
-        return Math.floor(Math.random() * 2) + 7;
+        return Math.floor(Math.random() * 5) + 10;
     },
 
     shuffle(items) {
@@ -4087,8 +4087,8 @@ window.handleFileSelection = function(input) {
 
         tempVideo.onloadedmetadata = function() {
             URL.revokeObjectURL(objectUrl);
-            if (tempVideo.duration > 120) {
-                Toast.show('Video duration exceeds 2 minutes (120 seconds). Please select a shorter video.', 'danger');
+            if (tempVideo.duration > 600) {
+                Toast.show('Video duration exceeds 10 minutes (600 seconds). Please select a shorter video.', 'danger');
                 input.value = '';
                 if (preview) preview.innerHTML = '';
                 if (uploadProgressContainer) uploadProgressContainer.classList.add('hidden');

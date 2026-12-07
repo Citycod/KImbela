@@ -25,12 +25,12 @@ logger = logging.getLogger(__name__)
 
 # Upload limits and expiration defaults
 MAX_VIDEO_SIZE = 100 * 1024 * 1024  # 100 MB
-MAX_VIDEO_DURATION_SECONDS = 120.0  # 2 minutes maximum
+MAX_VIDEO_DURATION_SECONDS = 600.0  # 10 minutes maximum
 CHUNK_SIZE = 1024 * 1024  # 1 MB stream chunk
 ALLOWED_VIDEO_EXTENSIONS = {".mp4", ".mov", ".m4v", ".webm"}
 ALLOWED_MIME_PREFIXES = ("video/",)
 VIDEO_EXPIRED_SENTINEL = "expired"
-DEFAULT_EXPIRATION_DAYS = 10
+DEFAULT_EXPIRATION_DAYS = 15
 
 
 class VideoError(Exception):
@@ -564,7 +564,7 @@ def process_and_store_feed_video(media_file) -> str:
         if duration > MAX_VIDEO_DURATION_SECONDS:
             raise VideoValidationError(
                 "duration_exceeded",
-                "Videos cannot exceed 2 minutes (120 seconds).",
+                "Videos cannot exceed 10 minutes (600 seconds).",
             )
 
         # 4. Generate unpredictable UUID filename and staging destination

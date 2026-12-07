@@ -783,11 +783,22 @@ from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.exceptions import RequestEntityTooLarge
 
 
+def _birthday_local_date(account):
+    """Return the calendar date shown to this member for birthday alerts."""
+    import pytz
+
+    try:
+        local_zone = pytz.timezone(account.timezone or "UTC")
+    except (pytz.UnknownTimeZoneError, AttributeError):
+        local_zone = pytz.UTC
+    return datetime.now(pytz.UTC).astimezone(local_zone).date()
+
+
 @user.route("/api/birthdays/today")
 @login_required
 def get_today_birthdays():
     """Get friends with birthdays today"""
-    today = date.today()
+    today = _birthday_local_date(current_user)
 
     birthday_users = User.query.filter(
         db.extract('month', User.dob) == today.month,
@@ -802,6 +813,22 @@ def get_today_birthdays():
             birthday_date=today,
         ).all()
     }
+
+    # Keep the dashboard badge useful even if the dedicated scheduler was
+    # restarted or missed its daily run.
+    missing = [friend for friend in birthday_users if friend.id not in notification_by_user_id]
+    for friend in missing:
+        notification = BirthdayNotification(
+            user_id=current_user.id,
+            birthday_user_id=friend.id,
+            birthday_date=today,
+            is_seen=False,
+            is_wished=False,
+        )
+        db.session.add(notification)
+        notification_by_user_id[friend.id] = notification
+    if missing:
+        db.session.commit()
 
     birthday_friends = []
     for friend in birthday_users:
@@ -893,7 +920,7 @@ def send_birthday_wish():
         if not friend:
             return jsonify({"success": False, "error": "Friend not found"}), 404
 
-        today = date.today()
+        today = _birthday_local_date(current_user)
         if not friend.dob or (
             friend.dob.month != today.month or friend.dob.day != today.day
         ):
@@ -987,7 +1014,7 @@ def mark_birthday_notifications_seen():
     try:
         BirthdayNotification.query.filter_by(
             user_id=current_user.id,
-            birthday_date=date.today(),
+            birthday_date=_birthday_local_date(current_user),
             is_seen=False,
         ).update({"is_seen": True})
 

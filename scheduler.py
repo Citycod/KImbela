@@ -368,7 +368,7 @@ def _parse_int_setting(value, default, *, minimum=1, maximum=None):
 
 
 def get_video_cleanup_settings(app=None):
-    """Return video expiration cleanup settings; disabled unless explicitly enabled."""
+    """Return video expiration cleanup settings and allow an explicit opt-out."""
     import os
 
     cfg = getattr(app, "config", {}) or {}
@@ -397,9 +397,9 @@ def get_video_cleanup_settings(app=None):
         minute_raw = os.getenv("VIDEO_CLEANUP_CRON_MINUTE")
 
     return {
-        "enabled": _parse_bool_flag(enabled_raw, default=False),
+        "enabled": _parse_bool_flag(enabled_raw, default=True),
         "dry_run": _parse_bool_flag(dry_run_raw, default=False),
-        "expiration_days": _parse_int_setting(days_raw, 10, minimum=1),
+        "expiration_days": _parse_int_setting(days_raw, 15, minimum=1),
         "batch_size": _parse_int_setting(batch_raw, 100, minimum=1),
         "cron_hour": _parse_int_setting(hour_raw, 3, minimum=0, maximum=23),
         "cron_minute": _parse_int_setting(minute_raw, 30, minimum=0, maximum=59),
@@ -547,7 +547,7 @@ def init_scheduler(app):
                 logger.error(f"Error in daily maintenance: {str(e)}")
                 db.session.rollback()
 
-    # Automated video expiration cleanup - disabled by default until explicitly enabled
+    # Automated video expiration cleanup runs daily by default.
     video_cleanup_cfg = get_video_cleanup_settings(app)
     if video_cleanup_cfg["enabled"]:
         @scheduler.scheduled_job(
@@ -656,9 +656,9 @@ def init_scheduler(app):
             except Exception as e:
                 logger.error(f"Error in weekly performance report: {str(e)}")
 
-    # In-app birthday notifications - daily at 9 AM.
+    # In-app birthday notifications and PWA reminders checked hourly.
     @scheduler.scheduled_job(
-        "cron", hour=9, minute=0, id="birthday_in_app_notifications"
+        "cron", minute=10, id="birthday_in_app_notifications"
     )
     def create_birthday_notifications():
         with app.app_context():
@@ -1108,42 +1108,57 @@ def resume_scheduler():
 
 
 def check_and_create_birthday_notifications():
-    """
-    Run daily to check for upcoming birthdays
-    """
-    print("🎂 Checking for birthdays...")
-    today = date.today()
+    """Create in-app reminders and PWA pushes on each member's local birthday day."""
+    import pytz
+    from models import Notification
+    from utils.push_service import send_push_notification
 
-    # Get all users who have friends
-    users = User.query.all()
-
-    for user in users:
-        friends = user.friends.all()
-
-        for friend in friends:
-            if friend.dob:
-                # Check if friend's birthday is today
-                if friend.dob.month == today.month and friend.dob.day == today.day:
-                    # Check if notification already exists
-                    existing = BirthdayNotification.query.filter_by(
-                        user_id=user.id, birthday_user_id=friend.id, birthday_date=today
-                    ).first()
-
-                    if not existing:
-                        # Create birthday notification
-                        notification = BirthdayNotification(
-                            user_id=user.id,
-                            birthday_user_id=friend.id,
-                            birthday_date=today,
-                            is_seen=False,
-                            is_wished=False,
-                        )
-                        db.session.add(notification)
-
+    now = datetime.now(pytz.UTC)
+    for member in User.query.filter(User.is_active.is_(True)).all():
+        try:
+            local_zone = pytz.timezone(member.timezone or "UTC")
+        except (pytz.UnknownTimeZoneError, AttributeError):
+            local_zone = pytz.UTC
+        local_now = now.astimezone(local_zone)
+        if local_now.hour < 9:
+            continue
+        today = local_now.date()
+        fresh_friends = []
+        for friend in member.friends.all():
+            if not friend.is_active or not friend.dob or (friend.dob.month, friend.dob.day) != (today.month, today.day):
+                continue
+            if not BirthdayNotification.query.filter_by(
+                user_id=member.id, birthday_user_id=friend.id, birthday_date=today
+            ).first():
+                db.session.add(BirthdayNotification(
+                    user_id=member.id, birthday_user_id=friend.id,
+                    birthday_date=today, is_seen=False, is_wished=False,
+                ))
+            event_key = f"birthday:{today.isoformat()}"
+            if not Notification.query.filter_by(
+                user_id=member.id, actor_id=friend.id,
+                type="birthday_reminder", entity_id=friend.id, entity_type=event_key,
+            ).first():
+                db.session.add(Notification(
+                    user_id=member.id, actor_id=friend.id,
+                    type="birthday_reminder", entity_id=friend.id,
+                    entity_type=event_key,
+                    message=f"It's {friend.first_name}'s birthday today! Send a birthday wish.",
+                ))
+                fresh_friends.append(friend)
         db.session.commit()
-
-    print(f"✅ Birthday check completed at {datetime.now()}")
-
+        if fresh_friends:
+            names = ", ".join(friend.first_name for friend in fresh_friends[:2])
+            body = (f"It's {names}'s birthday today!" if len(fresh_friends) == 1
+                    else f"{len(fresh_friends)} friends have birthdays today. Send them a wish!")
+            try:
+                send_push_notification(member.id, {
+                    "title": "Birthday reminder", "body": body,
+                    "url": "/user_dashboard", "event_type": "birthday",
+                    "tag": f"birthday-reminders-{today.isoformat()}",
+                })
+            except Exception:
+                logger.exception("Birthday reminder push failed for member %s", member.id)
 
 def _install_shutdown_signal_handlers(stop_event):
     """Install process signal handlers and return the previous handlers."""
