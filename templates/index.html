@@ -8,7 +8,7 @@
 <meta name="description"
     content="Kimbela is a unique social platform for adults (18+) seeking authentic, meaningful friendships based on respect, integrity, and shared values." />
 <meta name="keywords"
-    content="friendship platform, meaningful connections, social network, adult community" />
+    content="mature dating, friendship platform, meaningful connections, social network, mature singles" />
 <script>
   (function () {
     try {
@@ -42,7 +42,7 @@
 
 
 <!-- Main CSS File -->
-<link href="{{ url_for('static', filename='assets/css/main.css') }}" rel="stylesheet" />
+<link href="{{ url_for('static', filename='assets/css/main_home.css') }}" rel="stylesheet" />
 
 
 
@@ -178,7 +178,7 @@
         <nav id="navmenu" class="navmenu">
             <ul>
                 <li><a href="{{ url_for('user.index') }}" class="active">Home</a></li>
-                <li hidden><a href="{{ url_for('user.about') }}">About Us</a></li>
+                <li style="display: none;"><a href="{{ url_for('user.about') }}">About Us</a></li>
                 <li><a href="{{ url_for('user.features') }}">Features</a></li>
                 <li><a href="{{ url_for('payments.donate') }}">Partner</a></li>
                 {% if current_user.is_authenticated %}
@@ -203,13 +203,15 @@
             <div class="container">
                 <div class="row align-items-center">
                     <div class="col-lg-6 hero-content" data-aos="fade-right" data-aos-delay="100">
-                        <h1>Premium Services</h1>
-                        <p>Enjoy exclusive features and added benefits on Kimbela.</p>
-                        <p>Kimbela is a vibrant social platform that brings people together to connect, share experiences, build friendships, and discover meaningful connections.</p>
+                        <h1>Meet. Connect. Belong</h1>
+                        <p>
+                            Kimbela is a unique social platform designed for adults (18+) seeking authentic,
+                            meaningful friendships.
+                        </p>
                         <div class="stats-row">
                             <div class="stat-item">
-                                <span class="stat-number">31+</span>
-                                <span class="stat-label">Community Focus</span>
+                                <span class="stat-number">18+</span>
+                                <span class="stat-label">Age Requirement</span>
                             </div>
                             <div class="stat-item">
                                 <span class="stat-number">100%</span>
@@ -217,14 +219,13 @@
                             </div>
 
                         </div>
-                        <p class="small mt-2">Registration is open to adults 18 and older.</p>
                         <div class="action-buttons">
                             <a href="{{ url_for('auth.register') }}" class="btn-primary">Join Our Community</a>
                             <a href="{{ url_for('user.features') }}" class="btn-secondary">Explore Features</a>
                         </div>
                     </div>
                     <div class="col-lg-6 hero-media" data-aos="zoom-in" data-aos-delay="200">
-                        <img src="{{ url_for('static', filename='assets/img/diss.webp') }}" alt="Kimbela community members connecting"
+                        <img src="{{ url_for('static', filename='assets/img/wwe.webp') }}" alt="Community Connection"
                             class="img-fluid main-image" width="1200" height="675" fetchpriority="high" />
                         <div class="image-overlay">
                             <div class="badge-accredited">
@@ -249,8 +250,11 @@
                                     <i class="bi bi-people-fill"></i>
                                 </div>
                                 <div class="feature-content">
-                                    <h3>Community</h3>
-                                    <p>A space for people, passions, conversations, and connections.</p>
+                                    <h3>Meaningful Friendships</h3>
+                                    <p>
+                                        Connect with like-minded individuals in a positive and uplifting
+                                        space designed for authentic relationships.
+                                    </p>
                                 </div>
                             </div>
                         </div>
@@ -261,7 +265,7 @@
                                     <i class="bi bi-shield-check"></i>
                                 </div>
                                 <div class="feature-content">
-                                    <h3>Gated Community Standards</h3>
+                                    <h3>Safe & Respectful</h3>
                                     <p>
                                         Our platform maintains high moral standards with strict content policies and
                                         robust safety features.
@@ -424,21 +428,18 @@
                             </div>
                         </div>
                     </div>
-                    <div class="swiper-slide">
-                        <div class="testimonial-item mx-auto" style="max-width: 650px;">
-                            <div class="testimonial-header"><div class="rating" aria-label="Sample testimonial"></div></div>
-                            <div class="testimonial-body"><p>“Kimbela gives me a welcoming place to discover communities and join conversations around the things I enjoy.”</p></div>
-                            <div class="testimonial-footer"><h5>Sample community member</h5><span>Illustrative sample testimonial</span><div class="quote-icon"><i class="bi bi-chat-quote-fill"></i></div></div>
-                        </div>
+                </div>
+
+                {# Preserved historical testimonials for future reference
+                <div style="display: none;">
+                    <div class="testimonial-item">
+                        <div class="testimonial-footer"><h5>Sarah Johnson</h5><span>Found Lifelong Friends</span></div>
                     </div>
-                    <div class="swiper-slide">
-                        <div class="testimonial-item mx-auto" style="max-width: 650px;">
-                            <div class="testimonial-header"><div class="rating" aria-label="Sample testimonial"></div></div>
-                            <div class="testimonial-body"><p>“It’s easy to meet people with shared interests, exchange ideas, and build meaningful connections.”</p></div>
-                            <div class="testimonial-footer"><h5>Sample community member</h5><span>Illustrative sample testimonial</span><div class="quote-icon"><i class="bi bi-chat-quote-fill"></i></div></div>
-                        </div>
+                    <div class="testimonial-item">
+                        <div class="testimonial-footer"><h5>Michael Thompson</h5><span>Professional Network</span></div>
                     </div>
                 </div>
+                #}
 
                 <div class="swiper-navigation">
                     <div class="swiper-button-prev"></div>
@@ -477,11 +478,10 @@
                 <div class="footer-contact pt-3">
                     <p>For connections that make sense</p>
 
-                    <p><strong>WhatsApp:</strong>
-                        <a href="https://whatsapp.com/channel/0029Vb7Hb1cEAKW6pV0Wge2h" target="_blank" rel="noopener">@kimbelaconnect</a>
-                    </p>
-                    <p><strong>Telegram:</strong>
-                        <a href="https://t.me/kimbelaconnect" target="_blank" rel="noopener">t.me/kimbelaconnect</a>
+                    <p><strong>Support:</strong>
+                        <a href="https://wa.me/2347057264327" target="_blank" rel="noopener">
+                            <span> +234 705 726 4327 </span></a><br>
+                        <span>support@kimbela.com</span>
                     </p>
                     <p>
                         <strong>Community:</strong>
@@ -489,12 +489,16 @@
                     </p>
                 </div>
                 <div class="social-links d-flex mt-4">
+                    <a href="https://x.com/KimbelaConnect" target="_blank" rel="noopener" style="color: #000000;">
+                        <i class="bi bi-twitter-x"></i>
+                    </a>
+                    <a href="https://www.instagram.com/kimbelaconnect/" target="_blank" rel="noopener"
+                        style="color: #E4405F;">
+                        <i class="bi bi-instagram"></i>
+                    </a>
                     <a href="https://whatsapp.com/channel/0029Vb7Hb1cEAKW6pV0Wge2h" target="_blank" rel="noopener"
                         style="color: #25D366;">
                         <i class="bi bi-whatsapp"></i>
-                    </a>
-                    <a href="https://t.me/kimbelaconnect" target="_blank" rel="noopener" style="color: #229ED9;">
-                        <i class="bi bi-telegram"></i>
                     </a>
                 </div>
             </div>
@@ -503,7 +507,7 @@
                 <h4>Quick Links</h4>
                 <ul>
                     <li><a href="{{ url_for('user.index') }}">Home</a></li>
-                    <li hidden><a href="{{ url_for('user.about') }}">About Us</a></li>
+                    <li style="display: none;"><a href="{{ url_for('user.about') }}">About Us</a></li>
                     <li><a href="{{ url_for('user.features') }}">Features</a></li>
                     <li><a href="{{ url_for('user.install_app') }}">Install Kimbela</a></li>
                     {% if current_user.is_authenticated %}
@@ -519,6 +523,7 @@
                 <ul>
                     <li><a href="{{ url_for('user.features') }}#connections">Friend Connections</a></li>
                     <li><a href="{{ url_for('user.features') }}#groups">Group Discussions</a></li>
+                    <li style="display: none;"><a href="{{ url_for('user.features') }}#mentorship">Mentorship</a></li>
                     <li><a href="{{ url_for('user.features') }}#premium">Premium Services</a></li>
                     <li><a href="{{ url_for('user.features') }}">View All Features</a></li>
                 </ul>
