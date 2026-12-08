@@ -1,3 +1,4 @@
+from utils.profile_choices import MARITAL_STATUSES, EDUCATIONAL_LEVELS
 from flask import (
     Flask,
     url_for,
@@ -430,18 +431,6 @@ Kimbela Team
 @limiter.limit("5 per minute")
 def register():
     # Define options for dropdowns
-    EDUCATIONAL_LEVELS = [
-        "Primary or Elementary School",
-        "Middle School or Junior High School",
-        "High School",
-        "Vocational College",
-        "Associate Degree",
-        "Bachelor's Degree",
-        "Master's Degree",
-        "PhD or Doctorate",
-        "No Formal Education",
-        "Other",
-    ]
 
     INTERESTS_LIST = [
         "Reading",
@@ -627,17 +616,9 @@ def register():
         if not gender:
             errors["gender"] = "Gender is required."
 
-        ALLOWED_REGISTRATION_MARITAL_STATUSES = {
-            "Single",
-            "Married",
-            "In a relationship",
-            "Divorced",
-            "Widowed",
-            "Prefer not to say",
-        }
         if not marital_status:
             errors["marital_status"] = "Marital status is required."
-        elif marital_status not in ALLOWED_REGISTRATION_MARITAL_STATUSES:
+        elif marital_status not in MARITAL_STATUSES:
             errors["marital_status"] = "Please select a valid marital status."
 
         if not country:
@@ -681,6 +662,7 @@ def register():
                 errors=errors,
                 request=request,
                 educational_levels=EDUCATIONAL_LEVELS,
+                marital_statuses=MARITAL_STATUSES,
                 interests_list=INTERESTS_LIST,
                 religions=RELIGIONS,
                 ethnicities=ETHNICITIES,
@@ -700,6 +682,7 @@ def register():
                 gender=gender,
                 city=city,
                 marital_status=marital_status,
+                show_age_on_profile=request.form.get("hide_age") not in ("1", "on", "true"),
                 country=country,
                 state=state,
                 interests=interests_str,
@@ -743,6 +726,7 @@ def register():
                 errors={},
                 request=request,
                 educational_levels=EDUCATIONAL_LEVELS,
+                marital_statuses=MARITAL_STATUSES,
                 interests_list=INTERESTS_LIST,
                 religions=RELIGIONS,
                 ethnicities=ETHNICITIES,
@@ -758,6 +742,7 @@ def register():
         csrf_token=generate_csrf(),
         errors={},
         educational_levels=EDUCATIONAL_LEVELS,
+        marital_statuses=MARITAL_STATUSES,
         interests_list=INTERESTS_LIST,
         religions=RELIGIONS,
         ethnicities=ETHNICITIES,

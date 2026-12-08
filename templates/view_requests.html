@@ -1986,7 +1986,7 @@
                 <h3 class="truncate font-bold text-base text-primary"><a href="${profileUrl}" class="hover:underline">${escapeBrowseValue(profile.full_name)}</a></h3>
                 <p class="text-xs text-text-secondary"><i class="bi bi-geo-alt text-rose-gold"></i> ${escapeBrowseValue(profile.location)}</p>
                 <div class="mt-1 flex flex-wrap gap-1">
-                  <span class="rounded-full bg-rose-50 px-2 py-0.5 text-xs text-rose-700">${escapeBrowseValue(profile.age)} years</span>
+                  ${profile.age != null ? `<span class="rounded-full bg-rose-50 px-2 py-0.5 text-xs text-rose-700">${escapeBrowseValue(profile.age)} years</span>` : ""}
                   <span class="rounded-full bg-purple-50 px-2 py-0.5 text-xs text-purple-700">${escapeBrowseValue(profile.gender)}</span>
                 </div>
               </div>
@@ -2029,7 +2029,7 @@
                              class="w-10 h-10 rounded-full object-cover border-2 ${request.is_own_request ? 'border-rose-gold' : 'border-white'} shadow-soft">
                     </div>
                     <div class="flex-1">
-                        <h4 class="font-bold text-sm text-primary mb-0.5"><a href="/profile/${request.user.id}" target="_blank" class="hover:underline">${request.user.full_name}</a>, ${request.user.age}</h4>
+                        <h4 class="font-bold text-sm text-primary mb-0.5"><a href="/profile/${request.user.id}" target="_blank" class="hover:underline">${request.user.full_name}</a>${request.user.age != null ? `, ${request.user.age}` : ""}</h4>
                         <p class="text-xs text-text-secondary flex items-center gap-1">
                             <i class="bi bi-geo-alt text-rose-gold text-xs"></i>
                             <span>${request.user.location}</span>
@@ -2192,7 +2192,7 @@
                                     <h4 class="font-bold text-base text-primary mb-1"><a href="/profile/${request.user.id}" target="_blank" class="hover:underline">${request.user.full_name}</a></h4>
                                     <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-2">
                                         <span class="px-2 py-0.5 bg-gradient-to-r from-primary/10 to-rose-gold/10 text-primary rounded-full text-xs font-semibold border border-primary/20">
-                                            ${request.user.age} years
+                                            ${request.user.age != null ? `${request.user.age} years` : "Age hidden"}
                                         </span>
                                         <span class="px-2 py-0.5 bg-gradient-to-r from-sage/10 to-green-400/10 text-sage-dark rounded-full text-xs font-semibold border border-sage/20">
                                             <i class="bi bi-geo-alt mr-0.5 text-xs"></i>${request.user.location}

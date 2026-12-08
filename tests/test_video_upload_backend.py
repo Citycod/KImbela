@@ -1,9 +1,9 @@
 """Comprehensive test suite for Kimbela video upload backend.
 
 Verifies:
-- Valid videos (<= 120s)
-- Videos exceeding 120s
-- Exactly 120s boundary
+- Valid videos (<= 600s)
+- Videos exceeding 600s
+- Exactly 600s boundary
 - Invalid file formats (.txt, .exe, etc.)
 - Incorrect MIME types
 - Malformed and corrupted videos
@@ -201,9 +201,9 @@ def test_valid_video_feed_post_creation(test_user, db):
     delete_stored_video_file(post.video)
 
 
-def test_video_exceeding_120_seconds_rejected(test_user, db):
-    # 125 seconds exceeds 120-second limit
-    mp4_bytes = build_test_mp4_bytes(duration_seconds=125.0)
+def test_video_exceeding_600_seconds_rejected(test_user, db):
+    # 605 seconds exceeds the 600-second limit
+    mp4_bytes = build_test_mp4_bytes(duration_seconds=605.0)
     file_storage = FileStorage(
         stream=io.BytesIO(mp4_bytes),
         filename="long_talk.mp4",
@@ -218,15 +218,15 @@ def test_video_exceeding_120_seconds_rejected(test_user, db):
         )
 
     assert exc_info.value.code == "duration_exceeded"
-    assert "cannot exceed 2 minutes" in exc_info.value.user_message
+    assert "cannot exceed 10 minutes" in exc_info.value.user_message
 
     # Ensure no post created
     assert Post.query.filter_by(content="Check out this talk").first() is None
 
 
-def test_video_boundary_exactly_120_seconds_allowed(test_user, db):
-    # Exactly 120.0 seconds must pass
-    mp4_bytes = build_test_mp4_bytes(duration_seconds=120.0)
+def test_video_boundary_exactly_600_seconds_allowed(test_user, db):
+    # Exactly 600.0 seconds must pass
+    mp4_bytes = build_test_mp4_bytes(duration_seconds=600.0)
     file_storage = FileStorage(
         stream=io.BytesIO(mp4_bytes),
         filename="two_minutes.mp4",
@@ -342,7 +342,7 @@ def test_failed_upload_cleans_up_temporary_files(test_user):
     # Record files in tmp_dir before test
     initial_tmp_files = set(os.listdir(tmp_dir))
 
-    mp4_bytes = build_test_mp4_bytes(150.0)  # > 120s failure
+    mp4_bytes = build_test_mp4_bytes(650.0)  # > 600s failure
     file_storage = FileStorage(
         stream=io.BytesIO(mp4_bytes),
         filename="cleanup_test.mp4",
@@ -559,3 +559,13 @@ def test_compression_timeout_raises_clean_error(test_user):
                 )
 
             assert exc_info.value.code == "compression_timeout"
+
+
+def test_video_upload_rejected_when_storage_is_low(monkeypatch):
+    from types import SimpleNamespace
+    import utils.video_service as service
+    monkeypatch.setattr(service.shutil, "disk_usage", lambda path: SimpleNamespace(free=1024))
+    upload = FileStorage(stream=io.BytesIO(build_test_mp4_bytes()), filename="sample.mp4", content_type="video/mp4")
+    with pytest.raises(VideoProcessingError) as error:
+        service.process_and_store_feed_video(upload)
+    assert error.value.code == "storage_full"

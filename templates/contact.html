@@ -285,7 +285,7 @@
               >
                 <h3>Get in Touch</h3>
                 <p>
-                  Have questions, feedback, or need assistance? Send us a message or reach out on WhatsApp.
+                  Have questions, feedback, or need assistance? Send us an email or reach out on Telegram.
                 </p>
 
                 <form id="contact-form" class="php-email-form">
@@ -337,14 +337,15 @@
                     <div class="loading">Loading</div>
                     <div class="error-message"></div>
                     <div class="sent-message">
-                      Your inquiry has been sent to Kimbela Support via WhatsApp. Please complete the action in WhatsApp to confirm.
+                      Your email draft is ready. Send it from your email app to contact support.
                     </div>
                   </div>
 
                   <div class="form-submit">
-                    <button type="submit">Send Message via WhatsApp</button>
+                    <button type="submit">Open Email Draft</button>
                     <div class="social-links">
-                      <a href="https://whatsapp.com/channel/0029Vb7Hb1cEAKW6pV0Wge2h" target="_blank" rel="noopener" aria-label="WhatsApp"><i class="bi bi-whatsapp"></i></a>
+                      <!-- TODO: Set the confirmed WhatsApp link for @kimbelaconnect. -->
+<span title="WhatsApp link coming soon"><i class="bi bi-whatsapp"></i> WhatsApp: @kimbelaconnect</span>
                       <a href="https://t.me/kimbelaconnect" target="_blank" rel="noopener" aria-label="Telegram"><i class="bi bi-telegram"></i></a>
                     </div>
                   </div>
@@ -378,7 +379,8 @@
               </p>
             </div>
             <div class="social-links d-flex mt-4">
-              <a href="https://whatsapp.com/channel/0029Vb7Hb1cEAKW6pV0Wge2h" target="_blank" rel="noopener" aria-label="WhatsApp"><i class="bi bi-whatsapp"></i></a>
+              <!-- TODO: Set the confirmed WhatsApp link for @kimbelaconnect. -->
+<span title="WhatsApp link coming soon"><i class="bi bi-whatsapp"></i> WhatsApp: @kimbelaconnect</span>
               <a href="https://t.me/kimbelaconnect" target="_blank" rel="noopener" style="color: #24A1DE;"><i class="bi bi-telegram"></i></a>
             </div>
           </div>
@@ -458,7 +460,7 @@
     <!-- Main JS File -->
     <script src="assets/js/main.js"></script>
 
-    <!-- WhatsApp Form JavaScript -->
+    <!-- Support email form -->
     <script>
       document.addEventListener("DOMContentLoaded", function () {
         const form = document.getElementById("contact-form");
@@ -496,26 +498,13 @@
             return;
           }
 
-          // Construct WhatsApp message with improved formatting
-          const whatsappNumber = "2347057264327";
-          const timestamp = new Date().toLocaleString();
-          const whatsappMessage =
-            `📩 *New Inquiry for Kimbela Support* 📩%0A%0A` +
-            `*Submitted:* ${encodeURIComponent(timestamp)}%0A` +
-            `*Name:* ${encodeURIComponent(name)}%0A` +
-            `*Email:* ${encodeURIComponent(email)}%0A` +
-            `*Subject:* ${encodeURIComponent(subject)}%0A` +
-            `*Message:* ${encodeURIComponent(message)}%0A` +
-            `Thank you.`;
-          const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${whatsappMessage}`;
+          // Send the inquiry using the existing support email; Telegram is linked above.
+          const body = `Name: ${name}
+Email: ${email}
 
-          // Hide loading message and show sent message
+${message}`;
+          window.location.href = `mailto:support@kimbela.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
           loading.style.display = "none";
-          sentMessage.style.display = "block";
-
-          // Open WhatsApp URL
-          window.open(whatsappUrl, "_blank");
-
           // Reset form
           form.reset();
         });

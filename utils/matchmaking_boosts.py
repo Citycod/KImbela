@@ -260,7 +260,7 @@ def visible_paid_matchmaking_profiles(viewer, group, *, page=1, per_page=12, now
                 or user.about_me
                 or "",
                 interests=_display_interests(user, request_row),
-                age=_display_age(user.dob, now.date()),
+                age=_display_age(user.dob, now.date()) if user.show_age_on_profile else None,
                 location=location,
             )
         )

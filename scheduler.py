@@ -399,7 +399,7 @@ def get_video_cleanup_settings(app=None):
     return {
         "enabled": _parse_bool_flag(enabled_raw, default=True),
         "dry_run": _parse_bool_flag(dry_run_raw, default=False),
-        "expiration_days": _parse_int_setting(days_raw, 15, minimum=1),
+        "expiration_days": _parse_int_setting(days_raw, 10, minimum=1),
         "batch_size": _parse_int_setting(batch_raw, 100, minimum=1),
         "cron_hour": _parse_int_setting(hour_raw, 3, minimum=0, maximum=23),
         "cron_minute": _parse_int_setting(minute_raw, 30, minimum=0, maximum=59),

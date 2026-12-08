@@ -321,6 +321,11 @@ class User(db.Model, UserMixin):
         return self.public_id
 
     @property
+    def public_age(self):
+        """Age safe to expose in member-facing cards and API responses."""
+        return self.age if self.show_age_on_profile else None
+
+    @property
     def age(self):
         """Calculate the user's age based on dob"""
         if not self.dob:

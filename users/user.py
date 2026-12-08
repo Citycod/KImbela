@@ -1,3 +1,4 @@
+from utils.profile_choices import MARITAL_STATUSES, EDUCATIONAL_LEVELS
 from flask import (
     Flask,
     has_request_context,
@@ -841,7 +842,7 @@ def get_today_birthdays():
                     "name": friend.full_name,
                     "avatar": friend.profile_pic
                     or url_for("static", filename="assets/img/default-avatar.png"),
-                    "age": today.year - friend.dob.year,
+                    "age": (today.year - friend.dob.year) if friend.show_age_on_profile else None,
                     "is_seen": bool(notification and notification.is_seen),
                     "is_wished": bool(notification and notification.is_wished),
                     "is_pending": bool(notification and not notification.is_wished),
@@ -1989,6 +1990,7 @@ def user_dashboard():
             current_user_liked_post_ids=current_user_liked_post_ids,
             default_avatar=url_for("static", filename="assets/img/default-avatar.png"),
             sponsored_items=sponsored_items,
+            feed_offset=max(0, request.args.get("feed_offset", 0, type=int) or 0),
         )
         return jsonify(
             {
@@ -3670,12 +3672,12 @@ def get_user_profile(user_id):
     )
 
     show_age = bool(getattr(user, "show_age_on_profile", True))
-    user_age = user.age if (show_age or is_privileged_viewer) else None
+    user_age = user.age if current_user.id == user.id else user.public_age
 
     marital_status = (
         "Married" if user.marital_status == "Alumni" else user.marital_status
     )
-    if marital_status == "Prefer not to say" and not is_privileged_viewer:
+    if marital_status == "Prefer not to say":
         marital_status = None
 
     # Create the response dictionary
@@ -3692,13 +3694,13 @@ def get_user_profile(user_id):
         "state": user.state,
         "gender": user.gender,
         "religion": user.religion,  # This should be included even if None
-        "dob": user.dob.isoformat() if (user.dob and is_privileged_viewer) else None,
+        "dob": user.dob.isoformat() if (user.dob and current_user.id == user.id) else None,
         "age": user_age,
         "show_age_on_profile": show_age,
         # "phone_number": user.phone_number,
         "marital_status": marital_status,
         "occupation": user.occupation,
-        "educational_level": user.educational_level,
+        "educational_level": None if user.educational_level == "Prefer not to say" else user.educational_level,
         "ethnicity": user.ethnicity,
         "interests": user.interests,
         "public_id": user.public_id,
@@ -4414,6 +4416,9 @@ def search():
                 viewer_is_member,
             )
         )
+    protected_group_id = configured_matchmaking_group_id()
+    if protected_group_id is not None:
+        posts = posts.filter(or_(Post.group_id.is_(None), Post.group_id != protected_group_id))
     posts = _exclude_protected_shared_sources(posts).limit(10).all()
     posts = [post for post in posts if can_view_post(post, current_user)]
 
@@ -4468,8 +4473,8 @@ def get_post(post_id):
     )
 
 
-@user.route("/profile", methods=["GET"])
 @user.route("/<int:user_id>", methods=["GET"])
+@user.route("/profile", methods=["GET"])
 @login_required
 def profile(user_id=None):
     if user_id is not None:
@@ -4546,18 +4551,6 @@ def edit_profile(user_id=None):
 
     profile_user = current_user
 
-    educational_levels = [
-        "Primary or Elementary School",
-        "Middle School or Junior High School",
-        "High School",
-        "Vocational College",
-        "Associate Degree",
-        "Bachelor's Degree",
-        "Master's Degree",
-        "PhD or Doctorate",
-        "No Formal Education",
-        "Other",
-    ]
     religions = [
         "Islam",
         "Roman Catholic",
@@ -4620,6 +4613,8 @@ def edit_profile(user_id=None):
             profile_user.gender = request.form.get("gender", profile_user.gender)
             submitted_marital_status = request.form.get("marital_status")
             if submitted_marital_status is not None and submitted_marital_status.strip():
+                if submitted_marital_status.strip() not in MARITAL_STATUSES:
+                    raise ValueError("Invalid marital status")
                 profile_user.marital_status = submitted_marital_status.strip()
             if "has_age_visibility_toggle" in request.form:
                 profile_user.show_age_on_profile = (
@@ -4720,7 +4715,8 @@ def edit_profile(user_id=None):
     return render_template(
         "edit_profile.html",
         user=profile_user,
-        educational_levels=educational_levels,
+        educational_levels=EDUCATIONAL_LEVELS,
+        marital_statuses=MARITAL_STATUSES,
         religions=religions,
         ethnicities=ethnicities,
         max_dob=max_dob,
@@ -4947,10 +4943,9 @@ def user_groups():
                 Group.is_active.is_(True),
             )
         )
-        if not (current_user.is_admin or current_user.is_super_admin):
-            protected_group_id = configured_matchmaking_group_id()
-            if protected_group_id is not None:
-                query = query.filter(Group.id != protected_group_id)
+        protected_group_id = configured_matchmaking_group_id()
+        if protected_group_id is not None:
+            query = query.filter(Group.id != protected_group_id)
         groups = query.limit(10).all()
 
         return jsonify(
@@ -6067,7 +6062,7 @@ def view_profile(user_identifier):
         or bool(getattr(current_user, "is_admin", False) or getattr(current_user, "is_super_admin", False))
     )
     show_age = bool(getattr(target_user, "show_age_on_profile", True))
-    age = calculate_age(target_user.dob) if (target_user.dob and (show_age or is_privileged_viewer)) else None
+    age = target_user.public_age
 
     # Pass everything to the template
     return render_template(
@@ -6164,7 +6159,7 @@ def get_upcoming_birthdays(user_id, days_ahead=7):
                         "friend": friend,
                         "days_until": days_until,
                         "birthday_date": birthday_this_year,
-                        "age": today.year - friend.dob.year,
+                        "age": (today.year - friend.dob.year) if friend.show_age_on_profile else None,
                     }
                 )
 

@@ -2876,31 +2876,6 @@ DEFAULT_MARKETPLACE_CATEGORIES = [
         ],
     },
     {
-        "name": "Mentoring & Coaching",
-        "slug": "mentoring-coaching",
-        "icon": "bi-people-fill",
-        "subcategories": [
-            {"name": "Life Coaching", "slug": "life-coaching"},
-            {"name": "Leadership Coaching", "slug": "leadership-coaching"},
-            {"name": "Relationship Coaching", "slug": "relationship-coaching"},
-            {"name": "Personal Growth Coaching", "slug": "personal-growth-coaching"},
-        ],
-    },
-    {
-        "name": "Counselling & Therapy",
-        "slug": "counselling-therapy",
-        "icon": "bi-chat-heart-fill",
-        "subcategories": [
-            {"name": "Relationship Counselling", "slug": "relationship-counselling"},
-            {"name": "Family Counselling", "slug": "family-counselling"},
-            {"name": "Mental Wellness Support", "slug": "mental-wellness-support"},
-            {"name": "Emotional Support Coaching", "slug": "emotional-support-coaching"},
-            {"name": "Stress Management", "slug": "stress-management"},
-            {"name": "Personal Development Therapy", "slug": "personal-development-therapy"},
-            {"name": "Sex & Intimacy Therapy", "slug": "sex-intimacy-therapy"},
-        ],
-    },
-    {
         "name": "Education & Tutoring",
         "slug": "education-tutoring",
         "icon": "bi-mortarboard-fill",
@@ -2974,7 +2949,6 @@ DEFAULT_MARKETPLACE_CATEGORIES = [
         "icon": "bi-star-fill",
         "subcategories": [
             {"name": "Faith Coaching", "slug": "faith-coaching"},
-            {"name": "Spiritual Counselling", "slug": "spiritual-counselling"},
             {"name": "Prayer & Support Sessions", "slug": "prayer-support-sessions"},
             {"name": "Religious Study Groups", "slug": "religious-study-groups"},
         ],
@@ -3089,7 +3063,7 @@ DEFAULT_MARKETPLACE_CATEGORIES = [
 
 def ensure_marketplace_categories():
     """Ensure default marketplace categories and subcategories exist."""
-    cache_key = "marketplace:categories_seeded:v2"
+    cache_key = "marketplace:categories_seeded:v3"
     try:
         if cache.get(cache_key):
             return

@@ -30,7 +30,7 @@ CHUNK_SIZE = 1024 * 1024  # 1 MB stream chunk
 ALLOWED_VIDEO_EXTENSIONS = {".mp4", ".mov", ".m4v", ".webm"}
 ALLOWED_MIME_PREFIXES = ("video/",)
 VIDEO_EXPIRED_SENTINEL = "expired"
-DEFAULT_EXPIRATION_DAYS = 15
+DEFAULT_EXPIRATION_DAYS = 10
 
 
 class VideoError(Exception):
@@ -541,6 +541,9 @@ def process_and_store_feed_video(media_file) -> str:
         )
 
     video_dir, tmp_dir = get_video_upload_dirs()
+    # Reserve headroom for the input, converted output, and temporary files.
+    if shutil.disk_usage(video_dir).free < MAX_VIDEO_SIZE * 3:
+        raise VideoProcessingError("storage_full", "Video uploads are temporarily unavailable. Please try again later.")
     temp_upload_path = None
     staged_output_path = None
 
@@ -859,6 +862,7 @@ def cleanup_expired_videos(
             # Update database record to mark video expired while preserving the post
             try:
                 post.video = VIDEO_EXPIRED_SENTINEL
+                post.video_uploaded_at = None
                 db.session.commit()
                 stats["expired"] += 1
                 logger.info("Successfully marked video expired for post %d", post_id)

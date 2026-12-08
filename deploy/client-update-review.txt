@@ -1,0 +1,150 @@
+Kimbela client update - 8 December 2026
+Target branch: preview-video-feeds. Main is not changed. VPS deployment is manual.
+
+A. Landing page
+- templates/index.html: general social/community blurb, infinity/Possibilities stat,
+  Explore & Connect card, supplied friends-at-phone image extracted from image6.jpeg
+  inside Kimbela Update.docx, community metadata, Telegram support, WhatsApp handle.
+- Existing hidden About navigation/footer links retained. No section content deleted.
+- Jennifer Williams quote and Social experience label already match the request.
+- templates/features.html already uses Gated Community Standards and Strict 18+ access.
+- templates/about.html: hidden heading/breadcrumb; underlying content retained.
+- templates/login.html and register.html: removed mature/singles metadata. Login body
+  already said like-minded individuals. Existing colors and layouts retained.
+
+B. Footers and policy review
+- Updated index, about, contact, features, 404 and the shared policy footer:
+  X/Instagram removed, Telegram added/retained, WhatsApp shown as @kimbelaconnect.
+- TODO: client must supply a confirmed WhatsApp link. No guessed wa.me URL or
+  unconfirmed channel URL is used. The source marks this TODO beside the handle.
+- Old support number removed. Contact form now opens an email draft to existing
+  support@kimbela.com; it no longer directs inquiries to the old WhatsApp number.
+- Community line already matched and remains unchanged.
+- Removed the hidden Mentorship footer entry on the homepage.
+
+Individual policy review (all 11 read in context):
+1. terms-of-service.html: already 18+; no mature/singles/mentorship/counseling copy.
+2. privacy.html: already 18+; no requested obsolete wording.
+3. cookie-policy.html: no age restriction or requested obsolete wording.
+4. community-guidelines.html: already 18+; no requested obsolete wording.
+5. safety-tips.html: no age restriction or requested obsolete wording.
+6. acceptable-use-policy.html: removed the exception for counseling/therapy beneath
+   the sexually explicit content prohibition; updated revision date.
+7. marketplace-seller-terms.html: already 18+ eligibility; no obsolete wording.
+8. refund-billing-policy.html: no requested obsolete wording.
+9. dispute-reporting.html: no requested obsolete wording.
+10. disclaimer.html: removed counseling from the professional-advice list;
+    preserved the remaining disclaimer and updated revision date.
+11. faq.html: already 18+ eligibility and general connection language.
+All policy pages receive the updated shared footer. No legal rewrite beyond the request.
+
+C/D. Registration, profile, age and status
+- Existing utils/age_policy.py already enforces 18+ with calendar arithmetic.
+  Signup frontend/backend, profile validation, preferences and ad ranges use 18+.
+- authentication/authenticate.py + register.html: Hide my age checkbox saved on signup.
+- utils/profile_choices.py: one marital choices list shared by signup/profile edit,
+  including Married and Prefer not to say; shared education choices include privacy option.
+- models.py: public_age property for member-facing output; actual DOB retained internally.
+- Existing show_age_on_profile column and migration a2b3c4d5e6f7 are reused, not duplicated.
+  Visible by default. Profile settings already support toggling it.
+- users/user.py, matchmaking/matchmake.py, utils/matchmaking_boosts.py, explore,
+  dashboard, profile/public_profile/view_requests templates: prevent hidden ages leaking
+  in member cards, birthday responses, group cards and public/member APIs.
+  Account owner can still access their own DOB/age for settings; moderation uses
+  its separate authorized routes. Ordinary member endpoints do not expose another DOB.
+- Prefer not to say suppresses marital/education display and profile API fields.
+- Migration d8e9f0a1b2c3 converts existing Alumni marital values (case/space tolerant)
+  to Married. Downgrade cannot recover which Married rows used to be Alumni.
+  Compatibility display fallback remains until the migration is applied.
+- Alumni group-name ordering is unrelated to marital options and is preserved.
+
+E. Features and fixes
+Video:
+- Existing feed/group upload handlers retained; 100 MB media and 600-second limits.
+- utils/video_service.py + scheduler.py: default retention 10 days; disk headroom check;
+  cleanup clears the stored video path to the expired marker and clears upload timestamp.
+  There is no separate video DB table: the post stores its media reference. The original
+  post, text and comments survive; file and thumbnail derivatives are removed.
+- New UI upload notices in dashboard and group pages; existing expiry notices retained.
+- app_config.py permits 105 MB request bodies for 100 MB media plus multipart overhead.
+- deploy/nginx-video-uploads.conf provides matching nginx limits/timeouts.
+- Legacy files without upload timestamps are not aged from post creation time. Use the
+  existing manual_backfill_legacy_video_timestamps dry-run workflow before enabling
+  retention on those files; avoid guessing their upload dates.
+Profiles:
+- Existing /profile, /profile/<public_id> and legacy /<id> 301 redirects verified.
+  No username column exists, so stable public IDs are used. Numeric /profile/<id>
+  also redirects. Registration order of own route precedes legacy numeric route.
+  Existing push/PWA canonical paths retained; no duplicate routes added.
+Groups:
+- Matchmaking stays in database. Discovery, sidebar user_groups and search hide it,
+  including ordinary discovery used by admins. Direct moderation remains separate.
+Sponsored placement:
+- Existing paid/eligible ads + boosts selector retained.
+- Root cause: duplicated initial-feed placement blocks and AJAX rotation restarting
+  at index zero on every page. Replaced with one partial for both feed rendering paths.
+- First placement after 6 posts, subsequent placements every 12; browser sends loaded
+  post count so pagination continues rotation through ads and boosted profiles.
+- Removed the duplicate initial sponsored-card markup and early fallback house banners.
+
+Additional removal sweep:
+- marketplace/market.py and main_market.html: removed mentoring/counseling category
+  definitions/navigation. Existing category synchronization deactivates old categories
+  without deleting their rows or seller listings. Seed cache version bumped.
+- create_service.html: removed counseling example from promotional helper copy.
+- 404 template: removed unrelated Alumni demo link; About link hidden.
+
+Intentionally retained:
+- Alumni compatibility mapping, migration, tests and Alumni/Married group ordering.
+- Numeric 31 in coordinates, country codes, CSS colors/geometry, timestamps, IDs,
+  vendor libraries and test data: these are not eligibility rules.
+- Old migration history and tests referencing rejected legacy values.
+- Matching internals, adult DOB data, paid advertising and profile boosts remain;
+  hiding the matchmaking group does not delete its data or paid profile features.
+- Existing main_home.css remains because it is actively linked to preserve the
+  previously requested homepage appearance; no new duplicate stylesheet was added.
+- User's untracked HANDOFF.md, WORK_HISTORY.md and check this/ are untouched.
+
+Manual VPS rollout (not performed by Codex):
+1. Pull preview-video-feeds into the preview checkout only.
+2. Back up the database, then run the existing Flask migration command (flask db upgrade).
+   This applies the Alumni -> Married data conversion and any pending earlier migrations.
+3. Confirm .env has ENABLE_VIDEO_EXPIRATION_CLEANUP=1, VIDEO_EXPIRATION_DAYS=10,
+   VIDEO_CLEANUP_DRY_RUN=0. An existing 15-day override must be changed explicitly.
+4. Confirm uploads/video is persistent and writable by the app, with free disk space,
+   and ffmpeg/ffprobe installed. Do not serve private videos through a public nginx alias.
+5. Include the supplied nginx directives in the existing preview server block;
+   reconcile any existing directives, run nginx -t, then reload nginx.
+6. Restart the preview app and the existing kimbela-scheduler.service (one scheduler).
+   Scheduler performs daily cleanup. Check its logs and exercise a small video upload
+   and birthday notification with a test account on the preview site.
+7. Supply the confirmed WhatsApp URL to resolve the marked TODO.
+
+Validation results are appended after final checks.
+
+Final tracked-repository grep sweep (including history fixtures/vendor/data):
+31: 7193 matching lines; meaningful remnants classified above.
+mature: 1 matching lines; meaningful remnants classified above.
+singles: 0 matching lines; meaningful remnants classified above.
+mentor: 4 matching lines; meaningful remnants classified above.
+counsel: 0 matching lines; meaningful remnants classified above.
+Alumni: 248 matching lines; meaningful remnants classified above.
+\+234 705 726 4327: 0 matching lines; meaningful remnants classified above.
+
+Validation completed:
+- Four targeted suites (age/privacy, video cleanup, paid placement/group visibility,
+  video uploads): 53 scenarios passed in the combined run; the four remaining
+  scenarios passed on focused reruns after correcting fixture/legacy expectations.
+- Additional low-storage rejection test passed.
+- Profile routing and profile edit regression tests passed in the earlier run.
+- Added regression coverage for signup privacy, Alumni migration, and continuous
+  sponsored rotation across three feed pages.
+- Changed Python compiles; changed Jinja templates parse; dashboard.js passes
+  node --check; git diff --check passes.
+- Tests use temporary SQLite databases and isolated upload directories. No production
+  migration, cleanup, nginx reload, or VPS deployment was performed.
+- No browser/device visual smoke test or live PWA push test was performed in this turn.
+- The one 'mature' grep hit is the word 'prematurely' in a cleanup comment; mentor
+  matches are regression-test references. AI character sheets contain neither old
+  audience positioning nor a 31+ eligibility rule; synthetic persona DOBs are not
+  human registration requirements and were not changed.

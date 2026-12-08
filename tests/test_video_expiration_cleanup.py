@@ -471,8 +471,8 @@ def test_frontend_renders_expired_video_placeholder(client, db):
     assert "Video expired" in group_html
 
 
-def test_scheduler_video_cleanup_disabled_by_default_and_configurable(app, monkeypatch):
-    """Automatic video cleanup stays disabled until explicitly enabled in config/env."""
+def test_scheduler_video_cleanup_enabled_by_default_and_configurable(app, monkeypatch):
+    """Automatic video cleanup runs by default and supports an explicit opt-out."""
     import scheduler as scheduler_module
 
     monkeypatch.delenv("ENABLE_VIDEO_EXPIRATION_CLEANUP", raising=False)
@@ -481,7 +481,8 @@ def test_scheduler_video_cleanup_disabled_by_default_and_configurable(app, monke
 
     disabled_scheduler = scheduler_module.init_scheduler(app)
     try:
-        assert disabled_scheduler.get_job("video_expiration_cleanup") is None
+        assert disabled_scheduler.get_job("video_expiration_cleanup") is not None
+        assert scheduler_module.get_video_cleanup_settings(app)["expiration_days"] == 10
     finally:
         disabled_scheduler.shutdown(wait=True)
         scheduler_module.scheduler = None
@@ -792,6 +793,6 @@ def test_alembic_single_head_descends_from_production_revision():
     )
     script = ScriptDirectory.from_config(cfg)
     heads = script.get_heads()
-    assert heads == ["b3c4d5e6f7a8"]
+    assert heads == ["d8e9f0a1b2c3"]
     rev = script.get_revision("b3c4d5e6f7a8")
     assert rev.down_revision == "67bc3f94dca5"

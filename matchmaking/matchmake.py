@@ -380,7 +380,7 @@ def get_requests():
                 or bool(getattr(current_user, "is_admin", False) or getattr(current_user, "is_super_admin", False))
             )
             if req.user and req.user.dob:
-                if getattr(req.user, "show_age_on_profile", True) or is_privileged_viewer:
+                if getattr(req.user, "show_age_on_profile", True):
                     age = calculate_age(req.user.dob)
                 else:
                     age = None
@@ -633,7 +633,7 @@ def browse_users():
             )
             candidate_age = (
                 calculate_age(candidate.dob)
-                if (candidate.dob and (getattr(candidate, "show_age_on_profile", True) or is_privileged_candidate))
+                if (candidate.dob and getattr(candidate, "show_age_on_profile", True))
                 else None
             )
             users_data.append(
@@ -941,7 +941,7 @@ def get_request_detail(request_id):
         )
         owner_age = (
             calculate_age(req.user.dob)
-            if (req.user and req.user.dob and (getattr(req.user, "show_age_on_profile", True) or is_privileged_req))
+            if (req.user and req.user.dob and getattr(req.user, "show_age_on_profile", True))
             else None
         )
 

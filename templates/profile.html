@@ -218,7 +218,7 @@
                         </div>
                         {% endif %}
 
-                        {% if user.marital_status and (user.marital_status != 'Prefer not to say' or (current_user.is_authenticated and (current_user.id == user.id or current_user.is_admin or current_user.is_super_admin))) %}
+                        {% if user.marital_status and user.marital_status != "Prefer not to say" %}
                         <div class="flex items-center gap-3 p-3 bg-green-50 rounded-xl">
                             <i class="fas fa-heart text-green-600 text-base"></i>
                             <div>
@@ -228,7 +228,7 @@
                         </div>
                         {% endif %}
 
-                        {% if user.dob and (user.show_age_on_profile or (current_user.is_authenticated and (current_user.id == user.id or current_user.is_admin or current_user.is_super_admin))) %}
+                        {% if user.public_age is not none %}
                         <div class="flex items-center gap-3 p-3 bg-yellow-50 rounded-xl">
                             <i class="fas fa-birthday-cake text-yellow-600 text-base"></i>
                             <div>
@@ -300,7 +300,7 @@
                     {% set completion = 40 %}
                     {% if user.bio %}{% set completion = completion + 10 %}{% endif %}
                     {% if user.occupation %}{% set completion = completion + 10 %}{% endif %}
-                    {% if user.educational_level %}{% set completion = completion + 10 %}{% endif %}
+                    {% if user.educational_level and user.educational_level != "Prefer not to say" %}{% set completion = completion + 10 %}{% endif %}
                     {% if user.marital_status %}{% set completion = completion + 10 %}{% endif %}
                     {% if user.interests %}{% set completion = completion + 10 %}{% endif %}
                     {% if user.profile_pic %}{% set completion = completion + 10 %}{% endif %}
@@ -455,7 +455,7 @@
                         </div>
                         {% endif %}
 
-                        {% if user.marital_status and (user.marital_status != 'Prefer not to say' or (current_user.is_authenticated and (current_user.id == user.id or current_user.is_admin or current_user.is_super_admin))) %}
+                        {% if user.marital_status and user.marital_status != "Prefer not to say" %}
                         <div class="flex items-center gap-3 p-3 bg-green-50 rounded-xl">
                             <i class="fas fa-heart text-green-600 text-base"></i>
                             <div>
@@ -465,7 +465,7 @@
                         </div>
                         {% endif %}
 
-                        {% if user.dob and (user.show_age_on_profile or (current_user.is_authenticated and (current_user.id == user.id or current_user.is_admin or current_user.is_super_admin))) %}
+                        {% if user.public_age is not none %}
                         <div class="flex items-center gap-3 p-3 bg-yellow-50 rounded-xl">
                             <i class="fas fa-birthday-cake text-yellow-600 text-base"></i>
                             <div>
@@ -537,7 +537,7 @@
                     {% set completion = 40 %}
                     {% if user.bio %}{% set completion = completion + 10 %}{% endif %}
                     {% if user.occupation %}{% set completion = completion + 10 %}{% endif %}
-                    {% if user.educational_level %}{% set completion = completion + 10 %}{% endif %}
+                    {% if user.educational_level and user.educational_level != "Prefer not to say" %}{% set completion = completion + 10 %}{% endif %}
                     {% if user.marital_status %}{% set completion = completion + 10 %}{% endif %}
                     {% if user.interests %}{% set completion = completion + 10 %}{% endif %}
                     {% if user.profile_pic %}{% set completion = completion + 10 %}{% endif %}
@@ -724,7 +724,7 @@
                 </div>
                 {% endif %}
 
-                {% if user.educational_level %}
+                {% if user.educational_level and user.educational_level != "Prefer not to say" %}
                 <div class="detail-row">
                     <i class="fas fa-graduation-cap text-blue-600 w-5 text-center"></i>
                     <div>
@@ -754,7 +754,7 @@
                 </div>
                 {% endif %}
 
-                {% if user.marital_status and (user.marital_status != 'Prefer not to say' or (current_user.is_authenticated and (current_user.id == user.id or current_user.is_admin or current_user.is_super_admin))) %}
+                {% if user.marital_status and user.marital_status != "Prefer not to say" %}
                 <div class="detail-row">
                     <i class="fas fa-heart text-pink-500 w-5 text-center"></i>
                     <div>
@@ -764,7 +764,7 @@
                 </div>
                 {% endif %}
 
-                {% if user.dob and (user.show_age_on_profile or (current_user.is_authenticated and (current_user.id == user.id or current_user.is_admin or current_user.is_super_admin))) %}
+                {% if user.public_age is not none %}
                 <div class="detail-row">
                     <i class="fas fa-birthday-cake text-yellow-600 w-5 text-center"></i>
                     <div>
@@ -807,7 +807,7 @@
             {% set completion = 40 %}
             {% if user.bio %}{% set completion = completion + 10 %}{% endif %}
             {% if user.occupation %}{% set completion = completion + 10 %}{% endif %}
-            {% if user.educational_level %}{% set completion = completion + 10 %}{% endif %}
+            {% if user.educational_level and user.educational_level != "Prefer not to say" %}{% set completion = completion + 10 %}{% endif %}
             {% if user.marital_status %}{% set completion = completion + 10 %}{% endif %}
             {% if user.interests %}{% set completion = completion + 10 %}{% endif %}
             {% if user.profile_pic %}{% set completion = completion + 10 %}{% endif %}

@@ -14,12 +14,15 @@ def app():
     os.close(fd)
     os.environ["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{db_path}"
 
+    upload_dir = tempfile.TemporaryDirectory(prefix="kimbela-test-uploads-")
     app_config = importlib.import_module("app_config")
     test_app = app_config.create_app()
     test_app.config.update(
         TESTING=True,
         WTF_CSRF_ENABLED=False,
         BASE_URL="",
+        UPLOAD_FOLDER=upload_dir.name,
+        RESEND_API_KEY="",
     )
 
     from extensions import db
@@ -32,6 +35,7 @@ def app():
     with test_app.app_context():
         db.drop_all()
 
+    upload_dir.cleanup()
     try:
         os.remove(db_path)
     except OSError:

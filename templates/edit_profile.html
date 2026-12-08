@@ -173,7 +173,7 @@
                                 <input type="checkbox" id="show_age_on_profile" name="show_age_on_profile" value="1"
                                        class="h-4 w-4 rounded border-gray-300 text-purple-600 focus:ring-purple-500"
                                        {% if user.show_age_on_profile %}checked{% endif %}>
-                                <span>Display my age on profile</span>
+                                <span>Display my age to other members</span>
                             </label>
                         </div>
                         <div>
@@ -223,12 +223,9 @@
                         <select id="marital_status" name="marital_status"
                                 class="w-full rounded-lg border border-gray-300 bg-gray-50 px-3 py-2 text-sm transition focus:border-transparent focus:bg-white focus:outline-none focus:ring-1 focus:ring-purple-500">
                             <option value="">Select Status</option>
-                            <option value="Single" {{ 'selected' if user.marital_status == 'Single' }}>Single</option>
-                            <option value="Married" {{ 'selected' if user.marital_status in ['Married', 'Alumni'] }}>Married</option>
-                            <option value="In a relationship" {{ 'selected' if user.marital_status == 'In a relationship' }}>In a relationship</option>
-                            <option value="Divorced" {{ 'selected' if user.marital_status == 'Divorced' }}>Divorced</option>
-                            <option value="Widowed" {{ 'selected' if user.marital_status == 'Widowed' }}>Widowed</option>
-                            <option value="Prefer not to say" {{ 'selected' if user.marital_status == 'Prefer not to say' }}>Prefer not to say</option>
+                                {% for status in marital_statuses %}
+                                <option value="{{ status }}" {% if user.marital_status == status %}selected{% endif %}>{{ status }}</option>
+                                {% endfor %}
                         </select>
                     </div>
                     <div>

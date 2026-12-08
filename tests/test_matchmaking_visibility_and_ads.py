@@ -136,16 +136,17 @@ def test_matchmaking_group_hidden_from_public_listings_and_search(client, db, ap
     found_posts = search_res.get_json().get("posts", [])
     assert not any(p["id"] == mm_post.id for p in found_posts)
 
-    # 5. Direct access: Navigating to /groups/<id> directly remains accessible (data preserved)
+    # 5. Ordinary members cannot bypass the protected group through a direct URL.
     direct_res = client.get(f"/groups/{matchmaking_group.id}")
-    assert direct_res.status_code == 200
+    assert direct_res.status_code == 403
 
-    # 6. As admin user: group IS visible in /groups/all for management
+    # 6. Public discovery hides the group for admins too; moderation is separate.
     _login(client, admin)
     admin_res = client.get("/groups/all?per_page=100")
     assert admin_res.status_code == 200
     admin_all_ids = [g["id"] for g in admin_res.get_json()]
-    assert matchmaking_group.id in admin_all_ids
+    assert matchmaking_group.id not in admin_all_ids
+    assert client.get(f"/groups/{matchmaking_group.id}").status_code == 200
 
 
 def test_boost_entitlement_and_sponsored_profile_badge(client, db):
@@ -346,3 +347,19 @@ def test_sponsored_ads_targeting_and_rendering(client, db):
     # The partial posts must include sponsored card
     assert "sponsored-feed-card" in data["posts"]
     assert "Sponsored" in data["posts"]
+
+
+def test_shared_placement_continues_rotation_across_pages(app):
+    from flask import render_template_string
+    items = [dict(title=name, badge="Sponsored", sponsor_name="Partner", is_boost=False,
+                  image_url="", description="", target_url="https://example.com", raw_id=i,
+                  call_to_action="Learn More") for i, name in enumerate(("First offer", "Second offer", "Third offer"))]
+    source = "{% for post in posts %}{% set feed_position = loop.index %}{% include 'partials/_sponsored_placement.html' %}{% endfor %}"
+    with app.test_request_context():
+        first = render_template_string(source, posts=range(10), sponsored_items=items, feed_offset=0)
+        second = render_template_string(source, posts=range(10), sponsored_items=items, feed_offset=10)
+        third = render_template_string(source, posts=range(10), sponsored_items=items, feed_offset=20)
+    assert first.count('data-sponsored-card="true"') == 1
+    assert "First offer" in first and "Second offer" not in first
+    assert "Second offer" in second and "First offer" not in second
+    assert "Third offer" in third

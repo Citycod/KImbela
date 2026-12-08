@@ -546,8 +546,8 @@ def test_user_age_visibility_controls(client, db):
     admin_resp = client.get(f"/get_user_profile/{carol.id}")
     assert admin_resp.status_code == 200
     admin_data = admin_resp.get_json()
-    assert admin_data["age"] == carol.age
-    assert admin_data["dob"] == "1991-07-11"
+    assert admin_data["age"] is None
+    assert admin_data["dob"] is None
 
 
 def test_marital_status_privacy_and_alumni_preservation(client, db):
@@ -621,16 +621,16 @@ def test_marital_status_privacy_and_alumni_preservation(client, db):
     assert alumni_user.marital_status == "Alumni"
     assert alumni_user.bio == "Updated bio text"
 
-    # D. Viewer sees legacy Alumni status rendered on public profile and API without regression
+    # D. Until migration runs, the legacy value is displayed as Married.
     client.get("/logout")
     _login_user(client, viewer)
     resp_alumni = client.get(f"/get_user_profile/{alumni_user.id}")
     assert resp_alumni.status_code == 200
-    assert resp_alumni.get_json()["marital_status"] == "Alumni"
+    assert resp_alumni.get_json()["marital_status"] == "Married"
 
     html_alumni = client.get(f"/profile/{alumni_user.public_id}")
     assert html_alumni.status_code == 200
-    assert b"Alumni" in html_alumni.data
+    assert b"Married" in html_alumni.data
 
     # E. User can cleanly update from legacy Alumni to Married
     client.get("/logout")
@@ -678,10 +678,61 @@ def test_marital_status_privacy_and_alumni_preservation(client, db):
     assert html_resp.status_code == 200
     assert b">Status</p>" not in html_resp.data
 
-    # I. Alumni user sees their own status via API
+    # I. The display API suppresses the hidden field for the owner too; settings retain it.
     client.get("/logout")
     _login_user(client, alumni_user)
     resp_self = client.get(f"/get_user_profile/{alumni_user.id}")
     assert resp_self.status_code == 200
-    assert resp_self.get_json()["marital_status"] == "Prefer not to say"
+    assert resp_self.get_json()["marital_status"] is None
 
+
+
+def test_signup_privacy_choices_and_member_api(client, db, monkeypatch):
+    import uuid
+    from models import User
+    from extensions import mail
+    from flask import g
+    monkeypatch.setattr(mail, "send", lambda message: None)
+    email = f"hidden-{uuid.uuid4().hex}@example.com"
+    payload = _reg_payload(email, "1995-01-01")
+    payload.update(hide_age="1", marital_status="Prefer not to say", educational_level="Prefer not to say")
+    assert client.post("/register", data=payload).status_code == 302
+    hidden = User.query.filter_by(email=email).one()
+    assert hidden.show_age_on_profile is False and hidden.public_age is None
+    viewer = User(first_name="Viewer", last_name="Test", email=f"viewer-{uuid.uuid4().hex}@example.com",
+                  dob=date(1990, 1, 1), gender="Female", city="Lagos", country="Nigeria",
+                  phone_number="+234800009999", is_active=True)
+    hidden.is_active = True
+    viewer.set_password("TestPassword123!")
+    db.session.add(viewer)
+    db.session.commit()
+    with client.session_transaction() as session:
+        session.clear()
+        session["_user_id"] = str(viewer.id)
+        session["_fresh"] = True
+    g.pop("_login_user", None)
+    response = client.get(f"/get_user_profile/{hidden.id}")
+    assert response.status_code == 200
+    data = response.get_json()
+    assert data["age"] is None and data["dob"] is None
+    assert data["marital_status"] is None and data["educational_level"] is None
+
+
+def test_legacy_marital_status_migration_preserves_other_choices():
+    import importlib.util
+    import sqlalchemy as sa
+    from alembic.migration import MigrationContext
+    from alembic.operations import Operations
+    from pathlib import Path
+    path = Path(__file__).parents[1] / "migrations/versions/d8e9f0a1b2c3_normalize_marital_status.py"
+    spec = importlib.util.spec_from_file_location("status_migration", path)
+    migration = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(migration)
+    engine = sa.create_engine("sqlite://")
+    with engine.begin() as connection:
+        connection.execute(sa.text("CREATE TABLE users (id INTEGER PRIMARY KEY, marital_status VARCHAR(50))"))
+        connection.execute(sa.text("INSERT INTO users VALUES (1, 'Alumni'), (2, 'Married'), (3, 'Prefer not to say')"))
+        migration.op = Operations(MigrationContext.configure(connection))
+        migration.upgrade()
+        assert list(connection.execute(sa.text("SELECT marital_status FROM users ORDER BY id")).scalars()) == ["Married", "Married", "Prefer not to say"]
+    engine.dispose()

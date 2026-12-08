@@ -473,7 +473,7 @@ placement='dashboard-top') %}
           {% endif %}
           <div class="scrim"></div>
           <div class="info">
-            <div class="nm">{{ user.first_name }}{% if user.age %}, {{ user.age }}{% endif %}</div>
+            <div class="nm">{{ user.first_name }}{% if user.public_age %}, {{ user.public_age }}{% endif %}</div>
             <div class="ct">{{ user.city or user.country or 'Nigeria' }}</div>
             <div class="mt">{% if user.match_score is not none %}{{ user.match_score }}% match{% else %}Not enough data{% endif %}</div>
           </div>
@@ -930,175 +930,8 @@ placement='dashboard-top') %}
         </div>
       </div>
 
-      {% if loop.index == 2 %}
-      {% set sponsored_item = sponsored_items[0] if (sponsored_items and sponsored_items|length > 0) else None %}
-      <div class="sponsored-feed-card my-6 bg-white rounded-2xl shadow-soft border border-gray-100 overflow-hidden" data-sponsored-card="true">
-        <div class="p-3.5 px-4 flex items-center justify-between border-b border-gray-50 bg-gray-50/50">
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold {% if sponsored_item and sponsored_item.is_boost %}bg-rose-50 text-[#ec8d71] border border-rose-100{% else %}bg-blue-50 text-blue-600 border border-blue-100{% endif %}">
-            <i class="bi {% if sponsored_item and sponsored_item.is_boost %}bi-stars{% else %}bi-megaphone-fill{% endif %}"></i>
-            {{ sponsored_item.badge if sponsored_item else 'Sponsored' }}
-          </span>
-          <span class="text-xs text-gray-400 font-medium">{{ sponsored_item.sponsor_name if sponsored_item else 'Kimbela Partner' }}</span>
-        </div>
-        {% if sponsored_item and sponsored_item.is_boost %}
-        <div class="p-4 sm:p-5 flex flex-col sm:flex-row items-center sm:items-start gap-4">
-          <div class="relative flex-shrink-0">
-            <img src="{{ sponsored_item.image_url }}" alt="{{ sponsored_item.title }}" class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover shadow-sm border-2 border-rose-100" loading="lazy">
-            <div class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#ec8d71] text-white flex items-center justify-center text-xs shadow-sm">
-              <i class="bi bi-heart-fill"></i>
-            </div>
-          </div>
-          <div class="flex-1 text-center sm:text-left min-w-0">
-            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-1">
-              <h4 class="text-base font-bold text-gray-900 truncate">{{ sponsored_item.title }}</h4>
-              {% if sponsored_item.age %}
-              <span class="text-xs px-2 py-0.5 rounded-md bg-gray-100 text-gray-700 font-medium">{{ sponsored_item.age }} yrs</span>
-              {% endif %}
-              {% if sponsored_item.gender %}
-              <span class="text-xs px-2 py-0.5 rounded-md bg-gray-100 text-gray-700 font-medium">{{ sponsored_item.gender }}</span>
-              {% endif %}
-            </div>
-            {% if sponsored_item.location %}
-            <p class="text-xs text-gray-500 mb-2 flex items-center justify-center sm:justify-start gap-1">
-              <i class="bi bi-geo-alt"></i> {{ sponsored_item.location }}
-            </p>
-            {% endif %}
-            {% if sponsored_item.description %}
-            <p class="text-sm text-gray-600 line-clamp-2 mb-3">{{ sponsored_item.description }}</p>
-            {% endif %}
-            <div class="mt-2 flex items-center justify-center sm:justify-start">
-              <a href="{{ sponsored_item.target_url }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white bg-[#ec8d71] hover:bg-[#d97760] transition-all shadow-sm">
-                <i class="bi bi-person-fill"></i> {{ sponsored_item.call_to_action or 'View Profile' }}
-              </a>
-            </div>
-          </div>
-        </div>
-        {% elif sponsored_item %}
-        <div class="p-4 sm:p-5 flex flex-col md:flex-row items-center md:items-start gap-4">
-          {% if sponsored_item.image_url %}
-          <div class="w-full md:w-48 h-36 flex-shrink-0 rounded-xl overflow-hidden bg-gray-100">
-            <img src="{{ sponsored_item.image_url }}" alt="{{ sponsored_item.title }}" class="w-full h-full object-cover hover:scale-105 transition-transform duration-300" loading="lazy">
-          </div>
-          {% endif %}
-          <div class="flex-1 text-center md:text-left min-w-0">
-            <h4 class="text-base font-bold text-gray-900 mb-1.5">{{ sponsored_item.title }}</h4>
-            {% if sponsored_item.description %}
-            <p class="text-sm text-gray-600 line-clamp-3 mb-3">{{ sponsored_item.description }}</p>
-            {% endif %}
-            <div class="flex items-center justify-center md:justify-start">
-              <a href="{{ sponsored_item.target_url }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white bg-[#ec8d71] hover:bg-[#d97760] transition-all shadow-sm" data-sponsored-ad-id="{{ sponsored_item.raw_id }}">
-                {{ sponsored_item.call_to_action or 'Learn More' }} <i class="bi bi-arrow-right"></i>
-              </a>
-            </div>
-          </div>
-        </div>
-        {% else %}
-        {% set vertical_banner = dashboard_ads.get('vertical_banner') if dashboard_ads else None %}
-        <div class="vertical-ad-banner {% if vertical_banner %}has-dashboard-ad{% endif %}">
-          {% if vertical_banner %}
-          <a class="dashboard-ad-link" href="{{ vertical_banner.target_url }}" target="_blank" rel="noopener">
-            {% if vertical_banner.media_type == 'video' %}
-            <video class="dashboard-ad-video" autoplay muted loop playsinline preload="metadata">
-              <source src="{{ vertical_banner.image_url }}" {% if vertical_banner.video_mime %}type="{{ vertical_banner.video_mime }}" {% endif %} />
-            </video>
-            {% else %}
-            <img src="{{ vertical_banner.image_url }}" alt="{{ vertical_banner.title }}" class="dashboard-ad-image" loading="lazy" />
-            {% endif %}
-          </a>
-          {% else %}
-          <a class="kb-promo-image-link" href="{{ url_for('payments.dashboard_ad_package', placement='dashboard-vertical') }}" aria-label="Promote on Kimbela - Start advertising">
-            <img src="{{ url_for('static', filename='assets/img/banner-advertise-wide.jpg') }}" alt="Promote Your Business Today! Get noticed. Reach more people. Grow your business. Start Advertising" class="kb-promo-banner-img" loading="lazy" />
-            <span class="sr-only">Promote on Kimbela. Reach active shoppers, professionals, and creators with sponsored placements. Start advertising</span>
-          </a>
-          {% endif %}
-        </div>
-        {% endif %}
-      </div>
-      {% elif loop.index == 6 %}
-      {% set sponsored_item = sponsored_items[1] if (sponsored_items and sponsored_items|length > 1) else (sponsored_items[0] if (sponsored_items and sponsored_items|length > 0) else None) %}
-      <div class="sponsored-feed-card my-6 bg-white rounded-2xl shadow-soft border border-gray-100 overflow-hidden" data-sponsored-card="true">
-        <div class="p-3.5 px-4 flex items-center justify-between border-b border-gray-50 bg-gray-50/50">
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold {% if sponsored_item and sponsored_item.is_boost %}bg-rose-50 text-[#ec8d71] border border-rose-100{% else %}bg-blue-50 text-blue-600 border border-blue-100{% endif %}">
-            <i class="bi {% if sponsored_item and sponsored_item.is_boost %}bi-stars{% else %}bi-megaphone-fill{% endif %}"></i>
-            {{ sponsored_item.badge if sponsored_item else 'Sponsored' }}
-          </span>
-          <span class="text-xs text-gray-400 font-medium">{{ sponsored_item.sponsor_name if sponsored_item else 'Kimbela Partner' }}</span>
-        </div>
-        {% if sponsored_item and sponsored_item.is_boost %}
-        <div class="p-4 sm:p-5 flex flex-col sm:flex-row items-center sm:items-start gap-4">
-          <div class="relative flex-shrink-0">
-            <img src="{{ sponsored_item.image_url }}" alt="{{ sponsored_item.title }}" class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover shadow-sm border-2 border-rose-100" loading="lazy">
-            <div class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#ec8d71] text-white flex items-center justify-center text-xs shadow-sm">
-              <i class="bi bi-heart-fill"></i>
-            </div>
-          </div>
-          <div class="flex-1 text-center sm:text-left min-w-0">
-            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-1">
-              <h4 class="text-base font-bold text-gray-900 truncate">{{ sponsored_item.title }}</h4>
-              {% if sponsored_item.age %}
-              <span class="text-xs px-2 py-0.5 rounded-md bg-gray-100 text-gray-700 font-medium">{{ sponsored_item.age }} yrs</span>
-              {% endif %}
-              {% if sponsored_item.gender %}
-              <span class="text-xs px-2 py-0.5 rounded-md bg-gray-100 text-gray-700 font-medium">{{ sponsored_item.gender }}</span>
-              {% endif %}
-            </div>
-            {% if sponsored_item.location %}
-            <p class="text-xs text-gray-500 mb-2 flex items-center justify-center sm:justify-start gap-1">
-              <i class="bi bi-geo-alt"></i> {{ sponsored_item.location }}
-            </p>
-            {% endif %}
-            {% if sponsored_item.description %}
-            <p class="text-sm text-gray-600 line-clamp-2 mb-3">{{ sponsored_item.description }}</p>
-            {% endif %}
-            <div class="mt-2 flex items-center justify-center sm:justify-start">
-              <a href="{{ sponsored_item.target_url }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white bg-[#ec8d71] hover:bg-[#d97760] transition-all shadow-sm">
-                <i class="bi bi-person-fill"></i> {{ sponsored_item.call_to_action or 'View Profile' }}
-              </a>
-            </div>
-          </div>
-        </div>
-        {% elif sponsored_item %}
-        <div class="p-4 sm:p-5 flex flex-col md:flex-row items-center md:items-start gap-4">
-          {% if sponsored_item.image_url %}
-          <div class="w-full md:w-48 h-36 flex-shrink-0 rounded-xl overflow-hidden bg-gray-100">
-            <img src="{{ sponsored_item.image_url }}" alt="{{ sponsored_item.title }}" class="w-full h-full object-cover hover:scale-105 transition-transform duration-300" loading="lazy">
-          </div>
-          {% endif %}
-          <div class="flex-1 text-center md:text-left min-w-0">
-            <h4 class="text-base font-bold text-gray-900 mb-1.5">{{ sponsored_item.title }}</h4>
-            {% if sponsored_item.description %}
-            <p class="text-sm text-gray-600 line-clamp-3 mb-3">{{ sponsored_item.description }}</p>
-            {% endif %}
-            <div class="flex items-center justify-center md:justify-start">
-              <a href="{{ sponsored_item.target_url }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white bg-[#ec8d71] hover:bg-[#d97760] transition-all shadow-sm" data-sponsored-ad-id="{{ sponsored_item.raw_id }}">
-                {{ sponsored_item.call_to_action or 'Learn More' }} <i class="bi bi-arrow-right"></i>
-              </a>
-            </div>
-          </div>
-        </div>
-        {% else %}
-        {% set spotlight_banner = dashboard_ads.get('spotlight_banner') if dashboard_ads else None %}
-        <div class="right-ad-banner-2 {% if spotlight_banner %}has-dashboard-ad{% endif %}">
-          {% if spotlight_banner %}
-          <a class="dashboard-ad-link" href="{{ spotlight_banner.target_url }}" target="_blank" rel="noopener">
-            {% if spotlight_banner.media_type == 'video' %}
-            <video class="dashboard-ad-video" autoplay muted loop playsinline preload="metadata">
-              <source src="{{ spotlight_banner.image_url }}" {% if spotlight_banner.video_mime %}type="{{ spotlight_banner.video_mime }}" {% endif %} />
-            </video>
-            {% else %}
-            <img src="{{ spotlight_banner.image_url }}" alt="{{ spotlight_banner.title }}" class="dashboard-ad-image" loading="lazy" />
-            {% endif %}
-          </a>
-          {% else %}
-          <a class="kb-promo-image-link" href="{{ url_for('payments.dashboard_ad_package', placement='dashboard-spotlight') }}" aria-label="Featured Showcase - Start advertising">
-            <img src="{{ url_for('static', filename='assets/img/banner-advertise-wide.jpg') }}" alt="Promote Your Business Today! Get noticed. Reach more people. Grow your business. Start Advertising" class="kb-promo-banner-img" loading="lazy" />
-            <span class="sr-only">Featured Showcase. Highlight your brand, product, or profile to thousands of members. Start advertising</span>
-          </a>
-          {% endif %}
-        </div>
-        {% endif %}
-      </div>
-      {% endif %}
+      {% set feed_position = loop.index %}
+{% include 'partials/_sponsored_placement.html' %}
       {% endfor %} {% else %}
       <!-- No posts message -->
       <div class="bg-white rounded-2xl shadow-soft p-8 text-center">
@@ -1836,7 +1669,7 @@ placement='dashboard-top') %}
         <!-- File size info -->
         <div class="text-xs text-gray-500 mt-2 text-center bg-blue-50 p-2 rounded-lg">
           <i class="bi bi-info-circle mr-1 text-blue-500"></i>
-          Maximum file size: 100MB. Supported: Images (JPG, PNG, GIF, WebP), Videos up to 2 min (MP4, MOV, WebM)
+          Maximum file size: 100MB. Supported: Images (JPG, PNG, GIF, WebP), Videos up to 10 min (MP4, MOV, WebM). Videos are automatically deleted 10 days after upload.
         </div>
       </div>
 

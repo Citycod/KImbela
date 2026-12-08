@@ -729,47 +729,6 @@
                             </div>
                         </div>
 
-                        {% set mentoring_open = category_slug in ['mentoring-coaching','life-coaching','leadership-coaching','relationship-coaching','personal-growth-coaching'] %}
-                        <div class="mt-2">
-                            <div class="flex items-center justify-between gap-2">
-                                <a href="{{ url_for('market.main_market', category='mentoring-coaching') }}" 
-                                   class="block w-full text-left px-3 py-2 rounded-lg hover:bg-gray-50 transition-colors text-sm font-semibold {{ 'service-category-active text-white' if category_slug == 'mentoring-coaching' }}">
-                                    Mentoring &amp; Coaching
-                                </a>
-                                <button type="button" class="category-toggle-btn{% if mentoring_open %} active{% endif %}" data-toggle="category" data-target="cat-mentoring-coaching" aria-expanded="{{ 'true' if mentoring_open else 'false' }}">
-                                    <i class="bi bi-chevron-right text-xs"></i>
-                                </button>
-                            </div>
-                            <div id="cat-mentoring-coaching" class="category-children space-y-1 pl-2{% if not mentoring_open %} hidden{% endif %}">
-                                <a href="{{ url_for('market.main_market', category='life-coaching') }}" class="block w-full text-left px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-colors text-xs {{ 'service-category-active text-white' if category_slug == 'life-coaching' }}">Life Coaching</a>
-                                <a href="{{ url_for('market.main_market', category='leadership-coaching') }}" class="block w-full text-left px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-colors text-xs {{ 'service-category-active text-white' if category_slug == 'leadership-coaching' }}">Leadership Coaching</a>
-                                <a href="{{ url_for('market.main_market', category='relationship-coaching') }}" class="block w-full text-left px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-colors text-xs {{ 'service-category-active text-white' if category_slug == 'relationship-coaching' }}">Relationship Coaching</a>
-                                <a href="{{ url_for('market.main_market', category='personal-growth-coaching') }}" class="block w-full text-left px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-colors text-xs {{ 'service-category-active text-white' if category_slug == 'personal-growth-coaching' }}">Personal Growth Coaching</a>
-                            </div>
-                        </div>
-
-                        {% set counselling_open = category_slug in ['counselling-therapy','relationship-counselling','family-counselling','mental-wellness-support','emotional-support-coaching','stress-management','personal-development-therapy','sex-intimacy-therapy'] %}
-                        <div class="mt-2">
-                            <div class="flex items-center justify-between gap-2">
-                                <a href="{{ url_for('market.main_market', category='counselling-therapy') }}" 
-                                   class="block w-full text-left px-3 py-2 rounded-lg hover:bg-gray-50 transition-colors text-sm font-semibold {{ 'service-category-active text-white' if category_slug == 'counselling-therapy' }}">
-                                    Counselling &amp; Therapy
-                                </a>
-                                <button type="button" class="category-toggle-btn{% if counselling_open %} active{% endif %}" data-toggle="category" data-target="cat-counselling-therapy" aria-expanded="{{ 'true' if counselling_open else 'false' }}">
-                                    <i class="bi bi-chevron-right text-xs"></i>
-                                </button>
-                            </div>
-                            <div id="cat-counselling-therapy" class="category-children space-y-1 pl-2{% if not counselling_open %} hidden{% endif %}">
-                                <a href="{{ url_for('market.main_market', category='relationship-counselling') }}" class="block w-full text-left px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-colors text-xs {{ 'service-category-active text-white' if category_slug == 'relationship-counselling' }}">Relationship Counselling</a>
-                                <a href="{{ url_for('market.main_market', category='family-counselling') }}" class="block w-full text-left px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-colors text-xs {{ 'service-category-active text-white' if category_slug == 'family-counselling' }}">Family Counselling</a>
-                                <a href="{{ url_for('market.main_market', category='mental-wellness-support') }}" class="block w-full text-left px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-colors text-xs {{ 'service-category-active text-white' if category_slug == 'mental-wellness-support' }}">Mental Wellness Support</a>
-                                <a href="{{ url_for('market.main_market', category='emotional-support-coaching') }}" class="block w-full text-left px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-colors text-xs {{ 'service-category-active text-white' if category_slug == 'emotional-support-coaching' }}">Emotional Support Coaching</a>
-                                <a href="{{ url_for('market.main_market', category='stress-management') }}" class="block w-full text-left px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-colors text-xs {{ 'service-category-active text-white' if category_slug == 'stress-management' }}">Stress Management</a>
-                                <a href="{{ url_for('market.main_market', category='personal-development-therapy') }}" class="block w-full text-left px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-colors text-xs {{ 'service-category-active text-white' if category_slug == 'personal-development-therapy' }}">Personal Development Therapy</a>
-                                <a href="{{ url_for('market.main_market', category='sex-intimacy-therapy') }}" class="block w-full text-left px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-colors text-xs {{ 'service-category-active text-white' if category_slug == 'sex-intimacy-therapy' }}">Sex &amp; Intimacy Therapy</a>
-                            </div>
-                        </div>
-
                         {% set education_open = category_slug in ['education-tutoring','academic-tutoring','language-learning','professional-certifications','education-online-courses','skill-development','exam-preparation'] %}
                         <div class="mt-2">
                             <div class="flex items-center justify-between gap-2">
@@ -878,7 +837,7 @@
                             </div>
                         </div>
 
-                        {% set faith_open = category_slug in ['faith-spiritual-guidance','faith-coaching','spiritual-counselling','prayer-support-sessions','religious-study-groups'] %}
+                        {% set faith_open = category_slug in ['faith-spiritual-guidance','faith-coaching','prayer-support-sessions','religious-study-groups'] %}
                         <div class="mt-2">
                             <div class="flex items-center justify-between gap-2">
                                 <a href="{{ url_for('market.main_market', category='faith-spiritual-guidance') }}" 
@@ -891,7 +850,6 @@
                             </div>
                             <div id="cat-faith-spiritual-guidance" class="category-children space-y-1 pl-2{% if not faith_open %} hidden{% endif %}">
                                 <a href="{{ url_for('market.main_market', category='faith-coaching') }}" class="block w-full text-left px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-colors text-xs {{ 'service-category-active text-white' if category_slug == 'faith-coaching' }}">Faith Coaching</a>
-                                <a href="{{ url_for('market.main_market', category='spiritual-counselling') }}" class="block w-full text-left px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-colors text-xs {{ 'service-category-active text-white' if category_slug == 'spiritual-counselling' }}">Spiritual Counselling</a>
                                 <a href="{{ url_for('market.main_market', category='prayer-support-sessions') }}" class="block w-full text-left px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-colors text-xs {{ 'service-category-active text-white' if category_slug == 'prayer-support-sessions' }}">Prayer &amp; Support Sessions</a>
                                 <a href="{{ url_for('market.main_market', category='religious-study-groups') }}" class="block w-full text-left px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-colors text-xs {{ 'service-category-active text-white' if category_slug == 'religious-study-groups' }}">Religious Study Groups</a>
                             </div>

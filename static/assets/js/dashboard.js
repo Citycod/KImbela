@@ -3956,7 +3956,8 @@ const InfiniteScroll = {
         if (loadMoreBtn) loadMoreBtn.classList.add('hidden');
 
         try {
-            const response = await fetch(`/user_dashboard?cursor=${appState.nextCursor}&limit=10`, {
+            const feedOffset = document.querySelectorAll("#posts-feed > .post-card[data-post-id]").length;
+            const response = await fetch(`/user_dashboard?cursor=${appState.nextCursor}&limit=10&feed_offset=${feedOffset}`, {
                 headers: {
                     'X-Requested-With': 'XMLHttpRequest',
                     'Accept': 'application/json'
