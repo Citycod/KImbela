@@ -3,8 +3,8 @@
 :root,
 body,
 body.index-page {
-  --kb-coral: #ec8d71;
-  --kb-coral-dark: #bd5d49;
+  --kb-coral: #fb4d4f;
+  --kb-coral-dark: #fb4d4f;
   --kb-coral-soft: #fff1eb;
   --accent-color: var(--kb-coral);
   --accent: var(--kb-coral);
@@ -14,7 +14,7 @@ body.index-page {
   --primary-color: var(--kb-coral);
   --primary-dark: var(--kb-coral-dark);
   --bs-danger: var(--kb-coral-dark);
-  --bs-danger-rgb: 189, 93, 73;
+  --bs-danger-rgb: 251, 77, 79;
 }
 
 /* Replace red, rose, and pink utility colors with coral tones everywhere. */
@@ -22,54 +22,54 @@ body.index-page {
 [class~="text-red-100"], [class~="text-rose-100"], [class~="text-pink-100"] { color: #ffe1d8 !important; }
 [class~="text-red-200"], [class~="text-rose-200"], [class~="text-pink-200"] { color: #f8c0b0 !important; }
 [class~="text-red-300"], [class~="text-rose-300"], [class~="text-pink-300"] { color: #f3a38e !important; }
-[class~="text-red-400"], [class~="text-rose-400"], [class~="text-pink-400"] { color: #ee937c !important; }
-[class~="text-red-500"], [class~="text-rose-500"], [class~="text-pink-500"] { color: #ec8d71 !important; }
-[class~="text-red-600"], [class~="text-rose-600"], [class~="text-pink-600"] { color: #d97760 !important; }
-[class~="text-red-700"], [class~="text-rose-700"], [class~="text-pink-700"] { color: #bd5d49 !important; }
-[class~="text-red-800"], [class~="text-rose-800"], [class~="text-pink-800"] { color: #984938 !important; }
-[class~="text-red-900"], [class~="text-rose-900"], [class~="text-pink-900"] { color: #74392e !important; }
+[class~="text-red-400"], [class~="text-rose-400"], [class~="text-pink-400"] { color: #fb4d4f !important; }
+[class~="text-red-500"], [class~="text-rose-500"], [class~="text-pink-500"] { color: #fb4d4f !important; }
+[class~="text-red-600"], [class~="text-rose-600"], [class~="text-pink-600"] { color: #fb4d4f !important; }
+[class~="text-red-700"], [class~="text-rose-700"], [class~="text-pink-700"] { color: #fb4d4f !important; }
+[class~="text-red-800"], [class~="text-rose-800"], [class~="text-pink-800"] { color: #fb4d4f !important; }
+[class~="text-red-900"], [class~="text-rose-900"], [class~="text-pink-900"] { color: #fb4d4f !important; }
 
 [class~="bg-red-50"], [class~="bg-rose-50"], [class~="bg-pink-50"] { background-color: #fff1eb !important; }
 [class~="bg-red-100"], [class~="bg-rose-100"], [class~="bg-pink-100"] { background-color: #ffe1d8 !important; }
 [class~="bg-red-200"], [class~="bg-rose-200"], [class~="bg-pink-200"] { background-color: #f8c0b0 !important; }
 [class~="bg-red-300"], [class~="bg-rose-300"], [class~="bg-pink-300"] { background-color: #f3a38e !important; }
-[class~="bg-red-400"], [class~="bg-rose-400"], [class~="bg-pink-400"] { background-color: #ee937c !important; }
-[class~="bg-red-500"], [class~="bg-rose-500"], [class~="bg-pink-500"] { background-color: #ec8d71 !important; }
-[class~="bg-red-600"], [class~="bg-rose-600"], [class~="bg-pink-600"] { background-color: #d97760 !important; }
-[class~="bg-red-700"], [class~="bg-rose-700"], [class~="bg-pink-700"] { background-color: #bd5d49 !important; }
-[class~="bg-red-800"], [class~="bg-rose-800"], [class~="bg-pink-800"] { background-color: #984938 !important; }
-[class~="bg-red-900"], [class~="bg-rose-900"], [class~="bg-pink-900"] { background-color: #74392e !important; }
+[class~="bg-red-400"], [class~="bg-rose-400"], [class~="bg-pink-400"] { background-color: #fb4d4f !important; }
+[class~="bg-red-500"], [class~="bg-rose-500"], [class~="bg-pink-500"] { background-color: #fb4d4f !important; }
+[class~="bg-red-600"], [class~="bg-rose-600"], [class~="bg-pink-600"] { background-color: #fb4d4f !important; }
+[class~="bg-red-700"], [class~="bg-rose-700"], [class~="bg-pink-700"] { background-color: #fb4d4f !important; }
+[class~="bg-red-800"], [class~="bg-rose-800"], [class~="bg-pink-800"] { background-color: #fb4d4f !important; }
+[class~="bg-red-900"], [class~="bg-rose-900"], [class~="bg-pink-900"] { background-color: #fb4d4f !important; }
 
 [class~="border-red-50"], [class~="border-rose-50"], [class~="border-pink-50"] { border-color: #fff1eb !important; }
 [class~="border-red-100"], [class~="border-rose-100"], [class~="border-pink-100"] { border-color: #ffe1d8 !important; }
 [class~="border-red-200"], [class~="border-rose-200"], [class~="border-pink-200"] { border-color: #f8c0b0 !important; }
 [class~="border-red-300"], [class~="border-rose-300"], [class~="border-pink-300"] { border-color: #f3a38e !important; }
-[class~="border-red-400"], [class~="border-rose-400"], [class~="border-pink-400"] { border-color: #ee937c !important; }
-[class~="border-red-500"], [class~="border-rose-500"], [class~="border-pink-500"] { border-color: #ec8d71 !important; }
-[class~="border-red-600"], [class~="border-rose-600"], [class~="border-pink-600"] { border-color: #d97760 !important; }
-[class~="border-red-700"], [class~="border-rose-700"], [class~="border-pink-700"] { border-color: #bd5d49 !important; }
+[class~="border-red-400"], [class~="border-rose-400"], [class~="border-pink-400"] { border-color: #fb4d4f !important; }
+[class~="border-red-500"], [class~="border-rose-500"], [class~="border-pink-500"] { border-color: #fb4d4f !important; }
+[class~="border-red-600"], [class~="border-rose-600"], [class~="border-pink-600"] { border-color: #fb4d4f !important; }
+[class~="border-red-700"], [class~="border-rose-700"], [class~="border-pink-700"] { border-color: #fb4d4f !important; }
 
 [class*="hover:bg-red-"], [class*="hover:bg-rose-"], [class*="hover:bg-pink-"] { --tw-bg-opacity: 1; }
 [class*="hover:bg-red-50"]:hover, [class*="hover:bg-rose-50"]:hover, [class*="hover:bg-pink-50"]:hover { background-color: #fff1eb !important; }
 [class*="hover:bg-red-100"]:hover, [class*="hover:bg-rose-100"]:hover, [class*="hover:bg-pink-100"]:hover { background-color: #ffe1d8 !important; }
 [class*="hover:bg-red-200"]:hover, [class*="hover:bg-rose-200"]:hover, [class*="hover:bg-pink-200"]:hover { background-color: #f8c0b0 !important; }
-[class*="hover:bg-red-500"]:hover, [class*="hover:bg-rose-500"]:hover, [class*="hover:bg-pink-500"]:hover { background-color: #ec8d71 !important; }
-[class*="hover:bg-red-600"]:hover, [class*="hover:bg-rose-600"]:hover, [class*="hover:bg-pink-600"]:hover { background-color: #d97760 !important; }
-[class*="hover:bg-red-700"]:hover, [class*="hover:bg-rose-700"]:hover, [class*="hover:bg-pink-700"]:hover { background-color: #bd5d49 !important; }
-[class*="hover:text-red-"]:hover, [class*="hover:text-rose-"]:hover, [class*="hover:text-pink-"]:hover { color: #bd5d49 !important; }
-[class*="hover:border-red-"]:hover, [class*="hover:border-rose-"]:hover, [class*="hover:border-pink-"]:hover { border-color: #ec8d71 !important; }
+[class*="hover:bg-red-500"]:hover, [class*="hover:bg-rose-500"]:hover, [class*="hover:bg-pink-500"]:hover { background-color: #fb4d4f !important; }
+[class*="hover:bg-red-600"]:hover, [class*="hover:bg-rose-600"]:hover, [class*="hover:bg-pink-600"]:hover { background-color: #fb4d4f !important; }
+[class*="hover:bg-red-700"]:hover, [class*="hover:bg-rose-700"]:hover, [class*="hover:bg-pink-700"]:hover { background-color: #fb4d4f !important; }
+[class*="hover:text-red-"]:hover, [class*="hover:text-rose-"]:hover, [class*="hover:text-pink-"]:hover { color: #fb4d4f !important; }
+[class*="hover:border-red-"]:hover, [class*="hover:border-rose-"]:hover, [class*="hover:border-pink-"]:hover { border-color: #fb4d4f !important; }
 
-[class*="ring-red-"], [class*="ring-rose-"], [class*="ring-pink-"] { --tw-ring-color: #ec8d71 !important; }
-[class*="accent-red-"], [class*="accent-rose-"], [class*="accent-pink-"] { accent-color: #ec8d71 !important; }
-[class*="from-red-"], [class*="from-rose-"], [class*="from-pink-"] { --tw-gradient-from: #ec8d71 var(--tw-gradient-from-position) !important; --tw-gradient-to: rgb(236 141 113 / 0) var(--tw-gradient-to-position) !important; }
-[class*="via-red-"], [class*="via-rose-"], [class*="via-pink-"] { --tw-gradient-via: #ec8d71 var(--tw-gradient-via-position) !important; }
-[class*="to-red-"], [class*="to-rose-"], [class*="to-pink-"] { --tw-gradient-to: #ec8d71 var(--tw-gradient-to-position) !important; }
+[class*="ring-red-"], [class*="ring-rose-"], [class*="ring-pink-"] { --tw-ring-color: #fb4d4f !important; }
+[class*="accent-red-"], [class*="accent-rose-"], [class*="accent-pink-"] { accent-color: #fb4d4f !important; }
+[class*="from-red-"], [class*="from-rose-"], [class*="from-pink-"] { --tw-gradient-from: #fb4d4f var(--tw-gradient-from-position) !important; --tw-gradient-to: rgb(251 77 79 / 0) var(--tw-gradient-to-position) !important; }
+[class*="via-red-"], [class*="via-rose-"], [class*="via-pink-"] { --tw-gradient-via: #fb4d4f var(--tw-gradient-via-position) !important; }
+[class*="to-red-"], [class*="to-rose-"], [class*="to-pink-"] { --tw-gradient-to: #fb4d4f var(--tw-gradient-to-position) !important; }
 
-.text-danger { color: #bd5d49 !important; }
-.bg-danger { background-color: #bd5d49 !important; }
-.border-danger { border-color: #bd5d49 !important; }
-.btn-danger { --bs-btn-bg: #bd5d49; --bs-btn-border-color: #bd5d49; --bs-btn-hover-bg: #a74e3b; --bs-btn-hover-border-color: #a74e3b; }
-.alert-danger { --bs-alert-color: #74392e; --bs-alert-bg: #fff1eb; --bs-alert-border-color: #f3a38e; }
+.text-danger { color: #fb4d4f !important; }
+.bg-danger { background-color: #fb4d4f !important; }
+.border-danger { border-color: #fb4d4f !important; }
+.btn-danger { --bs-btn-bg: #fb4d4f; --bs-btn-border-color: #fb4d4f; --bs-btn-hover-bg: #a74e3b; --bs-btn-hover-border-color: #a74e3b; }
+.alert-danger { --bs-alert-color: #fb4d4f; --bs-alert-bg: #fff1eb; --bs-alert-border-color: #f3a38e; }
 
 /* Dashboard navigation, message, notification, chime, and install controls. */
 .kb-dashboard-layout .nav .item .ic,
@@ -80,21 +80,21 @@ body.index-page {
 [data-notification-sound-status],
 .post-card .chime-btn,
 .post-card .chime-btn i {
-  color: #bd5d49 !important;
-  stroke: #bd5d49 !important;
+  color: #fb4d4f !important;
+  stroke: #fb4d4f !important;
 }
 .kb-sidebar-nav .kb-install-nav,
 .kb-install-mobile-nav {
   background: #fff1eb !important;
   border-color: #f8c0b0 !important;
-  color: #984938 !important;
-  box-shadow: 0 4px 12px rgba(189, 93, 73, .12) !important;
+  color: #fb4d4f !important;
+  box-shadow: 0 4px 12px rgba(251, 77, 79, .12) !important;
 }
 .kb-sidebar-nav .kb-install-nav:hover,
 .kb-install-mobile-nav:hover { background: #ffe1d8 !important; }
-.kb-install-nav-badge { background: #bd5d49 !important; color: #fff !important; }
+.kb-install-nav-badge { background: #fb4d4f !important; color: #fff !important; }
 .kb-dashboard-layout .nav-icon-bar .nav-item:hover i,
-.kb-dashboard-layout .nav .item:hover .ic { color: #ec8d71 !important; stroke: #ec8d71 !important; }
+.kb-dashboard-layout .nav .item:hover .ic { color: #fb4d4f !important; stroke: #fb4d4f !important; }
 
 /* Preserve the complete wide artwork in the spaced mobile feed banners. */
 body .mobile-feed-ad-slot .dashboard-ad-image {
@@ -111,42 +111,42 @@ body .mobile-feed-ad-slot .dashboard-ad-link::after { display: none !important; 
 [class~="text-blue-100"], [class~="text-indigo-100"], [class~="text-purple-100"] { color: #ffe1d8 !important; }
 [class~="text-blue-200"], [class~="text-indigo-200"], [class~="text-purple-200"] { color: #f8c0b0 !important; }
 [class~="text-blue-300"], [class~="text-indigo-300"], [class~="text-purple-300"] { color: #f3a38e !important; }
-[class~="text-blue-400"], [class~="text-indigo-400"], [class~="text-purple-400"] { color: #ee937c !important; }
-[class~="text-blue-500"], [class~="text-indigo-500"], [class~="text-purple-500"] { color: #ec8d71 !important; }
-[class~="text-blue-600"], [class~="text-indigo-600"], [class~="text-purple-600"] { color: #d97760 !important; }
-[class~="text-blue-700"], [class~="text-indigo-700"], [class~="text-purple-700"] { color: #bd5d49 !important; }
-[class~="text-blue-800"], [class~="text-indigo-800"], [class~="text-purple-800"] { color: #984938 !important; }
-[class~="text-blue-900"], [class~="text-indigo-900"], [class~="text-purple-900"] { color: #74392e !important; }
+[class~="text-blue-400"], [class~="text-indigo-400"], [class~="text-purple-400"] { color: #fb4d4f !important; }
+[class~="text-blue-500"], [class~="text-indigo-500"], [class~="text-purple-500"] { color: #fb4d4f !important; }
+[class~="text-blue-600"], [class~="text-indigo-600"], [class~="text-purple-600"] { color: #fb4d4f !important; }
+[class~="text-blue-700"], [class~="text-indigo-700"], [class~="text-purple-700"] { color: #fb4d4f !important; }
+[class~="text-blue-800"], [class~="text-indigo-800"], [class~="text-purple-800"] { color: #fb4d4f !important; }
+[class~="text-blue-900"], [class~="text-indigo-900"], [class~="text-purple-900"] { color: #fb4d4f !important; }
 [class~="bg-blue-50"], [class~="bg-indigo-50"], [class~="bg-purple-50"] { background-color: #fff1eb !important; }
 [class~="bg-blue-100"], [class~="bg-indigo-100"], [class~="bg-purple-100"] { background-color: #ffe1d8 !important; }
 [class~="bg-blue-200"], [class~="bg-indigo-200"], [class~="bg-purple-200"] { background-color: #f8c0b0 !important; }
 [class~="bg-blue-300"], [class~="bg-indigo-300"], [class~="bg-purple-300"] { background-color: #f3a38e !important; }
-[class~="bg-blue-400"], [class~="bg-indigo-400"], [class~="bg-purple-400"] { background-color: #ee937c !important; }
-[class~="bg-blue-500"], [class~="bg-indigo-500"], [class~="bg-purple-500"] { background-color: #ec8d71 !important; }
-[class~="bg-blue-600"], [class~="bg-indigo-600"], [class~="bg-purple-600"] { background-color: #d97760 !important; }
-[class~="bg-blue-700"], [class~="bg-indigo-700"], [class~="bg-purple-700"] { background-color: #bd5d49 !important; }
-[class~="bg-blue-800"], [class~="bg-indigo-800"], [class~="bg-purple-800"] { background-color: #984938 !important; }
-[class~="bg-blue-900"], [class~="bg-indigo-900"], [class~="bg-purple-900"] { background-color: #74392e !important; }
+[class~="bg-blue-400"], [class~="bg-indigo-400"], [class~="bg-purple-400"] { background-color: #fb4d4f !important; }
+[class~="bg-blue-500"], [class~="bg-indigo-500"], [class~="bg-purple-500"] { background-color: #fb4d4f !important; }
+[class~="bg-blue-600"], [class~="bg-indigo-600"], [class~="bg-purple-600"] { background-color: #fb4d4f !important; }
+[class~="bg-blue-700"], [class~="bg-indigo-700"], [class~="bg-purple-700"] { background-color: #fb4d4f !important; }
+[class~="bg-blue-800"], [class~="bg-indigo-800"], [class~="bg-purple-800"] { background-color: #fb4d4f !important; }
+[class~="bg-blue-900"], [class~="bg-indigo-900"], [class~="bg-purple-900"] { background-color: #fb4d4f !important; }
 [class~="border-blue-50"], [class~="border-indigo-50"], [class~="border-purple-50"] { border-color: #fff1eb !important; }
 [class~="border-blue-100"], [class~="border-indigo-100"], [class~="border-purple-100"] { border-color: #ffe1d8 !important; }
 [class~="border-blue-200"], [class~="border-indigo-200"], [class~="border-purple-200"] { border-color: #f8c0b0 !important; }
 [class~="border-blue-300"], [class~="border-indigo-300"], [class~="border-purple-300"] { border-color: #f3a38e !important; }
-[class~="border-blue-400"], [class~="border-indigo-400"], [class~="border-purple-400"] { border-color: #ee937c !important; }
-[class~="border-blue-500"], [class~="border-indigo-500"], [class~="border-purple-500"] { border-color: #ec8d71 !important; }
-[class~="border-blue-600"], [class~="border-indigo-600"], [class~="border-purple-600"] { border-color: #d97760 !important; }
-[class~="border-blue-700"], [class~="border-indigo-700"], [class~="border-purple-700"] { border-color: #bd5d49 !important; }
-[class~="border-blue-800"], [class~="border-indigo-800"], [class~="border-purple-800"] { border-color: #984938 !important; }
-[class~="border-blue-900"], [class~="border-indigo-900"], [class~="border-purple-900"] { border-color: #74392e !important; }
-[class*="ring-blue-"], [class*="ring-indigo-"], [class*="ring-purple-"] { --tw-ring-color: #ec8d71 !important; }
-[class*="fill-blue-"], [class*="fill-indigo-"], [class*="fill-purple-"] { fill: #ec8d71 !important; }
-[class*="stroke-blue-"], [class*="stroke-indigo-"], [class*="stroke-purple-"] { stroke: #ec8d71 !important; }
-[class*="hover:bg-blue-"]:hover, [class*="hover:bg-indigo-"]:hover, [class*="hover:bg-purple-"]:hover { background-color: #bd5d49 !important; }
-[class*="hover:text-blue-"]:hover, [class*="hover:text-indigo-"]:hover, [class*="hover:text-purple-"]:hover { color: #bd5d49 !important; }
-[class*="from-blue-"], [class*="from-indigo-"], [class*="from-purple-"] { --tw-gradient-from: #ec8d71 var(--tw-gradient-from-position) !important; --tw-gradient-to: rgb(236 141 113 / 0) var(--tw-gradient-to-position) !important; }
-[class*="via-blue-"], [class*="via-indigo-"], [class*="via-purple-"] { --tw-gradient-via: #ec8d71 var(--tw-gradient-via-position) !important; }
-[class*="to-blue-"], [class*="to-indigo-"], [class*="to-purple-"] { --tw-gradient-to: #bd5d49 var(--tw-gradient-to-position) !important; }
-:root { --bs-primary: #ec8d71; --bs-primary-rgb: 236, 141, 113; }
-.bg-primary { background-color: #ec8d71 !important; }
-.text-primary { color: #bd5d49 !important; }
-.border-primary { border-color: #ec8d71 !important; }
-.btn-primary { --bs-btn-bg: #ec8d71; --bs-btn-border-color: #ec8d71; --bs-btn-hover-bg: #bd5d49; --bs-btn-hover-border-color: #bd5d49; }
+[class~="border-blue-400"], [class~="border-indigo-400"], [class~="border-purple-400"] { border-color: #fb4d4f !important; }
+[class~="border-blue-500"], [class~="border-indigo-500"], [class~="border-purple-500"] { border-color: #fb4d4f !important; }
+[class~="border-blue-600"], [class~="border-indigo-600"], [class~="border-purple-600"] { border-color: #fb4d4f !important; }
+[class~="border-blue-700"], [class~="border-indigo-700"], [class~="border-purple-700"] { border-color: #fb4d4f !important; }
+[class~="border-blue-800"], [class~="border-indigo-800"], [class~="border-purple-800"] { border-color: #fb4d4f !important; }
+[class~="border-blue-900"], [class~="border-indigo-900"], [class~="border-purple-900"] { border-color: #fb4d4f !important; }
+[class*="ring-blue-"], [class*="ring-indigo-"], [class*="ring-purple-"] { --tw-ring-color: #fb4d4f !important; }
+[class*="fill-blue-"], [class*="fill-indigo-"], [class*="fill-purple-"] { fill: #fb4d4f !important; }
+[class*="stroke-blue-"], [class*="stroke-indigo-"], [class*="stroke-purple-"] { stroke: #fb4d4f !important; }
+[class*="hover:bg-blue-"]:hover, [class*="hover:bg-indigo-"]:hover, [class*="hover:bg-purple-"]:hover { background-color: #fb4d4f !important; }
+[class*="hover:text-blue-"]:hover, [class*="hover:text-indigo-"]:hover, [class*="hover:text-purple-"]:hover { color: #fb4d4f !important; }
+[class*="from-blue-"], [class*="from-indigo-"], [class*="from-purple-"] { --tw-gradient-from: #fb4d4f var(--tw-gradient-from-position) !important; --tw-gradient-to: rgb(251 77 79 / 0) var(--tw-gradient-to-position) !important; }
+[class*="via-blue-"], [class*="via-indigo-"], [class*="via-purple-"] { --tw-gradient-via: #fb4d4f var(--tw-gradient-via-position) !important; }
+[class*="to-blue-"], [class*="to-indigo-"], [class*="to-purple-"] { --tw-gradient-to: #fb4d4f var(--tw-gradient-to-position) !important; }
+:root { --bs-primary: #fb4d4f; --bs-primary-rgb: 251, 77, 79; }
+.bg-primary { background-color: #fb4d4f !important; }
+.text-primary { color: #fb4d4f !important; }
+.border-primary { border-color: #fb4d4f !important; }
+.btn-primary { --bs-btn-bg: #fb4d4f; --bs-btn-border-color: #fb4d4f; --bs-btn-hover-bg: #fb4d4f; --bs-btn-hover-border-color: #fb4d4f; }

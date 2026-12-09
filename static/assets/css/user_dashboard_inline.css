@@ -45,11 +45,11 @@
                                                     }
                                                     
                                                     .reaction-option.like:hover {
-                                                        color: #ec8d71;
+                                                        color: #fb4d4f;
                                                     }
                                                     
                                                     .reaction-option.love:hover {
-                                                        color: #d97760;
+                                                        color: #fb4d4f;
                                                     }
                                                     
                                                     .reaction-option.care:hover {
@@ -74,11 +74,11 @@
                                                     /* Active reaction styles */
                                                     
                                                     .like-btn.active-like {
-                                                        color: #ec8d71;
+                                                        color: #fb4d4f;
                                                     }
                                                     
                                                     .like-btn.active-love {
-                                                        color: #d97760;
+                                                        color: #fb4d4f;
                                                     }
                                                     
                                                     .like-btn.active-care {
@@ -259,8 +259,8 @@
                                                         height: 16px;
                                                         margin: 2px;
                                                         border-radius: 50%;
-                                                        border: 2px solid #ec8d71;
-                                                        border-color: #ec8d71 transparent #ec8d71 transparent;
+                                                        border: 2px solid #fb4d4f;
+                                                        border-color: #fb4d4f transparent #fb4d4f transparent;
                                                         animation: comment-loader-spin 1.2s linear infinite;
                                                     }
                                                     
@@ -287,7 +287,7 @@
                                                         width: 4px;
                                                         height: 4px;
                                                         border-radius: 50%;
-                                                        background: #ec8d71;
+                                                        background: #fb4d4f;
                                                         animation: comment-dots-bounce 1.4s ease-in-out infinite both;
                                                     }
                                                     
@@ -328,7 +328,7 @@
                                                         top: 0;
                                                         height: 100%;
                                                         width: 20px;
-                                                        background: linear-gradient(90deg, transparent, #ec8d71, transparent);
+                                                        background: linear-gradient(90deg, transparent, #fb4d4f, transparent);
                                                         animation: comment-line-slide 1.5s ease-in-out infinite;
                                                     }
                                                     
@@ -357,7 +357,7 @@
                                                         top: 0;
                                                         width: 8px;
                                                         height: 12px;
-                                                        background: #ec8d71;
+                                                        background: #fb4d4f;
                                                         border-radius: 8px 8px 0 0;
                                                         transform: rotate(-45deg);
                                                         transform-origin: 0 100%;
@@ -391,7 +391,7 @@
                                                     }
                                                     
                                                     .comment-send-loader i {
-                                                        color: #ec8d71;
+                                                        color: #fb4d4f;
                                                         animation: comment-send-rotate 1.2s ease-in-out infinite;
                                                     }
                                                     
@@ -809,7 +809,7 @@
                                                         animation: modalAppear 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
                                                         box-shadow: 0 25px 50px -12px rgba(236, 72, 153, 0.5);
                                                         border: 3px solid;
-                                                        border-image: linear-gradient(45deg, #ec8d71, #fbbf24, #ec8d71) 1;
+                                                        border-image: linear-gradient(45deg, #fb4d4f, #fbbf24, #fb4d4f) 1;
                                                     }
                                                     
                                                     @keyframes modalAppear {
@@ -910,7 +910,7 @@
                                                         border-radius: 1.5rem;
                                                         padding: 1.5rem;
                                                         border: 2px solid;
-                                                        border-image: linear-gradient(45deg, #fbbf24, #ec8d71) 1;
+                                                        border-image: linear-gradient(45deg, #fbbf24, #fb4d4f) 1;
                                                         transition: all 0.3s ease;
                                                         position: relative;
                                                         overflow: hidden;
@@ -986,7 +986,7 @@
                                                         --input-font-size: 0.875rem;
                                                         --input-padding: 0.5rem;
                                                         --num-columns: 8;
-                                                        --outline-color: #ec8d71;
+                                                        --outline-color: #fb4d4f;
                                                     }
                                                     
                                                     emoji-picker:hover {
@@ -1029,7 +1029,7 @@
                                                         --input-font-size: 0.875rem;
                                                         --input-padding: 0.5rem;
                                                         --num-columns: 8;
-                                                        --outline-color: #ec8d71;
+                                                        --outline-color: #fb4d4f;
                                                         /* Add these properties for black text */
                                                         --input-font-color: #000000;
                                                         /* Black text */
@@ -1329,7 +1329,7 @@
                                                     
                                                     .messenger-header {
                                                         padding: 16px 20px;
-                                                        background: linear-gradient(135deg, #ec8d71 0%, #bd5d49 100%);
+                                                        background: linear-gradient(135deg, #fb4d4f 0%, #fb4d4f 100%);
                                                         color: white;
                                                         display: flex;
                                                         align-items: center;
@@ -1386,7 +1386,7 @@
                                                     }
                                                     
                                                     .connection-status.disconnected {
-                                                        color: #ee937c;
+                                                        color: #fb4d4f;
                                                     }
                                                     /* Friends List */
                                                     
@@ -1495,7 +1495,7 @@
                                                         position: absolute;
                                                         top: 12px;
                                                         right: 16px;
-                                                        background: #ec8d71;
+                                                        background: #fb4d4f;
                                                         color: white;
                                                         font-size: 11px;
                                                         font-weight: 600;
@@ -1831,7 +1831,7 @@
                                                     }
                                                     
                                                     .input-btn.active {
-                                                        background: #ec8d71;
+                                                        background: #fb4d4f;
                                                         color: white;
                                                     }
                                                     
@@ -1858,7 +1858,7 @@
                                                         height: 40px;
                                                         border-radius: 50%;
                                                         border: none;
-                                                        background: linear-gradient(135deg, #ec8d71 0%, #bd5d49 100%);
+                                                        background: linear-gradient(135deg, #fb4d4f 0%, #fb4d4f 100%);
                                                         color: white;
                                                         cursor: pointer;
                                                         display: flex;
@@ -1917,7 +1917,7 @@
                                                     
                                                     .gif-search:focus {
                                                         outline: none;
-                                                        border-color: #ec8d71;
+                                                        border-color: #fb4d4f;
                                                     }
                                                     
                                                     .gif-grid {
@@ -1973,7 +1973,7 @@
                                                         width: 40px;
                                                         height: 40px;
                                                         border: 3px solid #e2e8f0;
-                                                        border-top-color: #ec8d71;
+                                                        border-top-color: #fb4d4f;
                                                         border-radius: 50%;
                                                         animation: spin 1s linear infinite;
                                                         margin-bottom: 16px;
@@ -2010,7 +2010,7 @@
                                                     
                                                     .btn-primary {
                                                         padding: 10px 20px;
-                                                        background: linear-gradient(135deg, #ec8d71 0%, #bd5d49 100%);
+                                                        background: linear-gradient(135deg, #fb4d4f 0%, #fb4d4f 100%);
                                                         color: white;
                                                         border: none;
                                                         border-radius: 20px;
@@ -2068,7 +2068,7 @@
                                                     }
                                                     
                                                     .context-menu-item.danger {
-                                                        color: #ec8d71;
+                                                        color: #fb4d4f;
                                                     }
                                                     
                                                     .context-menu-item.danger:hover {
@@ -2293,7 +2293,7 @@
                                                     /* Debug: Add visible borders to see if sidebars are present */
                                                     
                                                     .debug-sidebar {
-                                                        border: 3px solid #ec8d71 !important;
+                                                        border: 3px solid #fb4d4f !important;
                                                         background: rgba(236, 141, 113, 0.1) !important;
                                                     }
                                                     /* Ensure messenger doesn't auto-open on page load */
@@ -2712,7 +2712,7 @@
                                                         left: 0;
                                                         width: 16px;
                                                         height: 16px;
-                                                        border: 2px solid #ec8d71;
+                                                        border: 2px solid #fb4d4f;
                                                         border-top-color: transparent;
                                                         border-radius: 50%;
                                                         animation: spin 1s linear infinite;
@@ -3007,7 +3007,7 @@
                                                     .message-bubble.received .message-file a {
                                                         background: white;
                                                         border-color: #e5e7eb;
-                                                        color: #ec8d71;
+                                                        color: #fb4d4f;
                                                     }
                                                     
                                                     .message-file a:hover {

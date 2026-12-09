@@ -41,10 +41,10 @@
   --meta: #6b7280;
   --line: #f0eef5;
   --line-strong: #e5e7eb;
-  --accent: #ec8d71;
-  --accent-deep: #ec8d71;
+  --accent: #fb4d4f;
+  --accent-deep: #fb4d4f;
   --accent-soft: #fff1eb;
-  --accent-secondary: #bd5d49;
+  --accent-secondary: #fb4d4f;
   --online: #10b981;
   --shadow: 0 1px 3px rgba(17, 24, 39, 0.06);
   --r-card: 16px;
@@ -53,20 +53,20 @@
 
   /* Legacy brand variables */
   --kb-primary: var(--accent);
-  --kb-primary-light: #ec8d71;
+  --kb-primary-light: #fb4d4f;
   --kb-primary-dark: var(--accent-deep);
   --kb-primary-50: var(--accent-soft);
   --kb-primary-100: #ffe1d8;
   --kb-primary-200: #f8c0b0;
   --kb-primary-600: var(--accent);
   --kb-primary-700: var(--accent-deep);
-  --kb-primary-800: #984938;
+  --kb-primary-800: #fb4d4f;
   --kb-purple: var(--accent-secondary);
   --kb-purple-dark: #2e1065;
   --kb-purple-50: #fff1eb;
   --kb-purple-100: #ffe1d8;
   --kb-purple-200: #f8c0b0;
-  --kb-accent: #ec8d71;
+  --kb-accent: #fb4d4f;
   --kb-bg: var(--canvas);
   --kb-card: var(--surface);
   --kb-border: var(--line);
@@ -627,7 +627,7 @@ nav #searchContainer.search,
   top: -20px;
   bottom: -20px;
   width: 52%;
-  background: radial-gradient(circle at 75% 50%, #d97760 0%, #bd5d49 45%, #ec8d71 90%);
+  background: radial-gradient(circle at 75% 50%, #fb4d4f 0%, #fb4d4f 45%, #fb4d4f 90%);
   border-radius: 50% 0 0 50% / 100% 0 0 100%;
   opacity: 0.95;
   pointer-events: none;
@@ -644,7 +644,7 @@ nav #searchContainer.search,
   top: -20px;
   bottom: -20px;
   width: 52%;
-  background: radial-gradient(circle at 75% 50%, #ec8d71 0%, #ec8d71 45%, #ec8d71 90%);
+  background: radial-gradient(circle at 75% 50%, #fb4d4f 0%, #fb4d4f 45%, #fb4d4f 90%);
   border-radius: 50% 0 0 50% / 100% 0 0 100%;
   opacity: 0.95;
   pointer-events: none;
@@ -916,14 +916,14 @@ nav #searchContainer.search,
   font-size: 1.15rem;
 }
 
-.kb-composer-btn.photo i { color: #ec8d71; }
-.kb-composer-btn.video i { color: #ec8d71; }
+.kb-composer-btn.photo i { color: #fb4d4f; }
+.kb-composer-btn.video i { color: #fb4d4f; }
 .kb-composer-btn.feeling i { color: #f59e0b; }
-.kb-composer-btn.live i { color: #ec8d71; }
+.kb-composer-btn.live i { color: #fb4d4f; }
 .kb-composer-btn.poll i { color: #10b981; }
 
 .kb-post-btn-gradient {
-  background: linear-gradient(135deg, #bd5d49, #ec8d71);
+  background: linear-gradient(135deg, #fb4d4f, #fb4d4f);
 }
 
 .kb-post-btn {
@@ -1029,7 +1029,7 @@ nav #searchContainer.search,
   width: 140px !important;
   height: 140px !important;
   inset: auto -25px -25px auto !important;
-  background: radial-gradient(circle at center, #f3a38e 0%, #bd5d49 45%, #ec8d71 90%) !important;
+  background: radial-gradient(circle at center, #f3a38e 0%, #fb4d4f 45%, #fb4d4f 90%) !important;
   opacity: 0.15 !important;
   border-radius: 50% !important;
   pointer-events: none !important;
@@ -1615,7 +1615,7 @@ nav #birthdayShortcut:hover {
 }
 
 nav #birthdayShortcut > i {
-  color: #ec8d71 !important;
+  color: #fb4d4f !important;
 }
 
 nav #openMessaging:hover {
@@ -1623,7 +1623,7 @@ nav #openMessaging:hover {
 }
 
 nav #openMessaging > i {
-  color: #bd5d49 !important;
+  color: #fb4d4f !important;
 }
 
 nav #notificationDropdown:hover {
@@ -1663,7 +1663,7 @@ nav #notificationDropdown > i {
 
 .notification-badge,
 #birthdayCount {
-  background: #ec8d71 !important;
+  background: #fb4d4f !important;
   color: #ffffff !important;
   box-shadow: 0 2px 6px rgba(236, 141, 113, 0.28);
 }
@@ -1728,27 +1728,27 @@ nav #notificationBadge {
 }
 
 .kb-composer-btn.video {
-  color: #ec8d71;
+  color: #fb4d4f;
   background: #fff1eb;
 }
 
 .kb-composer-btn.live {
-  color: #ec8d71;
+  color: #fb4d4f;
   background: #fff1eb;
 }
 
 .kb-composer-btn.gif {
-  color: #bd5d49;
+  color: #fb4d4f;
   background: #fff1eb;
 }
 
 .kb-composer-btn.poll {
-  color: #bd5d49;
+  color: #fb4d4f;
   background: #fff7ed;
 }
 
 .kb-composer-btn.feeling {
-  color: #bd5d49;
+  color: #fb4d4f;
   background: #fff1eb;
 }
 
@@ -1758,7 +1758,7 @@ nav #notificationBadge {
 }
 
 .kb-post-btn-gradient {
-  background: linear-gradient(135deg, #bd5d49, #ec8d71);
+  background: linear-gradient(135deg, #fb4d4f, #fb4d4f);
 }
 
 .kb-post-btn {
@@ -1798,7 +1798,7 @@ nav #notificationBadge {
   display: inline-flex;
   padding: 0.3rem 0.65rem;
   border-radius: 999px;
-  color: #984938;
+  color: #fb4d4f;
   background: #fff1eb;
 }
 
@@ -1819,7 +1819,7 @@ nav #notificationBadge {
 }
 
 .post-card .like-btn:not([class*="active-"]) {
-  color: #d97760;
+  color: #fb4d4f;
 }
 
 .post-card .like-btn:hover,
@@ -1840,7 +1840,7 @@ nav #notificationBadge {
 }
 
 .post-card .chime-btn {
-  color: #ec8d71;
+  color: #fb4d4f;
 }
 
 .post-card .chime-btn:hover {
@@ -1856,7 +1856,7 @@ nav #notificationBadge {
 }
 
 .post-card .share-btn {
-  color: #bd5d49;
+  color: #fb4d4f;
 }
 
 .post-card .share-btn:hover {
@@ -1914,13 +1914,13 @@ nav #notificationBadge {
 }
 
 .kb-sidebar-nav .kb-install-nav .bi {
-  color: #bd5d49;
+  color: #fb4d4f;
 }
 
 .kb-install-nav-badge {
   margin-left: auto;
   border-radius: 999px;
-  background: #bd5d49;
+  background: #fb4d4f;
   color: #fff;
   font-size: 0.625rem;
   font-weight: 700;
@@ -2162,15 +2162,15 @@ body.font-poppins > .pt-16.flex {
   background: #f8f9fb;
 }
 .nav a.item.kb-logout-nav {
-  color: #d97760;
+  color: #fb4d4f;
 }
 .nav a.item.kb-logout-nav .ic {
-  color: #d97760;
-  stroke: #d97760;
+  color: #fb4d4f;
+  stroke: #fb4d4f;
 }
 .nav a.item.kb-logout-nav:hover {
   background: #fff1eb;
-  color: #bd5d49;
+  color: #fb4d4f;
 }
 .nav a.item[aria-current=page],
 .nav a.item.kb-active,

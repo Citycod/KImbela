@@ -95,13 +95,13 @@
                 .bg-white { background-color: white; }
                 .bg-gray-50 { background-color: #f9fafb; }
                 .bg-gray-100 { background-color: #f3f4f6; }
-                .bg-blue-600 { background-color: #d97760; }
-                .bg-red-500 { background-color: #ec8d71; }
+                .bg-blue-600 { background-color: #fb4d4f; }
+                .bg-red-500 { background-color: #fb4d4f; }
                 .bg-green-500 { background-color: #10b981; }
                 .text-white { color: white; }
                 .text-gray-700 { color: #374151; }
                 .text-gray-500 { color: #6b7280; }
-                .text-blue-600 { color: #d97760; }
+                .text-blue-600 { color: #fb4d4f; }
                 .font-semibold { font-weight: 600; }
                 .font-bold { font-weight: 700; }
                 .rounded-lg { border-radius: 0.5rem; }
@@ -147,7 +147,7 @@
                 .cursor-pointer { cursor: pointer; }
                 .transition-colors { transition: color 0.15s ease; }
                 .hover\\:bg-gray-100:hover { background-color: #f3f4f6; }
-                .hover\\:bg-blue-700:hover { background-color: #bd5d49; }
+                .hover\\:bg-blue-700:hover { background-color: #fb4d4f; }
                 .space-x-2 > * + * { margin-left: 0.5rem; }
                 .space-x-3 > * + * { margin-left: 0.75rem; }
                 .space-y-2 > * + * { margin-top: 0.5rem; }
@@ -259,10 +259,10 @@
       }
 
       .reaction-option.like:hover {
-        color: #ec8d71;
+        color: #fb4d4f;
       }
       .reaction-option.love:hover {
-        color: #d97760;
+        color: #fb4d4f;
       }
       .reaction-option.care:hover {
         color: #f7b928;
@@ -282,10 +282,10 @@
 
       /* Active reaction styles */
       .like-btn.active-like {
-        color: #ec8d71;
+        color: #fb4d4f;
       }
       .like-btn.active-love {
-        color: #d97760;
+        color: #fb4d4f;
       }
       .like-btn.active-care {
         color: #f7b928;
@@ -449,8 +449,8 @@
     height: 16px;
     margin: 2px;
     border-radius: 50%;
-    border: 2px solid #ec8d71;
-    border-color: #ec8d71 transparent #ec8d71 transparent;
+    border: 2px solid #fb4d4f;
+    border-color: #fb4d4f transparent #fb4d4f transparent;
     animation: comment-loader-spin 1.2s linear infinite;
   }
 
@@ -477,7 +477,7 @@
     width: 4px;
     height: 4px;
     border-radius: 50%;
-    background: #ec8d71;
+    background: #fb4d4f;
     animation: comment-dots-bounce 1.4s ease-in-out infinite both;
   }
 
@@ -516,7 +516,7 @@
     top: 0;
     height: 100%;
     width: 20px;
-    background: linear-gradient(90deg, transparent, #ec8d71, transparent);
+    background: linear-gradient(90deg, transparent, #fb4d4f, transparent);
     animation: comment-line-slide 1.5s ease-in-out infinite;
   }
 
@@ -545,7 +545,7 @@
     top: 0;
     width: 8px;
     height: 12px;
-    background: #ec8d71;
+    background: #fb4d4f;
     border-radius: 8px 8px 0 0;
     transform: rotate(-45deg);
     transform-origin: 0 100%;
@@ -578,7 +578,7 @@
   }
 
   .comment-send-loader i {
-    color: #ec8d71;
+    color: #fb4d4f;
     animation: comment-send-rotate 1.2s ease-in-out infinite;
   }
 
@@ -1079,7 +1079,7 @@
         >
           <i
             class="bi bi-shop mr-3 text-lg group-hover:scale-110 group-hover:rotate-12 transition-all duration-300"
-            style="color: #ec8d71; animation: pulse-glow 2s infinite"
+            style="color: #fb4d4f; animation: pulse-glow 2s infinite"
           ></i>
           <span
             class="font-medium group-hover:text-orange-700 transition-colors duration-300"
@@ -1109,7 +1109,7 @@
           <i
             class="bi bi-heart-fill mr-3 text-lg group-hover:scale-110 group-hover:animate-bounce transition-all duration-300"
             style="
-              color: #ec8d71;
+              color: #fb4d4f;
               animation: heartbeat 1.5s ease-in-out infinite;
             "
           ></i>
@@ -1268,7 +1268,7 @@
       >
         <i
           class="bi bi-shop mr-3 text-lg group-hover:scale-110 group-hover:rotate-12 transition-all duration-300"
-          style="color: #ec8d71; animation: pulse-glow 2s infinite"
+          style="color: #fb4d4f; animation: pulse-glow 2s infinite"
         ></i>
         <span
           class="font-medium group-hover:text-orange-700 transition-colors duration-300"
@@ -1293,7 +1293,7 @@
         href="{{ url_for('match.requests') }}"
         class="sidebar-item flex items-center p-3 rounded-lg text-fb-text hover:bg-gradient-to-r hover:from-pink-50 hover:to-rose-50 transition-all duration-300 mb-2 group"
       >
-        <i class="bi bi-heart-fill mr-3 text-lg" style="color: #ec8d71"></i>
+        <i class="bi bi-heart-fill mr-3 text-lg" style="color: #fb4d4f"></i>
         <span class="font-medium">Boost Your Profile</span>
       </a>
 

@@ -19,7 +19,7 @@
     /* Default color used for the majority of the text content across the entire website */
     --heading-color: #6f3c63;
     /* Color for headings, subheadings and title throughout the website */
-    --accent-color: #ec8d71;
+    --accent-color: #fb4d4f;
     /* Accent color that represents your brand on the website. It's used for buttons, links, and other elements that need to stand out */
     --surface-color: #fffdfc;
     /* The surface color is used as a background of boxed elements within sections, such as cards, icon boxes, or other elements that require a visual separation from the global background. */
@@ -50,7 +50,7 @@ body.index-page {
     --background-color: #ffffff;
     --default-color: #010608;
     --heading-color: #011e2c;
-    --accent-color: #ec8d71;
+    --accent-color: #fb4d4f;
     --surface-color: #ffffff;
     --nav-color: #000000;
     --nav-hover-color: #000000;
@@ -119,7 +119,7 @@ h6 {
 
 .php-email-form .error-message {
     display: none;
-    background: #ec8d71;
+    background: #fb4d4f;
     color: #ffffff;
     text-align: left;
     padding: 15px;
@@ -1590,7 +1590,7 @@ section,
 .students-life-block .hero-image-wrapper .floating-card .card-icon {
     width: 50px;
     height: 50px;
-    background: linear-gradient(135deg, var(--accent-color), color-mix(in srgb, var(--accent-color), #ec8d71 30%));
+    background: linear-gradient(135deg, var(--accent-color), color-mix(in srgb, var(--accent-color), #fb4d4f 30%));
     border-radius: 12px;
     display: flex;
     align-items: center;
@@ -2674,7 +2674,7 @@ section,
     position: absolute;
     top: 15px;
     right: 15px;
-    background: linear-gradient(135deg, var(--accent-color), color-mix(in srgb, var(--accent-color), #ec8d71 30%));
+    background: linear-gradient(135deg, var(--accent-color), color-mix(in srgb, var(--accent-color), #fb4d4f 30%));
     color: var(--contrast-color);
     padding: 8px 12px;
     border-radius: 12px;
@@ -2721,7 +2721,7 @@ section,
 
 .events .event-item .event-details .event-category .badge.arts {
     background: linear-gradient(45deg, #fff1eb, #f8c0b0);
-    color: #984938cc;
+    color: #fb4d4fcc;
 }
 
 .events .event-item .event-details .event-category .badge.community {
@@ -4949,7 +4949,7 @@ section,
     left: 0;
     right: 0;
     height: 4px;
-    background: linear-gradient(45deg, var(--accent-color), color-mix(in srgb, var(--accent-color), #ec8d71 30%));
+    background: linear-gradient(45deg, var(--accent-color), color-mix(in srgb, var(--accent-color), #fb4d4f 30%));
     z-index: 1;
 }
 
@@ -4966,7 +4966,7 @@ section,
 .campus-facilities .facilities-grid .category-card .card-header .icon-wrapper {
     width: 80px;
     height: 80px;
-    background: linear-gradient(45deg, var(--accent-color), color-mix(in srgb, var(--accent-color), #ec8d71 20%));
+    background: linear-gradient(45deg, var(--accent-color), color-mix(in srgb, var(--accent-color), #fb4d4f 20%));
     border-radius: 50%;
     display: flex;
     align-items: center;
@@ -5214,7 +5214,7 @@ section,
     transform: translateX(-50%);
     width: 60px;
     height: 4px;
-    background: linear-gradient(45deg, var(--accent-color), color-mix(in srgb, var(--accent-color), #ec8d71 30%));
+    background: linear-gradient(45deg, var(--accent-color), color-mix(in srgb, var(--accent-color), #fb4d4f 30%));
     border-radius: 2px;
 }
 
@@ -8027,7 +8027,7 @@ section,
 }
 
 .terms-of-service .terms-grid .terms-card .card-content .restrictions-list .restriction-item i {
-    color: #bd5d49;
+    color: #fb4d4f;
     font-size: 1.1rem;
 }
 
@@ -8374,7 +8374,7 @@ section,
     width: 50px;
     height: 50px;
     border: 4px solid #e5e7eb;
-    border-top: 4px solid #ec8d71;
+    border-top: 4px solid #fb4d4f;
     border-radius: 50%;
     animation: spin 0.8s linear infinite;
     margin-bottom: 1rem;
@@ -8474,7 +8474,7 @@ section,
 
 .sidebar-item.active {
     background: #fff1eb;
-    color: #d97760;
+    color: #fb4d4f;
 }
 
 .sidebar-item i {
@@ -8702,7 +8702,7 @@ section,
     width: 40px;
     height: 40px;
     border: 3px solid #e5e7eb;
-    border-top: 3px solid #d97760;
+    border-top: 3px solid #fb4d4f;
     border-radius: 50%;
     animation: spin 1s linear infinite;
     margin-bottom: 1rem;
@@ -8754,7 +8754,7 @@ section,
 .btn-add-friend {
     width: 100%;
     padding: 0.5rem;
-    background: #d97760;
+    background: #fb4d4f;
     color: white;
     border: none;
     border-radius: 0.375rem;
@@ -8763,7 +8763,7 @@ section,
 }
 
 .btn-add-friend:hover {
-    background: #bd5d49;
+    background: #fb4d4f;
 }
 
 
@@ -9020,11 +9020,11 @@ textarea[name="post_content"],
 /* Gradient backgrounds */
 
 .gradient-primary {
-    background: linear-gradient(135deg, #ec8d71 0%, #bd5d49 100%);
+    background: linear-gradient(135deg, #fb4d4f 0%, #fb4d4f 100%);
 }
 
 .gradient-secondary {
-    background: linear-gradient(135deg, #f3a38e 0%, #ec8d71 100%);
+    background: linear-gradient(135deg, #f3a38e 0%, #fb4d4f 100%);
 }
 
 .gradient-success {
@@ -9550,14 +9550,14 @@ textarea[name="post_content"],
     font-size: 2.5rem;
     font-weight: 700;
     margin-bottom: 2rem;
-    color: #ec8d71;
+    color: #fb4d4f;
 }
 
 .loader-spinner {
     width: 50px;
     height: 50px;
     border: 4px solid #e5e7eb;
-    border-top: 4px solid #ec8d71;
+    border-top: 4px solid #fb4d4f;
     border-radius: 50%;
     animation: spin 0.8s linear infinite;
     margin-bottom: 1rem;
@@ -9724,7 +9724,7 @@ textarea[name="post_content"],
 }
 
 .tiny-loader.primary {
-    border-top-color: #d97760;
+    border-top-color: #fb4d4f;
 }
 
 .tiny-loader.success {
@@ -9732,7 +9732,7 @@ textarea[name="post_content"],
 }
 
 .tiny-loader.danger {
-    border-top-color: #ec8d71;
+    border-top-color: #fb4d4f;
 }
 
 .tiny-loader.warning {
@@ -9740,7 +9740,7 @@ textarea[name="post_content"],
 }
 
 .tiny-loader.purple {
-    border-top-color: #ec8d71;
+    border-top-color: #fb4d4f;
 }
 
 
@@ -9843,7 +9843,7 @@ textarea[name="post_content"],
     width: 2.5rem;
     height: 2.5rem;
     border: 2px solid rgba(0, 0, 0, 0.1);
-    border-top-color: #d97760;
+    border-top-color: #fb4d4f;
     border-radius: 50%;
     animation: spin 0.8s linear infinite;
 }
@@ -10337,7 +10337,7 @@ body {
 }
 
 .read-receipt {
-    background: #ec8d71 !important;
+    background: #fb4d4f !important;
 }
 
 .tick i {
@@ -10377,7 +10377,7 @@ body {
 /* Native Ad Styling */
 
 #nativeAd {
-    border-left: 4px solid #ec8d71;
+    border-left: 4px solid #fb4d4f;
     background: linear-gradient(135deg, #ffffff 0%, #fafafe 100%);
 }
 
@@ -10437,7 +10437,7 @@ body {
 
 .gradient-border {
     position: relative;
-    background: linear-gradient(135deg, #ec8d71 0%, #bd5d49 100%);
+    background: linear-gradient(135deg, #fb4d4f 0%, #fb4d4f 100%);
     padding: 2px;
     border-radius: 16px;
 }
@@ -10460,7 +10460,7 @@ body {
 
 .gradient-border {
     position: relative;
-    background: linear-gradient(135deg, #ec8d71 0%, #bd5d49 100%);
+    background: linear-gradient(135deg, #fb4d4f 0%, #fb4d4f 100%);
     padding: 2px;
     border-radius: 16px;
 }
@@ -10483,7 +10483,7 @@ body {
 
 .gradient-border {
     position: relative;
-    background: linear-gradient(135deg, #ec8d71 0%, #bd5d49 100%);
+    background: linear-gradient(135deg, #fb4d4f 0%, #fb4d4f 100%);
     padding: 2px;
     border-radius: 16px;
 }
@@ -10506,7 +10506,7 @@ body {
 
 .gradient-border {
     position: relative;
-    background: linear-gradient(135deg, #ec8d71 0%, #bd5d49 100%);
+    background: linear-gradient(135deg, #fb4d4f 0%, #fb4d4f 100%);
     padding: 2px;
     border-radius: 16px;
 }
@@ -10996,11 +10996,11 @@ body {
                                                     }
                                                     
                                                     .reaction-option.like:hover {
-                                                        color: #ec8d71;
+                                                        color: #fb4d4f;
                                                     }
                                                     
                                                     .reaction-option.love:hover {
-                                                        color: #d97760;
+                                                        color: #fb4d4f;
                                                     }
                                                     
                                                     .reaction-option.care:hover {
@@ -11025,11 +11025,11 @@ body {
                                                     /* Active reaction styles */
                                                     
                                                     .like-btn.active-like {
-                                                        color: #ec8d71;
+                                                        color: #fb4d4f;
                                                     }
                                                     
                                                     .like-btn.active-love {
-                                                        color: #d97760;
+                                                        color: #fb4d4f;
                                                     }
                                                     
                                                     .like-btn.active-care {
@@ -11210,8 +11210,8 @@ body {
                                                         height: 16px;
                                                         margin: 2px;
                                                         border-radius: 50%;
-                                                        border: 2px solid #ec8d71;
-                                                        border-color: #ec8d71 transparent #ec8d71 transparent;
+                                                        border: 2px solid #fb4d4f;
+                                                        border-color: #fb4d4f transparent #fb4d4f transparent;
                                                         animation: comment-loader-spin 1.2s linear infinite;
                                                     }
                                                     
@@ -11238,7 +11238,7 @@ body {
                                                         width: 4px;
                                                         height: 4px;
                                                         border-radius: 50%;
-                                                        background: #ec8d71;
+                                                        background: #fb4d4f;
                                                         animation: comment-dots-bounce 1.4s ease-in-out infinite both;
                                                     }
                                                     
@@ -11279,7 +11279,7 @@ body {
                                                         top: 0;
                                                         height: 100%;
                                                         width: 20px;
-                                                        background: linear-gradient(90deg, transparent, #ec8d71, transparent);
+                                                        background: linear-gradient(90deg, transparent, #fb4d4f, transparent);
                                                         animation: comment-line-slide 1.5s ease-in-out infinite;
                                                     }
                                                     
@@ -11308,7 +11308,7 @@ body {
                                                         top: 0;
                                                         width: 8px;
                                                         height: 12px;
-                                                        background: #ec8d71;
+                                                        background: #fb4d4f;
                                                         border-radius: 8px 8px 0 0;
                                                         transform: rotate(-45deg);
                                                         transform-origin: 0 100%;
@@ -11342,7 +11342,7 @@ body {
                                                     }
                                                     
                                                     .comment-send-loader i {
-                                                        color: #ec8d71;
+                                                        color: #fb4d4f;
                                                         animation: comment-send-rotate 1.2s ease-in-out infinite;
                                                     }
                                                     
@@ -11760,7 +11760,7 @@ body {
                                                         animation: modalAppear 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
                                                         box-shadow: 0 25px 50px -12px rgba(236, 72, 153, 0.5);
                                                         border: 3px solid;
-                                                        border-image: linear-gradient(45deg, #ec8d71, #fbbf24, #ec8d71) 1;
+                                                        border-image: linear-gradient(45deg, #fb4d4f, #fbbf24, #fb4d4f) 1;
                                                     }
                                                     
                                                     @keyframes modalAppear {
@@ -11861,7 +11861,7 @@ body {
                                                         border-radius: 1.5rem;
                                                         padding: 1.5rem;
                                                         border: 2px solid;
-                                                        border-image: linear-gradient(45deg, #fbbf24, #ec8d71) 1;
+                                                        border-image: linear-gradient(45deg, #fbbf24, #fb4d4f) 1;
                                                         transition: all 0.3s ease;
                                                         position: relative;
                                                         overflow: hidden;
@@ -11937,7 +11937,7 @@ body {
                                                         --input-font-size: 0.875rem;
                                                         --input-padding: 0.5rem;
                                                         --num-columns: 8;
-                                                        --outline-color: #ec8d71;
+                                                        --outline-color: #fb4d4f;
                                                     }
                                                     
                                                     emoji-picker:hover {
@@ -11980,7 +11980,7 @@ body {
                                                         --input-font-size: 0.875rem;
                                                         --input-padding: 0.5rem;
                                                         --num-columns: 8;
-                                                        --outline-color: #ec8d71;
+                                                        --outline-color: #fb4d4f;
                                                         /* Add these properties for black text */
                                                         --input-font-color: #000000;
                                                         /* Black text */
@@ -12280,7 +12280,7 @@ body {
                                                     
                                                     .messenger-header {
                                                         padding: 16px 20px;
-                                                        background: linear-gradient(135deg, #ec8d71 0%, #bd5d49 100%);
+                                                        background: linear-gradient(135deg, #fb4d4f 0%, #fb4d4f 100%);
                                                         color: white;
                                                         display: flex;
                                                         align-items: center;
@@ -12337,7 +12337,7 @@ body {
                                                     }
                                                     
                                                     .connection-status.disconnected {
-                                                        color: #ee937c;
+                                                        color: #fb4d4f;
                                                     }
                                                     /* Friends List */
                                                     
@@ -12446,7 +12446,7 @@ body {
                                                         position: absolute;
                                                         top: 12px;
                                                         right: 16px;
-                                                        background: #ec8d71;
+                                                        background: #fb4d4f;
                                                         color: white;
                                                         font-size: 11px;
                                                         font-weight: 600;
@@ -12782,7 +12782,7 @@ body {
                                                     }
                                                     
                                                     .input-btn.active {
-                                                        background: #ec8d71;
+                                                        background: #fb4d4f;
                                                         color: white;
                                                     }
                                                     
@@ -12809,7 +12809,7 @@ body {
                                                         height: 40px;
                                                         border-radius: 50%;
                                                         border: none;
-                                                        background: linear-gradient(135deg, #ec8d71 0%, #bd5d49 100%);
+                                                        background: linear-gradient(135deg, #fb4d4f 0%, #fb4d4f 100%);
                                                         color: white;
                                                         cursor: pointer;
                                                         display: flex;
@@ -12868,7 +12868,7 @@ body {
                                                     
                                                     .gif-search:focus {
                                                         outline: none;
-                                                        border-color: #ec8d71;
+                                                        border-color: #fb4d4f;
                                                     }
                                                     
                                                     .gif-grid {
@@ -12924,7 +12924,7 @@ body {
                                                         width: 40px;
                                                         height: 40px;
                                                         border: 3px solid #e2e8f0;
-                                                        border-top-color: #ec8d71;
+                                                        border-top-color: #fb4d4f;
                                                         border-radius: 50%;
                                                         animation: spin 1s linear infinite;
                                                         margin-bottom: 16px;
@@ -12961,7 +12961,7 @@ body {
                                                     
                                                     .btn-primary {
                                                         padding: 10px 20px;
-                                                        background: linear-gradient(135deg, #ec8d71 0%, #bd5d49 100%);
+                                                        background: linear-gradient(135deg, #fb4d4f 0%, #fb4d4f 100%);
                                                         color: white;
                                                         border: none;
                                                         border-radius: 20px;
@@ -13019,7 +13019,7 @@ body {
                                                     }
                                                     
                                                     .context-menu-item.danger {
-                                                        color: #ec8d71;
+                                                        color: #fb4d4f;
                                                     }
                                                     
                                                     .context-menu-item.danger:hover {
@@ -13244,7 +13244,7 @@ body {
                                                     /* Debug: Add visible borders to see if sidebars are present */
                                                     
                                                     .debug-sidebar {
-                                                        border: 3px solid #ec8d71 !important;
+                                                        border: 3px solid #fb4d4f !important;
                                                         background: rgba(236, 141, 113, 0.1) !important;
                                                     }
                                                     /* Ensure messenger doesn't auto-open on page load */
@@ -13663,7 +13663,7 @@ body {
                                                         left: 0;
                                                         width: 16px;
                                                         height: 16px;
-                                                        border: 2px solid #ec8d71;
+                                                        border: 2px solid #fb4d4f;
                                                         border-top-color: transparent;
                                                         border-radius: 50%;
                                                         animation: spin 1s linear infinite;
@@ -13958,7 +13958,7 @@ body {
                                                     .message-bubble.received .message-file a {
                                                         background: white;
                                                         border-color: #e5e7eb;
-                                                        color: #ec8d71;
+                                                        color: #fb4d4f;
                                                     }
                                                     
                                                     .message-file a:hover {
@@ -14232,16 +14232,16 @@ body {
    ============================================ */
 
 :root {
-  --kb-primary: #bd5d49;
-  --kb-primary-light: #ec8d71;
-  --kb-primary-dark: #984938;
+  --kb-primary: #fb4d4f;
+  --kb-primary-light: #fb4d4f;
+  --kb-primary-dark: #fb4d4f;
   --kb-primary-50: #fff1eb;
   --kb-primary-100: #ffe1d8;
   --kb-primary-200: #f8c0b0;
-  --kb-primary-600: #bd5d49;
-  --kb-primary-700: #984938;
+  --kb-primary-600: #fb4d4f;
+  --kb-primary-700: #fb4d4f;
   --kb-primary-800: #5b21b6;
-  --kb-accent: #ec8d71;
+  --kb-accent: #fb4d4f;
   --kb-bg: #f8f7fc;
   --kb-card: #ffffff;
   --kb-border: #e8e5f0;
@@ -14776,13 +14776,13 @@ nav .searching .search_input:focus {
 }
 
 .kb-composer-btn.photo i { color: #10b981; }
-.kb-composer-btn.video i { color: #ec8d71; }
-.kb-composer-btn.live i { color: #ec8d71; }
-.kb-composer-btn.gif i { color: #d97760; }
+.kb-composer-btn.video i { color: #fb4d4f; }
+.kb-composer-btn.live i { color: #fb4d4f; }
+.kb-composer-btn.gif i { color: #fb4d4f; }
 .kb-composer-btn.poll i { color: #f59e0b; }
-.kb-composer-btn.feeling i { color: #ec8d71; }
-.kb-composer-btn.live { color: #ec8d71; background: #fff1eb; }
-.kb-composer-btn.gif { color: #bd5d49; background: #fff1eb; }
+.kb-composer-btn.feeling i { color: #fb4d4f; }
+.kb-composer-btn.live { color: #fb4d4f; background: #fff1eb; }
+.kb-composer-btn.gif { color: #fb4d4f; background: #fff1eb; }
 
 .kb-post-btn {
   padding: 0.55rem 1.5rem;
