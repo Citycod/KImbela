@@ -192,56 +192,13 @@ const MobileFeedAds = {
     },
 
     renderCard(candidate, index) {
-        const variantClassMap = {
-            sidebar: 'sidebar-ad-banner',
-            vertical: 'vertical-ad-banner',
-            spotlight: 'right-ad-banner-2'
-        };
-        const variantClass = variantClassMap[candidate.key] || 'sidebar-ad-banner';
-        const href = candidate.href || '#';
-        const adIdAttr = candidate.ad_id ? `data-ad-id="${candidate.ad_id}"` : '';
-        const hasBanner = Boolean(candidate.banner?.image_url);
-        const title = candidate.banner?.title || candidate.headline;
-        const ctaHref = href;
-        const iconMap = {
-            sidebar: 'bi bi-megaphone-fill',
-            vertical: 'bi bi-stars',
-            spotlight: 'bi bi-lightning-charge-fill'
-        };
-        const iconClass = iconMap[candidate.key] || 'bi bi-megaphone-fill';
-
+        const banner = candidate.banner;
+        if (!banner?.image_url) return '';
         return `
-            <div class="mobile-feed-ad-slot lg:hidden my-5" data-mobile-feed-ad-slot="true">
-                <div class="${variantClass} ${hasBanner ? 'has-dashboard-ad' : ''}">
-                    ${hasBanner ? `
-                        <a
-                            class="dashboard-ad-link"
-                            href="${href}"
-                            target="_blank"
-                            rel="noopener"
-                            ${adIdAttr}
-                            data-mobile-feed-ad-click="true"
-                            data-mobile-feed-ad-index="${index}"
-                        >
-                            ${this.renderMedia(candidate)}
-                        </a>
-                    ` : `
-                        <div class="sidebar-ad-badge">${candidate.label}</div>
-                        <div class="sidebar-ad-icon" aria-hidden="true">
-                            <i class="${iconClass}"></i>
-                        </div>
-                        <h3>${title}</h3>
-                        <p>${candidate.copy}</p>
-                        <a
-                            class="sidebar-ad-cta"
-                            href="${ctaHref}"
-                            data-mobile-feed-ad-click="true"
-                            data-mobile-feed-ad-index="${index}"
-                        >
-                            ${candidate.cta}
-                        </a>
-                    `}
-                </div>
+            <div class="mobile-feed-ad-slot feed-scroll-banner my-5" data-mobile-feed-ad-slot="true">
+                <a class="feed-scroll-banner-link" href="${candidate.href}" aria-label="${banner.title}" data-mobile-feed-ad-index="${index}">
+                    <img src="${banner.image_url}" alt="${banner.title}" loading="lazy" />
+                </a>
             </div>
         `;
     },
@@ -301,10 +258,6 @@ const MobileFeedAds = {
         if (!feed) return;
 
         this.clearExisting(feed);
-
-        if (!this.isMobileViewport()) {
-            return;
-        }
 
         const postCards = [...feed.children].filter(child => child.classList?.contains('post-card'));
         const candidates = this.getCandidates();

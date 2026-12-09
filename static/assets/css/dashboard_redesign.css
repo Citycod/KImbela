@@ -3621,3 +3621,23 @@ html.drawer-open body {
     transition: none !important;
   }
 }
+
+/* Community banner shown at spaced intervals in the post feed on all screens. */
+.feed-scroll-banner {
+  width: 100%;
+  margin: 1.5rem 0;
+}
+.feed-scroll-banner-link,
+.feed-scroll-banner-link img {
+  display: block;
+  width: 100%;
+}
+.feed-scroll-banner-link {
+  overflow: hidden;
+  border-radius: 1rem;
+}
+.feed-scroll-banner-link img {
+  height: auto;
+  aspect-ratio: 8 / 3;
+  object-fit: contain;
+}
