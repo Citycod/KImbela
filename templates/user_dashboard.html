@@ -360,42 +360,42 @@ placement='dashboard-top') %}
 
       <div class="kb-carousel-track-wrapper">
         <div class="kb-carousel-track track">
-          <!-- Slide 1: Welcome to Kimbela! -->
-          <div class="kb-carousel-slide kb-carousel-slide-welcome kb-carousel-slide-artwork slide" role="group" aria-roledescription="slide" aria-label="1 of 2: Welcome to Kimbela">
-            <button type="button" class="kb-carousel-full-link" onclick="window.openModal('postModal')" aria-label="Welcome to Kimbela! Meet. Connect. Belong. Start Posting">
-              <img src="{{ url_for('static', filename='assets/img/banner-welcome.jpg') }}" alt="Welcome to Kimbela - Meet. Connect. Belong." class="kb-carousel-full-img" loading="eager" />
-              <span class="sr-only">Welcome to Kimbela! Connect, share and be part of something bigger. Start Posting &rarr;</span>
-            </button>
+          <!-- Slide 1: Meet people in the community -->
+          <div class="kb-carousel-slide kb-carousel-slide-welcome kb-carousel-slide-artwork slide" role="group" aria-roledescription="slide" aria-label="1: Connect with amazing people">
+            <a href="{{ url_for('user.groups_page') }}" class="kb-carousel-full-link" aria-label="Explore Kimbela members">
+              <img src="{{ url_for('static', filename='assets/img/banner-connect-people.jpeg') }}" alt="Connect with amazing people on Kimbela" class="kb-carousel-full-img" loading="eager" />
+            </a>
           </div>
 
           <!-- Slide 2: Advertise on Kimbela -->
-          <div class="kb-carousel-slide kb-carousel-slide-ad {% if not top_banner_new %}kb-carousel-slide-artwork{% endif %} slide" role="group" aria-roledescription="slide" aria-label="2 of 2: Advertise on Kimbela">
-            {% if top_banner_new %}
+          <div class="kb-carousel-slide kb-carousel-slide-ad kb-carousel-slide-artwork slide" role="group" aria-roledescription="slide" aria-label="2: Advertise on Kimbela">
+            <a href="{{ url_for('payments.dashboard_ad_package', placement='dashboard-top') }}" class="kb-carousel-full-link" aria-label="Advertise on Kimbela">
+              <img src="{{ url_for('static', filename='assets/img/banner-advertise-community.jpeg') }}" alt="Advertise on Kimbela and reach our growing community" class="kb-carousel-full-img" loading="lazy" />
+            </a>
+          </div>
+
+          <!-- Slide 3: Seasonal greeting -->
+          <div class="kb-carousel-slide kb-carousel-slide-artwork slide" role="group" aria-roledescription="slide" aria-label="3: Season's greetings from Kimbela">
+            <div class="kb-carousel-full-link" aria-label="Season's greetings from Kimbela">
+              <img src="{{ url_for('static', filename='assets/img/banner-season-greetings.jpeg') }}" alt="Kimbela wishes you joy, peace and happiness this season" class="kb-carousel-full-img" loading="lazy" />
+            </div>
+          </div>
+
+          {% if top_banner_new %}
+          <!-- Keep an active paid placement visible alongside the community banners. -->
+          <div class="kb-carousel-slide kb-carousel-slide-ad slide" role="group" aria-roledescription="slide" aria-label="4: Sponsored advertisement">
             <div class="kb-carousel-decor-wave" aria-hidden="true"></div>
             <div class="kb-carousel-content cap">
               <span class="kb-hero-pill sp" style="display:none">SPONSORED</span>
               <h2 class="kb-carousel-title kb-hero-title">{{ top_banner_new.title }}</h2>
-              {% if top_banner_new.description %}
-              <p class="kb-carousel-desc kb-hero-desc">{{ top_banner_new.description }}</p>
-              {% endif %}
-              <a href="{{ top_banner_url_new }}" class="kb-carousel-cta kb-hero-cta cta" target="_blank" rel="noopener">
-                {{ top_banner_new.call_to_action if top_banner_new.call_to_action else 'Start Advertising →' }}
-              </a>
+              {% if top_banner_new.description %}<p class="kb-carousel-desc kb-hero-desc">{{ top_banner_new.description }}</p>{% endif %}
+              <a href="{{ top_banner_url_new }}" class="kb-carousel-cta kb-hero-cta cta" target="_blank" rel="noopener">{{ top_banner_new.call_to_action or 'Learn More' }}</a>
             </div>
             <div class="kb-carousel-visual kb-hero-image">
-              {% if top_banner_new.image_url %}
-              <div class="kb-carousel-friends-wrap">
-                <img src="{{ top_banner_new.image_url }}" alt="{{ top_banner_new.title }}" class="kb-carousel-friends-img" loading="eager" />
-              </div>
-              {% endif %}
+              {% if top_banner_new.image_url %}<div class="kb-carousel-friends-wrap"><img src="{{ top_banner_new.image_url }}" alt="{{ top_banner_new.title }}" class="kb-carousel-friends-img" loading="lazy" /></div>{% endif %}
             </div>
-            {% else %}
-            <a href="{{ top_banner_url_new }}" class="kb-carousel-full-link" aria-label="Advertise on Kimbela - Promote Your Business Today! Start Advertising">
-              <img src="{{ url_for('static', filename='assets/img/banner-advertise-slide-2.jpeg') }}" alt="Advertise on Kimbela and reach our growing community" class="kb-carousel-full-img" loading="eager" />
-              <span class="sr-only">Advertise on Kimbela. Reach thousands of customers and grow your business today. Start Advertising →</span>
-            </a>
-            {% endif %}
           </div>
+          {% endif %}
         </div>
       </div>
 
@@ -403,6 +403,8 @@ placement='dashboard-top') %}
       <div class="kb-carousel-dots" role="tablist" aria-label="Slide dots">
         <button type="button" class="kb-carousel-dot dot active" role="tab" aria-selected="true" aria-label="Go to slide 1"></button>
         <button type="button" class="kb-carousel-dot dot" role="tab" aria-selected="false" aria-label="Go to slide 2"></button>
+        <button type="button" class="kb-carousel-dot dot" role="tab" aria-selected="false" aria-label="Go to slide 3"></button>
+        {% if top_banner_new %}<button type="button" class="kb-carousel-dot dot" role="tab" aria-selected="false" aria-label="Go to slide 4"></button>{% endif %}
       </div>
     </div>
 

@@ -597,15 +597,15 @@ nav #searchContainer.search,
 .kb-carousel-track {
   display: flex;
   transition: transform 0.5s cubic-bezier(0.25, 1, 0.5, 1);
-  width: 200%;
+  width: 300%;
   will-change: transform;
 }
 
 .kb-carousel-slide {
-  flex: 0 0 50%;
-  width: 50%;
-  max-width: 50%;
-  min-width: 50%;
+  flex: 0 0 33.333333%;
+  width: 33.333333%;
+  max-width: 33.333333%;
+  min-width: 33.333333%;
   display: flex;
   align-items: center;
   justify-content: space-between;

@@ -370,7 +370,7 @@ test('welcome carousel auto-slides on interval and ignores touch hover pauses', 
 
   assert.equal(activeTimers.size, 1);
   const [firstTimer] = Array.from(activeTimers.values());
-  assert.equal(firstTimer.ms, 4000);
+  assert.equal(firstTimer.ms, 2800);
 
   // Touch pointerenter must NOT stop auto-sliding
   container.dispatch('pointerenter', { pointerType: 'touch' });

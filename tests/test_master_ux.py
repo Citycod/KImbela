@@ -34,7 +34,7 @@ def test_social_bell_uses_server_destination_instead_of_actor_profile():
 
 def test_deep_link_focus_and_polish_assets_load_once():
     base = (PROJECT_ROOT / "templates" / "base.html").read_text()
-    dashboard = (PROJECT_ROOT / "templates" / "user_dashboard.html").read_text()
+    dashboard = (PROJECT_ROOT / "templates" / "user_dashboard.html").read_text(encoding="utf-8")
 
     assert base.count("assets/js/deep_link_focus.js") == 1
     assert dashboard.count("assets/css/dashboard_redesign.css") == 1
@@ -43,7 +43,7 @@ def test_deep_link_focus_and_polish_assets_load_once():
 
 
 def test_dashboard_header_and_feed_use_shared_color_polish_hooks():
-    dashboard = (PROJECT_ROOT / "templates" / "user_dashboard.html").read_text()
+    dashboard = (PROJECT_ROOT / "templates" / "user_dashboard.html").read_text(encoding="utf-8")
     partial = (PROJECT_ROOT / "templates" / "_posts_partial.html").read_text()
     css = (
         PROJECT_ROOT / "static" / "assets" / "css" / "dashboard_redesign.css"
@@ -72,7 +72,7 @@ def test_dashboard_header_and_feed_use_shared_color_polish_hooks():
 
 
 def test_dashboard_composer_actions_use_one_safe_initialization_path():
-    dashboard = (PROJECT_ROOT / "templates" / "user_dashboard.html").read_text()
+    dashboard = (PROJECT_ROOT / "templates" / "user_dashboard.html").read_text(encoding="utf-8")
     dashboard_js = (
         PROJECT_ROOT / "static" / "assets" / "js" / "dashboard.js"
     ).read_text()
@@ -110,7 +110,7 @@ def test_group_discovery_uses_direct_links_and_bounded_full_page_load():
 
 
 def test_desktop_header_actions_render_once_in_the_required_order():
-    dashboard = (PROJECT_ROOT / "templates" / "user_dashboard.html").read_text()
+    dashboard = (PROJECT_ROOT / "templates" / "user_dashboard.html").read_text(encoding="utf-8")
     header = dashboard.split("<nav", 1)[1].split("</nav>", 1)[0]
 
     gift = header.index('id="birthdayShortcut"')
@@ -137,7 +137,7 @@ def test_desktop_header_actions_render_once_in_the_required_order():
 
 
 def test_messenger_close_icon_is_black_without_changing_its_handler():
-    dashboard = (PROJECT_ROOT / "templates" / "user_dashboard.html").read_text()
+    dashboard = (PROJECT_ROOT / "templates" / "user_dashboard.html").read_text(encoding="utf-8")
     messenger = dashboard.split('id="messengerPopup"', 1)[1].split(
         "<!-- Friends List -->", 1
     )[0]
@@ -147,7 +147,7 @@ def test_messenger_close_icon_is_black_without_changing_its_handler():
 
 
 def test_upcoming_birthday_control_is_removed_without_removing_birthday_ui():
-    dashboard = (PROJECT_ROOT / "templates" / "user_dashboard.html").read_text()
+    dashboard = (PROJECT_ROOT / "templates" / "user_dashboard.html").read_text(encoding="utf-8")
     assert "View All Upcoming Birthdays" not in dashboard
     assert "View Upcoming Birthday" not in dashboard
     assert 'id="birthdayNotificationPopup"' in dashboard
@@ -155,7 +155,7 @@ def test_upcoming_birthday_control_is_removed_without_removing_birthday_ui():
 
 
 def test_promotional_carousel_has_both_slides_and_resilient_controls():
-    dashboard = (PROJECT_ROOT / "templates" / "user_dashboard.html").read_text()
+    dashboard = (PROJECT_ROOT / "templates" / "user_dashboard.html").read_text(encoding="utf-8")
     css = (
         PROJECT_ROOT / "static" / "assets" / "css" / "dashboard_redesign.css"
     ).read_text()
@@ -166,27 +166,18 @@ def test_promotional_carousel_has_both_slides_and_resilient_controls():
     assert 'class="kb-carousel-arrow next"' in dashboard
     assert 'class="kb-carousel-dots"' in dashboard
 
-    # Slide 1: Welcome banner artwork
-    assert 'kb-carousel-slide-welcome' in dashboard
-    assert 'Welcome to Kimbela!' in dashboard
-    assert 'Connect, share and be part of something bigger.' in dashboard
-    assert 'Start Posting &rarr;' in dashboard
-    assert 'assets/img/banner-welcome.jpg' in dashboard
-
-    # Slide 2: Advertise banner artwork
+    # Three supplied community banners and the optional paid placement
+    for name in ("banner-connect-people.jpeg", "banner-advertise-community.jpeg", "banner-season-greetings.jpeg"):
+        assert f"assets/img/{name}" in dashboard
+        assert (PROJECT_ROOT / "static" / "assets" / "img" / name).is_file()
     assert 'kb-carousel-slide-ad' in dashboard
-    assert 'Advertise on Kimbela' in dashboard
-    assert 'Reach thousands of customers and grow your business today.' in dashboard
-    assert 'Start Advertising →' in dashboard
-    assert 'assets/img/banner-advertise-wide.jpg' in dashboard
-    assert 'assets/img/banner-marketplace.jpg' in dashboard
-    assert 'assets/img/banner-matchmaking.jpg' in dashboard
-    assert 'assets/img/banner-advertise-square.jpg' in dashboard
+    assert '{% if top_banner_new %}' in dashboard
+    assert 'Go to slide 3' in dashboard
 
     # CSS track & slide dimensioning for smooth hardware-accelerated transitions
     assert ".kb-carousel-track {" in css
-    assert "width: 200%;" in css
-    assert "flex: 0 0 50%;" in css
+    assert "width: 300%;" in css
+    assert "flex: 0 0 33.333333%;" in css
     assert ".kb-carousel-full-img {" in css
     assert "aspect-ratio: 8 / 3 !important;" in css
 
