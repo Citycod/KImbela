@@ -660,12 +660,7 @@
         gender: 'all',
         age_min: 18,
         age_max: 65,
-        locations: [],
-        interests: [],
-        education: [],
-        occupation: [],
-        relationship: [],
-        language: 'all'
+        locations: []
       }
     };
 
@@ -697,6 +692,7 @@
           },
           body: JSON.stringify({
             campaign_id: data.campaign_id,
+            checkout_token: data.checkout_token,
             contact_name: contactName,
             contact_email: contactEmail,
             contact_company: contactCompany,

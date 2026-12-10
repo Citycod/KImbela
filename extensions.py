@@ -7,6 +7,8 @@ from flask_login import LoginManager
 from flask_wtf.csrf import CSRFProtect
 from flask_caching import Cache
 from flask_socketio import SocketIO
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
 
 from resend_mail import ResendMail
 
@@ -17,6 +19,7 @@ login_manager = LoginManager()
 mail = ResendMail()
 csrf = CSRFProtect()
 cache = Cache()
+limiter = Limiter(key_func=get_remote_address, default_limits=[])
 
 # FIXED: Use eventlet for true WebSocket support
 socketio_kwargs = dict(

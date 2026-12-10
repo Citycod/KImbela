@@ -681,8 +681,16 @@
                         class="inline-flex rounded-full px-3 py-1 text-[10px] font-semibold uppercase {{ campaign_badge }}"
                         >{{ campaign.status }}</span
                       >
+                      {% if campaign.status == 'rejected' and campaign.payment_status == 'paid' %}
+                      <p class="mt-1 text-xs font-semibold text-slate-600">Refund due</p>
+                      <p class="mt-1 text-xs text-slate-500">{{ campaign.rejection_reason }}</p>
+                      {% endif %}
                     </td>
                     <td class="py-4">
+                      {% if campaign.status == 'in_review' and campaign.payment_status == 'paid' %}
+                      <button class="rounded-lg border px-3 py-1 text-xs font-medium" onclick="reviewAdCampaign({{ campaign.id }}, 'approve')">Approve</button>
+                      <button class="rounded-lg border px-3 py-1 text-xs font-medium" onclick="reviewAdCampaign({{ campaign.id }}, 'reject')">Reject</button>
+                      {% endif %}
                       <button
                         class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1 text-xs font-medium text-rose-600 hover:bg-rose-100"
                         onclick="deleteAdCampaign({{ campaign.id }})"
@@ -822,7 +830,7 @@
       }
 
       async function deleteAdCampaign(campaignId) {
-        if (!confirm("Delete this user ad campaign permanently?")) {
+        if (!confirm("Remove this user ad campaign? Paid campaigns will be archived.")) {
           return;
         }
         const response = await fetch(`/admin/ad_campaigns/${campaignId}/delete`, {
@@ -845,6 +853,22 @@
         if (row) {
           row.remove();
         }
+      }
+
+      async function reviewAdCampaign(campaignId, decision) {
+        const reason = decision === 'reject' ? prompt('Reason for rejection:') : null;
+        if (decision === 'reject' && !reason?.trim()) return;
+        const response = await fetch(`/admin/ad_campaigns/${campaignId}/${decision}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.csrfToken || '' },
+          body: JSON.stringify(decision === 'reject' ? { reason: reason.trim() } : {}),
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) {
+          alert(data.error || 'Unable to review campaign');
+          return;
+        }
+        window.location.reload();
       }
     </script>
 {% endblock %}

@@ -15,7 +15,7 @@ from werkzeug.utils import safe_join
 from utils.social_preview import is_public_post_share_request
 
 # Import extensions (make sure socketio is initialized with threading)
-from extensions import db, bcrypt, login_manager, mail, csrf, cache, socketio
+from extensions import db, bcrypt, login_manager, mail, csrf, cache, socketio, limiter
 
 load_dotenv()
 
@@ -269,6 +269,7 @@ def create_app():
 
     # ========== INITIALIZE EXTENSIONS ==========
     csrf.init_app(app)
+    limiter.init_app(app)
     cache.init_app(app)
     db.init_app(app)
     bcrypt.init_app(app)

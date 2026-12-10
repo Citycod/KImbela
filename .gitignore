@@ -1,5 +1,8 @@
 __pycache__/
 *.pyc
+cookies.txt
+app.log
+app.log.1
 .env
 venv
 .env

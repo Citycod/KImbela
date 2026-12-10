@@ -1388,6 +1388,11 @@ class AdCampaign(db.Model):
     payment_gateway = db.Column(db.String(20))
     payment_id = db.Column(db.String(255))
     currency = db.Column(db.String(3), default="USD")
+    paid_at = db.Column(db.DateTime)
+    reviewed_at = db.Column(db.DateTime)
+    reviewed_by = db.Column(db.Integer)
+    rejection_reason = db.Column(db.Text)
+    impressions_purchased = db.Column(db.Integer)
 
     # Targeting fields
     target_gender = db.Column(db.Text)  # JSON string of genders
@@ -1502,6 +1507,19 @@ class PaymentTransaction(db.Model):
         foreign_keys=[matchmaking_request_id],
         backref=db.backref("payment_transactions", lazy=True),
     )
+
+
+class AdEvent(db.Model):
+    __tablename__ = "ad_events"
+
+    id = db.Column(db.Integer, primary_key=True)
+    campaign_id = db.Column(db.Integer, db.ForeignKey("ad_campaigns.id"), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    event_type = db.Column(db.String(12), nullable=False)
+    placement = db.Column(db.String(50), nullable=False)
+    time_bucket = db.Column(db.DateTime, nullable=False)
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+    __table_args__ = (db.UniqueConstraint("campaign_id", "user_id", "event_type", "placement", "time_bucket", name="uq_ad_event_bucket"),)
 
 
 class AdPackage(db.Model):

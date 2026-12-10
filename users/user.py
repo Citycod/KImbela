@@ -34,6 +34,8 @@ from models import (
     UserSession,
 )
 from payments.pricing import PROFILE_BOOST_PRICE_USD
+from ads.security import safe_destination_url, safe_media_url
+from ads.delivery import eligible_campaigns, pick
 
 from datetime import datetime, timezone
 import humanize
@@ -645,28 +647,19 @@ def calculate_age(birth_date):
 
 def get_banner_ad_by_placement(placement):
     current_time = utcnow()
-    banner_ad = (
-        AdCampaign.query.filter(
-            AdCampaign.status == "active",
-            AdCampaign.start_date <= current_time,
-            AdCampaign.end_date >= current_time,
-            AdCampaign.placement == placement,
-        )
-        .order_by(AdCampaign.budget.desc())
-        .first()
-    )
+    banner_ad = next(iter(pick(eligible_campaigns(current_user if current_user.is_authenticated else None, [placement], current_time), 1)), None)
     if not banner_ad:
         return None
 
     media_url = (
-        banner_ad.image
+        safe_media_url(banner_ad.image)
         or "https://via.placeholder.com/1600x400/0f172a/ffffff?text=Kimbela+Ad"
     )
     return {
         "id": banner_ad.id,
         "title": banner_ad.title or "Featured Offer",
         "image_url": media_url,
-        "target_url": banner_ad.target_url or "#",
+        "target_url": safe_destination_url(banner_ad.target_url),
     }
 
 
@@ -1214,27 +1207,12 @@ def get_dashboard_friend_request_states(user_id, suggestion_ids, friend_ids):
 
 
 def get_dashboard_banner_campaigns(current_time):
-    """Return the highest-budget eligible campaign for each dashboard placement."""
-    campaigns = (
-        AdCampaign.query.filter(
-            AdCampaign.status == "active",
-            AdCampaign.start_date <= current_time,
-            AdCampaign.end_date >= current_time,
-            AdCampaign.placement.in_(DASHBOARD_AD_PLACEMENTS.values()),
-        )
-        .order_by(AdCampaign.budget.desc())
-        .all()
-    )
-
-    campaign_by_placement = {}
-    for campaign in campaigns:
-        campaign_by_placement.setdefault(campaign.placement, campaign)
-
-    return {
-        key: campaign_by_placement[placement]
-        for key, placement in DASHBOARD_AD_PLACEMENTS.items()
-        if placement in campaign_by_placement
-    }
+    candidates = eligible_campaigns(current_user if current_user.is_authenticated else None, DASHBOARD_AD_PLACEMENTS.values(), current_time)
+    by_placement = {}
+    for key, placement in DASHBOARD_AD_PLACEMENTS.items():
+        chosen = pick([ad for ad in candidates if ad.placement == placement], 1)
+        if chosen: by_placement[key] = chosen[0]
+    return by_placement
 
 
 def get_active_sponsored_items_for_user(viewer, current_time=None):
@@ -1263,26 +1241,7 @@ def get_active_sponsored_items_for_user(viewer, current_time=None):
         )
 
     # 1. Eligible Ad Campaigns
-    payment_filter = AdCampaign.payment_status.in_(["completed", "paid"])
-    if current_app.config.get("TESTING") and not current_app.config.get("STRICT_AD_PAYMENTS"):
-        payment_filter = or_(
-            payment_filter,
-            AdCampaign.payment_status.is_(None),
-            AdCampaign.payment_status == "pending",
-        )
-
-    campaigns = (
-        AdCampaign.query.filter(
-            AdCampaign.status == "active",
-            payment_filter,
-            AdCampaign.start_date <= current_time,
-            AdCampaign.end_date >= current_time,
-            or_(AdCampaign.placement.is_(None), AdCampaign.placement == "sponsored"),
-        )
-        .order_by(AdCampaign.budget.desc(), AdCampaign.id.desc())
-        .limit(6)
-        .all()
-    )
+    campaigns = pick(eligible_campaigns(viewer, ["sponsored"], current_time), 10000)
 
     matched_campaigns = []
     for ad in campaigns:
@@ -1327,9 +1286,9 @@ def get_active_sponsored_items_for_user(viewer, current_time=None):
                 "item_type": "campaign",
                 "title": ad.title or "Special Offer",
                 "description": ad.description or "",
-                "image_url": ad.image
+                "image_url": safe_media_url(ad.image)
                 or "https://via.placeholder.com/600x300/4F46E5/FFFFFF?text=Sponsored+Ad",
-                "target_url": ad.target_url or "#",
+                "target_url": safe_destination_url(ad.target_url),
                 "call_to_action": ad.call_to_action or "Learn More",
                 "badge": "Sponsored",
                 "sponsor_name": sponsor_name,
@@ -1944,7 +1903,7 @@ def user_dashboard():
     for key, banner_ad in get_dashboard_banner_campaigns(current_time).items():
         placement = DASHBOARD_AD_PLACEMENTS[key]
         media_url = (
-            banner_ad.image
+            safe_media_url(banner_ad.image)
             or "https://via.placeholder.com/1200x600/0f172a/ffffff?text=Kimbela+Ad"
         )
         video_mime = get_video_mime(media_url)
@@ -1963,7 +1922,7 @@ def user_dashboard():
             "image_url": media_url,
             "media_type": media_type,
             "video_mime": video_mime,
-            "target_url": banner_ad.target_url or "#",
+            "target_url": safe_destination_url(banner_ad.target_url),
         }
 
     ads_data = [

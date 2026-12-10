@@ -1,4 +1,3 @@
-from time_utils import utcnow
 # payment_service_ad.py
 import json
 from flask import url_for
@@ -7,6 +6,8 @@ from models import PaymentTransaction, AdCampaign, User
 import time
 from datetime import datetime, timedelta
 import logging
+from decimal import Decimal, InvalidOperation
+from time_utils import utcnow
 
 logger = logging.getLogger(__name__)
 
@@ -31,8 +32,10 @@ class AdCampaignPaymentService:
         return self.base._send_email(subject, recipient, html_body)
 
     def create_ad_campaign_payment(self, user, campaign, currency="USD", gateway="flutterwave"):
-        """Create payment for ad campaigns using Flutterwave or Paystack"""
+        """Create a Flutterwave checkout for an ad campaign."""
         try:
+            if gateway != "flutterwave":
+                return {"success": False, "error": "Unsupported ad payment gateway"}
             currency = self.base.normalize_currency(currency)
             print(f"🟡 [AD PAYMENT] Starting payment for campaign: {campaign.id}, Gateway: {gateway}")
             
@@ -318,60 +321,95 @@ class AdCampaignPaymentService:
             import traceback
 
             print(f"🔴 [AD PAYMENT] Traceback: {traceback.format_exc()}")
-            return {"success": False, "error": f"Payment processing error: {str(e)}"}
+            return {"success": False, "error": "Payment processing error"}
 
-    def handle_ad_payment_success(self, transaction_id, payment_data=None):
-        """Handle successful ad campaign payment"""
+    def handle_ad_payment_success(self, transaction_id, verification_data=None):
+        """Activate an ad only after independently verifying its exact payment."""
         try:
-            transaction = PaymentTransaction.query.get(transaction_id)
-            if not transaction:
+            transaction = PaymentTransaction.query.filter_by(id=transaction_id).populate_existing().with_for_update().first()
+            if not transaction or transaction.transaction_type != "ad_campaign" or transaction.gateway != "flutterwave":
+                return False
+            campaign = AdCampaign.query.filter_by(
+                id=transaction.campaign_id, user_id=transaction.user_id
+            ).populate_existing().with_for_update().first()
+            if campaign is None or not transaction.gateway_reference:
+                return False
+            if transaction.status == "completed":
+                return True
+
+            # Never trust the redirect query or webhook body as proof of payment.
+            provider_id = (verification_data or {}).get("id") if isinstance(verification_data, dict) else None
+            verification = self.base.resolve_flutterwave_verification(
+                tx_ref=transaction.gateway_reference, transaction_id=provider_id
+            )
+            if not verification.get("success"):
+                return False
+            payment_data = verification.get("data") or {}
+            try:
+                expected = Decimal(str(transaction.amount)).quantize(Decimal("0.01"))
+                actual = Decimal(str(payment_data.get("amount"))).quantize(Decimal("0.01"))
+            except (InvalidOperation, TypeError, ValueError):
+                return False
+            gateway_id = payment_data.get("id")
+            if (
+                str(payment_data.get("status") or "").lower() not in {"successful", "completed"}
+                or payment_data.get("tx_ref") != transaction.gateway_reference
+                or payment_data.get("currency") != transaction.currency
+                or not expected.is_finite() or not actual.is_finite() or expected <= 0
+                or actual != expected or not gateway_id
+                or PaymentTransaction.query.filter(
+                    PaymentTransaction.gateway_payment_id == str(gateway_id),
+                    PaymentTransaction.id != transaction.id,
+                ).first() is not None
+            ):
                 return False
 
-            campaign = AdCampaign.query.get(transaction.campaign_id)
-            if not campaign:
-                return False
-
-            # Update transaction
             transaction.status = "completed"
-            transaction.gateway_status = (payment_data or {}).get("status", "successful")
-            if payment_data and payment_data.get("id") is not None:
-                transaction.gateway_payment_id = str(payment_data.get("id"))
-            if payment_data:
-                transaction.gateway_metadata = json.dumps(payment_data)
+            transaction.gateway_status = payment_data["status"]
+            transaction.gateway_payment_id = str(gateway_id)
+            try:
+                metadata = json.loads(transaction.gateway_metadata or "{}")
+                if not isinstance(metadata, dict):
+                    metadata = {}
+            except (TypeError, ValueError):
+                metadata = {}
+            metadata["verification"] = payment_data
             transaction.updated_at = utcnow()
+            if campaign.payment_status == "paid":
+                metadata["refund_due"] = True
+                transaction.gateway_metadata = json.dumps(metadata)
+                db.session.commit()
+                return True
 
-            # Update campaign
+            transaction.gateway_metadata = json.dumps(metadata)
             campaign.payment_status = "paid"
-            campaign.status = "active"
+            campaign.status = "in_review"
             campaign.payment_gateway = "flutterwave"
             campaign.payment_id = transaction.gateway_payment_id
-            campaign.start_date = utcnow()
-
-            # Calculate end date
-            duration_days = getattr(campaign, "duration_days", 30)
-            campaign.end_date = utcnow() + timedelta(days=duration_days)
-            campaign.updated_at = utcnow()
-
+            now = utcnow()
+            campaign.paid_at = now
+            campaign.start_date = None
+            campaign.end_date = None
+            campaign.updated_at = now
             db.session.commit()
-
-            # Send success email
             self.send_ad_payment_success_email(
                 transaction.user_id, campaign, transaction
             )
-
             return True
-
-        except Exception as e:
+        except Exception:
             db.session.rollback()
-            print(f"🔴 [AD PAYMENT SUCCESS] Exception: {str(e)}")
+            logger.exception("Ad payment activation failed for transaction %s", transaction_id)
             return False
 
     def handle_ad_payment_failure(self, transaction_id, payment_data=None):
         """Handle failed ad campaign payment"""
         try:
-            transaction = PaymentTransaction.query.get(transaction_id)
+            transaction = PaymentTransaction.query.filter_by(id=transaction_id).populate_existing().with_for_update().first()
             if not transaction:
                 return False
+            campaign = AdCampaign.query.get(transaction.campaign_id)
+            if transaction.status == "completed" or (campaign and campaign.payment_status == "paid"):
+                return True
 
             gateway_status = (
                 payment_data.get("status", "failed") if payment_data else "failed"
@@ -399,7 +437,6 @@ class AdCampaignPaymentService:
             )
             transaction.updated_at = utcnow()
 
-            campaign = AdCampaign.query.get(transaction.campaign_id)
             if campaign:
                 campaign.payment_status = "failed"
                 campaign.status = "pending"
@@ -422,10 +459,9 @@ class AdCampaignPaymentService:
             if not user:
                 return False
 
-            expiry_date = campaign.end_date.strftime("%B %d, %Y")
             duration_days = getattr(campaign, "duration_days", 30)
 
-            subject = "🎉 Your Kimbela Ad Campaign is Live!"
+            subject = "Your Kimbela Ad Campaign Is Under Review"
 
             html_body = f"""
             <!DOCTYPE html>
@@ -443,12 +479,12 @@ class AdCampaignPaymentService:
             <body>
                 <div class="container">
                     <div class="header">
-                        <h1>🎉 Ad Campaign Activated!</h1>
-                        <p>Your Kimbela advertising campaign is now live</p>
+                        <h1>Ad Campaign Under Review</h1>
+                        <p>Your payment has been received</p>
                     </div>
                     <div class="content">
                         <p>Hello {user.full_name},</p>
-                        <p>Great news! Your ad campaign has been successfully activated and is now running on Kimbela.</p>
+                        <p>Your ad campaign payment was received. Our team will review the campaign before it appears on Kimbela.</p>
                         
                         <div class="details">
                             <h3>📊 Campaign Details</h3>
@@ -456,14 +492,13 @@ class AdCampaignPaymentService:
                             <p><strong>Description:</strong> {campaign.description or 'N/A'}</p>
                             <p><strong>Total Amount:</strong> {transaction.amount:.2f} {transaction.currency}</p>
                             <p><strong>Duration:</strong> {duration_days} days</p>
-                            <p><strong>Start Date:</strong> {campaign.start_date.strftime('%B %d, %Y')}</p>
-                            <p><strong>Expiry Date:</strong> {expiry_date}</p>
+                            <p><strong>Status:</strong> Under review</p>
                         </div>
                         
                         <div class="details">
                             <h3>📈 What's Next?</h3>
-                            <p>• Your ad is now visible to our community</p>                           
-                            <p>• Campaign will automatically end on {expiry_date}</p>
+                            <p>• We will notify you after the review.</p>
+                            <p>• Your {duration_days}-day campaign begins when approved.</p>
                         </div>
                         
                         <p>Need help? Contact our support team anytime.</p>
@@ -516,7 +551,7 @@ class AdCampaignPaymentService:
                         <p>We were unable to process the payment for your ad campaign. Your campaign has been saved as a draft and will not be activated until payment is completed.</p>
                         
                         <p><strong>Campaign:</strong> {campaign.title}</p>
-                        <p><strong>Amount:</strong> ${transaction.amount:.2f} {transaction.currency}</p>
+                        <p><strong>Amount:</strong> {transaction.amount:.2f} {transaction.currency}</p>
                         
                         <p>You can retry the payment from your dashboard or try a different payment method.</p>
                         

@@ -12,7 +12,7 @@ from flask import (
 from sqlalchemy import or_
 from flask_login import login_required, current_user
 from flask_wtf.csrf import generate_csrf
-from extensions import db, mail, bcrypt, csrf
+from extensions import db, mail, bcrypt, csrf, limiter
 from models import (
     User,
     AdCampaign,
@@ -25,9 +25,12 @@ from models import (
 import cloudinary.uploader
 import os, requests
 import math
+from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
+from ads.security import valid_destination_url, valid_media_url, safe_destination_url, safe_media_url
 from email_service import EmailService
 from resend_mail import Message
 import json
+import hmac
 from datetime import datetime, timedelta, date
 import time
 import time
@@ -35,6 +38,42 @@ import time
 
 from time_utils import utcnow
 payments = Blueprint("payments", __name__)
+
+
+def _checkout_serializer():
+    return URLSafeTimedSerializer(current_app.secret_key, salt="ad-checkout")
+
+
+def _valid_campaign_input(daily_budget, duration_days, placement):
+    try:
+        daily_budget = float(daily_budget)
+        duration_days = int(duration_days)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    bounds = _get_dashboard_ad_daily_budget_bounds(placement)
+    if (
+        not math.isfinite(daily_budget)
+        or not bounds["usd_min"] <= daily_budget <= bounds["usd_max"]
+        or not 3 <= duration_days <= 90
+    ):
+        return None
+    return daily_budget, duration_days
+
+
+def _campaign_can_checkout(campaign):
+    return campaign.payment_status != "paid" and campaign.status not in {"rejected", "expired", "archived"}
+
+
+def _valid_public_upload(file, allowed_types, max_bytes):
+    if file.mimetype not in allowed_types:
+        return False
+    try:
+        file.stream.seek(0, os.SEEK_END)
+        size = file.stream.tell()
+        file.stream.seek(0)
+    except (OSError, ValueError):
+        return False
+    return 0 < size <= max_bytes
 
 
 def _find_payment_transaction_by_tx_ref(tx_ref):
@@ -235,6 +274,7 @@ def public_dashboard_ad_package(placement):
 
 
 @payments.route("/public/dashboard-ads/<placement>/upload", methods=["POST"])
+@limiter.limit("5 per hour")
 def public_upload_dashboard_ad_image(placement):
     placement_config = DASHBOARD_AD_PLACEMENTS.get(placement)
     if not placement_config:
@@ -247,6 +287,8 @@ def public_upload_dashboard_ad_image(placement):
         image_file = request.files["image"]
         if image_file.filename == "":
             return jsonify({"success": False, "error": "No image selected"})
+        if not _valid_public_upload(image_file, {"image/jpeg", "image/png", "image/webp", "image/gif"}, 15 * 1024 * 1024):
+            return jsonify({"success": False, "error": "Unsupported or oversized image"}), 400
 
         upload_result = cloudinary.uploader.upload(
             image_file,
@@ -267,10 +309,11 @@ def public_upload_dashboard_ad_image(placement):
 
     except Exception as e:
         current_app.logger.error(f"❌ Public dashboard ad image upload failed: {str(e)}")
-        return jsonify({"success": False, "error": str(e)}), 500
+        return jsonify({"success": False, "error": "Image upload failed"}), 500
 
 
 @payments.route("/public/dashboard-ads/<placement>/upload-video", methods=["POST"])
+@limiter.limit("3 per hour")
 def public_upload_dashboard_ad_video(placement):
     allowed_placements = {
         "dashboard-sidebar",
@@ -296,8 +339,8 @@ def public_upload_dashboard_ad_video(placement):
         if video_file.filename == "":
             return jsonify({"success": False, "error": "No video selected"})
 
-        if not video_file.mimetype.startswith("video/"):
-            return jsonify({"success": False, "error": "Invalid video type"}), 400
+        if not _valid_public_upload(video_file, {"video/mp4", "video/quicktime", "video/webm"}, 100 * 1024 * 1024):
+            return jsonify({"success": False, "error": "Unsupported or oversized video"}), 400
 
         upload_result = cloudinary.uploader.upload(
             video_file,
@@ -316,7 +359,7 @@ def public_upload_dashboard_ad_video(placement):
 
     except Exception as e:
         current_app.logger.error(f"❌ Public dashboard ad video upload failed: {str(e)}")
-        return jsonify({"success": False, "error": str(e)}), 500
+        return jsonify({"success": False, "error": "Video upload failed"}), 500
 
 
 @payments.route("/public/create-campaign", methods=["POST"])
@@ -345,36 +388,26 @@ def public_create_campaign():
 
         if not title:
             return jsonify({"success": False, "error": "Ad title is required"}), 400
-        if not target_url:
-            return jsonify({"success": False, "error": "Target URL is required"}), 400
+        if not valid_destination_url(target_url):
+            return jsonify({"success": False, "error": "A valid http or https destination URL is required"}), 400
         if not daily_budget or not duration_days:
             return jsonify({"success": False, "error": "Budget and duration are required"}), 400
         if placement in DASHBOARD_AD_PLACEMENTS and not image:
             return jsonify({"success": False, "error": "Please upload a banner image"}), 400
+        if image and not valid_media_url(image):
+            return jsonify({"success": False, "error": "Invalid ad media URL"}), 400
         if placement != "sponsored" and placement not in DASHBOARD_AD_PLACEMENTS:
             return jsonify({"success": False, "error": "Invalid ad placement selected"}), 400
 
-        try:
-            daily_budget = float(daily_budget)
-            duration_days = int(duration_days)
-        except (TypeError, ValueError):
-            return jsonify({"success": False, "error": "Invalid budget or duration"}), 400
+        checked_budget = _valid_campaign_input(daily_budget, duration_days, placement)
+        if checked_budget is None:
+            return jsonify({"success": False, "error": "Daily budget or duration is outside the allowed range"}), 400
+        daily_budget, duration_days = checked_budget
 
-        ad_pricing = _get_dashboard_ad_daily_budget_bounds(placement)
-        if daily_budget < ad_pricing["usd_min"]:
-            return (
-                jsonify(
-                    {
-                        "success": False,
-                        "error": f"Minimum daily budget is ${ad_pricing['usd_min']:,.2f}",
-                    }
-                ),
-                400,
-            )
-        if duration_days < 3:
-            return jsonify({"success": False, "error": "Minimum duration is 3 days"}), 400
-
-        user = _get_or_create_guest_advertiser(name, email)
+        existing_user = User.query.filter_by(email=email).first()
+        if existing_user and (not current_user.is_authenticated or current_user.id != existing_user.id):
+            return jsonify({"success": False, "error": "Please sign in to use this email"}), 403
+        user = existing_user or _get_or_create_guest_advertiser(name, email)
 
         total_budget = daily_budget * duration_days
         details_prefix = f"Public Ad Request | {name} | {email}"
@@ -407,12 +440,13 @@ def public_create_campaign():
         db.session.add(campaign)
         db.session.commit()
 
-        return jsonify({"success": True, "campaign_id": campaign.id})
+        checkout_token = _checkout_serializer().dumps({"campaign_id": campaign.id})
+        return jsonify({"success": True, "campaign_id": campaign.id, "checkout_token": checkout_token})
 
     except Exception as e:
         db.session.rollback()
         current_app.logger.error(f"❌ Public create campaign failed: {str(e)}")
-        return jsonify({"success": False, "error": str(e)}), 500
+        return jsonify({"success": False, "error": "Campaign creation failed"}), 500
 
 
 @payments.route("/public/initiate-payment", methods=["POST"])
@@ -438,6 +472,15 @@ def public_initiate_payment():
         if not campaign:
             return jsonify({"success": False, "error": "Campaign not found"}), 404
 
+        try:
+            checkout_data = _checkout_serializer().loads(data.get("checkout_token", ""), max_age=3600)
+        except (BadSignature, SignatureExpired, TypeError):
+            return jsonify({"success": False, "error": "Invalid or expired checkout token"}), 403
+        if not isinstance(checkout_data, dict) or checkout_data.get("campaign_id") != campaign.id:
+            return jsonify({"success": False, "error": "Invalid checkout token"}), 403
+        if not _campaign_can_checkout(campaign):
+            return jsonify({"success": False, "error": "Campaign cannot be paid"}), 400
+
         user = User.query.get(campaign.user_id)
         if not user:
             return jsonify({"success": False, "error": "Campaign owner not found"}), 404
@@ -449,10 +492,10 @@ def public_initiate_payment():
         if not result.get("success"):
             return jsonify(result), 400
 
-        gateway_payment_id = result.get("gateway_payment_id")
-        if gateway_payment_id:
+        gateway_reference = result.get("gateway_payment_id")
+        if gateway_reference:
             tx = PaymentTransaction.query.filter_by(
-                gateway_payment_id=gateway_payment_id
+                gateway_reference=gateway_reference
             ).first()
             if tx:
                 try:
@@ -467,7 +510,7 @@ def public_initiate_payment():
 
     except Exception as e:
         current_app.logger.error(f"❌ Public initiate payment failed: {str(e)}")
-        return jsonify({"success": False, "error": str(e)}), 500
+        return jsonify({"success": False, "error": "Payment initiation failed"}), 500
 @payments.route("/dashboard-ads/<placement>")
 @login_required
 def dashboard_ad_package(placement):
@@ -736,7 +779,7 @@ def payment_callback():
             verification_data = verification.get("data", {}) or {}
             verified_status = (verification.get("verified_status") or "").strip().lower()
 
-            if verified_status in {"successful", "completed"}:
+            if verification.get("success") and verified_status in {"successful", "completed"}:
                     # Update transaction and campaign
                     success = ad_service.handle_ad_payment_success(
                         transaction.id, verification_data
@@ -746,7 +789,7 @@ def payment_callback():
                             f"✅ [PAYMENT CALLBACK] Ad payment processed successfully"
                         )
                         flash(
-                            "Payment completed successfully! Your campaign is now active.",
+                            "Payment recorded. Your campaign is under review.",
                             "success",
                         )
                         return redirect(
@@ -762,7 +805,7 @@ def payment_callback():
                             "error",
                         )
                         return redirect(url_for("payments.payment_failed"))
-            elif verified_status in {"pending", "processing"}:
+            elif verification.get("success") and verified_status in {"pending", "processing"}:
                 ad_service.handle_ad_payment_failure(
                     transaction.id,
                     verification_data or {"status": verified_status},
@@ -772,7 +815,7 @@ def payment_callback():
                     "info",
                 )
                 return redirect(url_for("payments.payment_failed"))
-            else:
+            elif verification.get("success"):
                 ad_service.handle_ad_payment_failure(
                     transaction.id,
                     verification_data
@@ -780,6 +823,8 @@ def payment_callback():
                 )
                 flash("Payment failed. Please try again.", "error")
                 return redirect(url_for("payments.payment_failed"))
+            flash("Payment could not be verified. Please contact support.", "error")
+            return redirect(url_for("payments.payment_failed"))
 
         elif tx_ref.startswith("KIMBELA_MATCH_"):
             # Matchmaking payment
@@ -981,7 +1026,9 @@ def flutterwave_webhook():
             "FLW_WEBHOOK_HASH", ""
         )
         received_hash = request.headers.get("verif-hash", "")
-        if webhook_hash and received_hash != webhook_hash:
+        if not webhook_hash:
+            return jsonify({"status": "error", "message": "Webhook unavailable"}), 503
+        if not hmac.compare_digest(received_hash, webhook_hash):
             current_app.logger.warning("🔴 [FLUTTERWAVE WEBHOOK] Invalid webhook hash")
             return jsonify({"status": "error", "message": "Invalid signature"}), 401
 
@@ -1002,12 +1049,15 @@ def flutterwave_webhook():
         verification = base_service.resolve_flutterwave_verification(
             tx_ref=tx_ref, transaction_id=transaction_id
         )
-        verification_data = verification.get("data", {}) or data
+        is_ad_reference = tx_ref.startswith("KIMBELA_AD_")
+        verification_data = verification.get("data", {}) or ({} if is_ad_reference else data)
         verified_status = (verification.get("verified_status") or "").strip().lower()
-        if not verified_status:
+        if not verified_status and not is_ad_reference:
             verified_status = (verification_data.get("status") or "").strip().lower()
 
         if tx_ref.startswith("KIMBELA_AD_"):
+            if not verification.get("success"):
+                return jsonify({"status": "error", "message": "Verification failed"}), 400
             transaction = _find_payment_transaction_by_tx_ref(tx_ref)
             if not transaction:
                 return jsonify({"status": "error", "message": "Transaction not found"}), 404
@@ -1105,117 +1155,18 @@ def flutterwave_webhook():
 
     except Exception as e:
         current_app.logger.exception("🔴 [FLUTTERWAVE WEBHOOK] Error: %s", e)
-        return jsonify({"status": "error", "message": str(e)}), 500
+        return jsonify({"status": "error", "message": "Payment processing failed"}), 500
 
 
 @payments.route("/flutterwave-callback")
 def flutterwave_callbackk():
-    """Handle Flutterwave payment callback - REDIRECTS TO USER_DASHBOARD"""
-    try:
-        print(f"🟡 [FLUTTERWAVE_CALLBACK] Received callback with args: {request.args}")
-
-        # Get parameters from Flutterwave
-        status = request.args.get("status")
-        tx_ref = request.args.get("tx_ref")
-        transaction_id = request.args.get("transaction_id")
-
-        print(
-            f"🟡 [FLUTTERWAVE_CALLBACK] status: {status}, tx_ref: {tx_ref}, transaction_id: {transaction_id}"
-        )
-
-        # For this route, just redirect to the main callback handler
-        # This ensures both callback URLs work the same way
-        return redirect(
-            url_for(
-                "payments.payment_callback",
-                status=status,
-                tx_ref=tx_ref,
-                transaction_id=transaction_id,
-            )
-        )
-
-    except Exception as e:
-        print(f"🔴 [FLUTTERWAVE_CALLBACK] Exception: {str(e)}")
-        flash("An error occurred during payment processing.", "error")
-        return redirect(url_for("user.user_dashboard"))
+    """Keep the old Flutterwave URL as a redirect to the canonical callback."""
+    return redirect(url_for("payments.payment_callback", **request.args.to_dict()))
 
 
 @payments.route("/flutterwave/callback", methods=["GET"])
 def flutterwave_callback():
-    """Flutterwave payment callback - FIXED VERSION"""
-    try:
-        from .payment_service import PaymentService
-
-        status = request.args.get("status")
-        tx_ref = request.args.get("tx_ref")
-        transaction_id = request.args.get("transaction_id")
-
-        print(
-            f"🟡 [FLUTTERWAVE/CALLBACK] Received - status: {status}, tx_ref: {tx_ref}, transaction_id: {transaction_id}"
-        )
-
-        payment_service = PaymentService()
-
-        # Find transaction by tx_ref (our reference)
-        transaction = _find_payment_transaction_by_tx_ref(tx_ref)
-
-        if not transaction:
-            print(f"🔴 [CALLBACK] No transaction found for tx_ref: {tx_ref}")
-            flash("Transaction not found", "error")
-            return redirect(url_for("user.user_dashboard"))
-
-        print(f"✅ [CALLBACK] Found transaction: {transaction.id}")
-
-        # Verify payment with Flutterwave
-        verification_result = payment_service.resolve_flutterwave_verification(
-            tx_ref=tx_ref, transaction_id=transaction_id
-        )
-        print(f"🟡 [CALLBACK] Verification result: {verification_result}")
-
-        if verification_result["success"]:
-            payment_data = verification_result.get("data", {})
-            actual_status = (
-                verification_result.get("verified_status")
-                or (payment_data.get("status") or "").strip().lower()
-            )
-
-            print(f"🟡 [CALLBACK] Payment status from Flutterwave: {actual_status}")
-
-            if actual_status in {"successful", "completed"}:
-                # Handle successful payment
-                success = payment_service.handle_successful_payment(
-                    transaction.id, payment_data
-                )
-                if success:
-                    print("✅ [CALLBACK] Payment handled successfully")
-                    flash(
-                        "Payment completed successfully! Your campaign is now active.",
-                        "success",
-                    )
-                else:
-                    print("🔴 [CALLBACK] Failed to handle successful payment")
-                    flash(
-                        "Payment verification failed. Please contact support.", "error"
-                    )
-            else:
-                # Handle failed payment
-                payment_service.handle_failed_payment(transaction.id, payment_data)
-                flash("Payment failed. Please try again.", "error")
-        else:
-            print(
-                f"🔴 [CALLBACK] Payment verification failed: {verification_result.get('error')}"
-            )
-            flash("Payment verification failed. Please contact support.", "error")
-
-        return redirect(url_for("user.user_dashboard"))
-
-    except Exception as e:
-        print(f"🔴 [CALLBACK] Exception: {str(e)}")
-        import traceback
-
-        print(f"🔴 [CALLBACK] Traceback: {traceback.format_exc()}")
-        flash("An error occurred during payment processing.", "error")
-        return redirect(url_for("user.user_dashboard"))
+    return redirect(url_for("payments.payment_callback", **request.args.to_dict()))
 
 
 @payments.route("/payment-success/<int:transaction_id>")
@@ -1243,9 +1194,11 @@ def payment_success(transaction_id):
                 verification_result["success"]
                 and verification_result.get("verified_status") in {"successful", "completed"}
             ):
-                payment_service.handle_successful_payment(
+                if not payment_service.handle_successful_payment(
                     transaction.id, verification_result["data"]
-                )
+                ):
+                    flash("Payment verification failed", "error")
+                    return redirect(url_for("user.user_dashboard"))
             else:
                 flash("Payment verification failed", "error")
                 return redirect(url_for("user.user_dashboard"))
@@ -1263,7 +1216,10 @@ def payment_success(transaction_id):
             print(f"   - start_date: {campaign.start_date}")
             print(f"   - end_date: {campaign.end_date}")
 
-        flash("Payment completed successfully! Your campaign is now active.", "success")
+        if not campaign or campaign.payment_status != "paid":
+            flash("Payment status could not be confirmed.", "error")
+            return redirect(url_for("user.user_dashboard"))
+        flash("Payment recorded. Your campaign is under review.", "success")
         return redirect(url_for("user.user_dashboard"))
 
     except Exception as e:
@@ -1339,57 +1295,6 @@ def payment_failed():
 #         return jsonify({'success': False, 'error': str(e)})
 
 
-@payments.route("/update-payment-status", methods=["POST"])
-@login_required
-def update_payment_status():
-    """Update payment status (for manual updates)"""
-    try:
-        from .payment_service import PaymentService
-
-        if not current_user.is_super_admin:
-            return jsonify({"success": False, "error": "Access denied"})
-        data = request.get_json()
-        transaction_id = data.get("transaction_id")
-        status = data.get("status")
-
-        if not transaction_id or not status:
-            return jsonify(
-                {"success": False, "error": "Transaction ID and status are required"}
-            )
-
-        transaction = PaymentTransaction.query.get(transaction_id)
-
-        if not transaction or transaction.user_id != current_user.id:
-            return jsonify({"success": False, "error": "Transaction not found"})
-
-        payment_service = PaymentService()
-
-        if status == "completed":
-            # Verify with payment gateway first
-            pass # Only handling Flutterwave webhooks/callbacks now
-            # if transaction.gateway == "paystack":
-            #     verification_result = payment_service.verify_paystack_payment(
-            #         transaction.gateway_payment_id
-            #     )
-            #     if (
-            #         verification_result["success"]
-            #         and verification_result["data"]["status"] == "success"
-            #     ):
-            #         payment_service.handle_successful_payment(
-            #             transaction.id, verification_result["data"]
-            #         )
-            #     else:
-            #         return jsonify(
-            #             {"success": False, "error": "Payment verification failed"}
-            #         )
-
-        return jsonify({"success": True, "message": "Payment status updated"})
-
-    except Exception as e:
-        current_app.logger.error(f"Payment status update error: {str(e)}")
-        return jsonify({"success": False, "error": str(e)})
-
-
 @payments.route("/ads/active")
 def get_active_ads():
     """Get active ads for display"""
@@ -1414,8 +1319,8 @@ def get_active_ads():
                     "id": ad.id,
                     "title": ad.title,
                     "description": ad.description,
-                    "image": ad.image,
-                    "target_url": ad.target_url,
+                    "image": safe_media_url(ad.image),
+                    "target_url": safe_destination_url(ad.target_url),
                     "call_to_action": ad.call_to_action,
                     "budget": ad.budget,
                     "status": "active",
@@ -1485,11 +1390,6 @@ def create_campaign():
         target_age_min = targeting.get("age_min", 18)
         target_age_max = targeting.get("age_max", 65)
         target_locations = targeting.get("locations", [])
-        target_interests = targeting.get("interests", [])
-        target_language = targeting.get("language", "all")
-        target_relationship = targeting.get("relationship", "all")
-        target_education = targeting.get("education", "all")
-        target_occupation = targeting.get("occupation", "all")
         target_country = data.get("target_country") or targeting.get("country")
         target_state = data.get("target_state") or targeting.get("state")
         target_city = data.get("target_city") or targeting.get("city")
@@ -1505,21 +1405,23 @@ def create_campaign():
             f"🔵 [CREATE CAMPAIGN] Parsed: daily_budget={daily_budget}, duration_days={duration_days}, title={title}"
         )
         print(
-            f"🔵 [CREATE CAMPAIGN] Targeting: gender={target_gender}, age={target_age_min}-{target_age_max}, locations={len(target_locations)}, interests={len(target_interests)}"
+            f"🔵 [CREATE CAMPAIGN] Targeting: gender={target_gender}, age={target_age_min}-{target_age_max}, locations={len(target_locations)}"
         )
 
         # Validate required fields
         validation_errors = []
         if not title:
             validation_errors.append("Ad title is required")
-        if not target_url:
-            validation_errors.append("Target URL is required")
+        if not valid_destination_url(target_url):
+            validation_errors.append("A valid http or https destination URL is required")
         if not daily_budget:
             validation_errors.append("Daily budget is required")
         if not duration_days:
             validation_errors.append("Duration days is required")
         if placement in DASHBOARD_AD_PLACEMENTS and not image:
             validation_errors.append("Please upload a banner image for this placement")
+        if image and not valid_media_url(image):
+            validation_errors.append("Invalid ad media URL")
         if placement != "sponsored" and placement not in DASHBOARD_AD_PLACEMENTS:
             validation_errors.append("Invalid ad placement selected")
 
@@ -1548,22 +1450,8 @@ def create_campaign():
                 400,
             )
 
-        ad_pricing = _get_dashboard_ad_daily_budget_bounds(placement)
-        if daily_budget < ad_pricing["usd_min"]:
-            return (
-                jsonify(
-                    {
-                        "success": False,
-                        "error": f"Minimum daily budget is ${ad_pricing['usd_min']:,.2f}",
-                    }
-                ),
-                400,
-            )
-        if duration_days < 3:
-            return (
-                jsonify({"success": False, "error": "Minimum duration is 3 days"}),
-                400,
-            )
+        if _valid_campaign_input(daily_budget, duration_days, placement) is None:
+            return jsonify({"success": False, "error": "Daily budget or duration is outside the allowed range"}), 400
         if (
             target_age_min < 18
             or target_age_max > 120
@@ -1599,16 +1487,11 @@ def create_campaign():
             target_state=target_state,
             target_city=target_city,
             target_countries=json.dumps(target_locations) if target_locations else None,
-            target_interests=json.dumps(target_interests) if target_interests else None,
-            target_language=target_language if target_language != "all" else None,
-            # Set default values for other targeting fields
-            target_education=json.dumps(target_education) if target_education else None,
-            target_occupation=(
-                json.dumps(target_occupation) if target_occupation else None
-            ),
-            target_relationship=(
-                json.dumps(target_relationship) if target_relationship else None
-            ),
+            target_interests=None,
+            target_language=None,
+            target_education=None,
+            target_occupation=None,
+            target_relationship=None,
         )
 
         db.session.add(campaign)
@@ -1631,7 +1514,39 @@ def create_campaign():
         import traceback
 
         print(f"🔴 [CREATE CAMPAIGN] Traceback: {traceback.format_exc()}")
-        return jsonify({"success": False, "error": str(e)}), 500
+        return jsonify({"success": False, "error": "Campaign creation failed"}), 500
+
+
+@payments.route("/ad-campaigns/<int:campaign_id>/update", methods=["POST"])
+@login_required
+def update_ad_campaign(campaign_id):
+    campaign = AdCampaign.query.filter_by(id=campaign_id).populate_existing().with_for_update().first_or_404()
+    if campaign.user_id != current_user.id and not current_user.is_super_admin:
+        return jsonify({"success": False, "error": "Access denied"}), 403
+    data = request.get_json(silent=True) or {}
+    permitted = {"title", "description", "image", "target_url", "call_to_action"}
+    if not data or any(key not in permitted for key in data):
+        return jsonify({"success": False, "error": "Invalid campaign update"}), 400
+    if "title" in data and not str(data["title"] or "").strip():
+        return jsonify({"success": False, "error": "Ad title is required"}), 400
+    if "target_url" in data and not valid_destination_url(data["target_url"]):
+        return jsonify({"success": False, "error": "Invalid destination URL"}), 400
+    if "image" in data and data["image"] and not valid_media_url(data["image"]):
+        return jsonify({"success": False, "error": "Invalid ad media URL"}), 400
+    changed = any(getattr(campaign, key) != value for key, value in data.items())
+    if changed:
+        for key, value in data.items():
+            setattr(campaign, key, value)
+        if campaign.payment_status == "paid" and campaign.status in {"active", "rejected"}:
+            campaign.status = "in_review"
+            campaign.start_date = None
+            campaign.end_date = None
+            campaign.reviewed_at = None
+            campaign.reviewed_by = None
+            campaign.rejection_reason = None
+        campaign.updated_at = utcnow()
+        db.session.commit()
+    return jsonify({"success": True, "status": campaign.status})
 
 
 @payments.route("/initiate-payment", methods=["POST"])
@@ -1694,8 +1609,8 @@ def initiate_payment():
                 403,
             )
 
-        if campaign.payment_status == "paid":
-            return jsonify({"success": False, "error": "Campaign already paid"}), 400
+        if not _campaign_can_checkout(campaign):
+            return jsonify({"success": False, "error": "Campaign cannot be paid"}), 400
 
         print(
             f"🟡 [INITIATE PAYMENT] Campaign found: {campaign.title}, User: {current_user.email}"
@@ -1890,6 +1805,7 @@ def test_flutterwave_direct():
 @login_required
 def diagnose_payment():
     """Diagnose payment configuration"""
+    _require_debug_access()
     try:
         from .payment_service import PaymentService
 
@@ -1924,6 +1840,7 @@ def diagnose_payment():
 @login_required
 def verify_payment():
     """Verify payment status"""
+    _require_debug_access()
     try:
         from .payment_service import PaymentService
 
@@ -2036,60 +1953,4 @@ def debug_transaction(tx_ref):
         return jsonify(debug_info)
 
     except Exception as e:
-        return jsonify({"success": False, "error": str(e)}), 500
-
-
-@payments.route("/fix-campaign-status/<int:campaign_id>", methods=["POST"])
-@login_required
-def fix_campaign_status(campaign_id):
-    """Manually fix campaign status"""
-    try:
-        campaign = AdCampaign.query.get(campaign_id)
-        if not campaign or campaign.user_id != current_user.id:
-            return jsonify(
-                {"success": False, "error": "Campaign not found or unauthorized"}
-            )
-
-        # Find the successful transaction for this campaign
-        transaction = PaymentTransaction.query.filter_by(
-            campaign_id=campaign_id, status="completed"
-        ).first()
-
-        if transaction:
-            # Update campaign with transaction data
-            campaign.payment_status = "paid"
-            campaign.status = "active"
-            campaign.payment_gateway = transaction.gateway
-            campaign.payment_id = transaction.gateway_payment_id
-            campaign.start_date = utcnow()
-            campaign.end_date = utcnow() + timedelta(
-                days=campaign.duration_days
-            )
-            campaign.updated_at = utcnow()
-
-            db.session.commit()
-
-            return jsonify(
-                {
-                    "success": True,
-                    "message": "Campaign status fixed successfully",
-                    "campaign": {
-                        "id": campaign.id,
-                        "status": campaign.status,
-                        "payment_status": campaign.payment_status,
-                        "start_date": campaign.start_date.isoformat(),
-                        "end_date": campaign.end_date.isoformat(),
-                    },
-                }
-            )
-        else:
-            return jsonify(
-                {
-                    "success": False,
-                    "error": "No completed transaction found for this campaign",
-                }
-            )
-
-    except Exception as e:
-        db.session.rollback()
         return jsonify({"success": False, "error": str(e)}), 500

@@ -1,0 +1,971 @@
+diff --git a/payments/monnify_routes.py b/payments/monnify_routes.py
+index 6b07024..144e46c 100644
+--- a/payments/monnify_routes.py
++++ b/payments/monnify_routes.py
+@@ -68,8 +68,8 @@ def webhook():
+         # Check Ad Campaigns
+         ad_payment = PaymentTransaction.query.filter_by(gateway_reference=tx_ref, transaction_type='ad_campaign').first()
+         if ad_payment and ad_payment.status != 'completed':
+-            payment_service.ad_service.handle_ad_payment_success(ad_payment.id, event_data)
+-            return jsonify({"status": "success"}), 200
++            logger.warning("Unsupported Monnify ad payment callback for transaction %s", ad_payment.id)
++            return jsonify({"status": "error", "message": "Unsupported ad payment gateway"}), 409
+             
+         # Check Marketplace
+         market_payment = MarketplacePayment.query.filter_by(gateway_reference=tx_ref).first()
+diff --git a/payments/payment_service_ad.py b/payments/payment_service_ad.py
+index c38218f..935b96d 100644
+--- a/payments/payment_service_ad.py
++++ b/payments/payment_service_ad.py
+@@ -1,4 +1,3 @@
+-from time_utils import utcnow
+ # payment_service_ad.py
+ import json
+ from flask import url_for
+@@ -7,6 +6,8 @@ from models import PaymentTransaction, AdCampaign, User
+ import time
+ from datetime import datetime, timedelta
+ import logging
++from decimal import Decimal, InvalidOperation
++from time_utils import utcnow
+ 
+ logger = logging.getLogger(__name__)
+ 
+@@ -31,8 +32,10 @@ class AdCampaignPaymentService:
+         return self.base._send_email(subject, recipient, html_body)
+ 
+     def create_ad_campaign_payment(self, user, campaign, currency="USD", gateway="flutterwave"):
+-        """Create payment for ad campaigns using Flutterwave or Paystack"""
++        """Create a Flutterwave checkout for an ad campaign."""
+         try:
++            if gateway != "flutterwave":
++                return {"success": False, "error": "Unsupported ad payment gateway"}
+             currency = self.base.normalize_currency(currency)
+             print(f"🟡 [AD PAYMENT] Starting payment for campaign: {campaign.id}, Gateway: {gateway}")
+             
+@@ -318,60 +321,95 @@ class AdCampaignPaymentService:
+             import traceback
+ 
+             print(f"🔴 [AD PAYMENT] Traceback: {traceback.format_exc()}")
+-            return {"success": False, "error": f"Payment processing error: {str(e)}"}
++            return {"success": False, "error": "Payment processing error"}
+ 
+-    def handle_ad_payment_success(self, transaction_id, payment_data=None):
+-        """Handle successful ad campaign payment"""
++    def handle_ad_payment_success(self, transaction_id, verification_data=None):
++        """Activate an ad only after independently verifying its exact payment."""
+         try:
+-            transaction = PaymentTransaction.query.get(transaction_id)
+-            if not transaction:
++            transaction = PaymentTransaction.query.filter_by(id=transaction_id).populate_existing().with_for_update().first()
++            if not transaction or transaction.transaction_type != "ad_campaign" or transaction.gateway != "flutterwave":
+                 return False
++            campaign = AdCampaign.query.filter_by(
++                id=transaction.campaign_id, user_id=transaction.user_id
++            ).populate_existing().with_for_update().first()
++            if campaign is None or not transaction.gateway_reference:
++                return False
++            if transaction.status == "completed":
++                return True
+ 
+-            campaign = AdCampaign.query.get(transaction.campaign_id)
+-            if not campaign:
++            # Never trust the redirect query or webhook body as proof of payment.
++            provider_id = (verification_data or {}).get("id") if isinstance(verification_data, dict) else None
++            verification = self.base.resolve_flutterwave_verification(
++                tx_ref=transaction.gateway_reference, transaction_id=provider_id
++            )
++            if not verification.get("success"):
++                return False
++            payment_data = verification.get("data") or {}
++            try:
++                expected = Decimal(str(transaction.amount)).quantize(Decimal("0.01"))
++                actual = Decimal(str(payment_data.get("amount"))).quantize(Decimal("0.01"))
++            except (InvalidOperation, TypeError, ValueError):
++                return False
++            gateway_id = payment_data.get("id")
++            if (
++                str(payment_data.get("status") or "").lower() not in {"successful", "completed"}
++                or payment_data.get("tx_ref") != transaction.gateway_reference
++                or payment_data.get("currency") != transaction.currency
++                or not expected.is_finite() or not actual.is_finite() or expected <= 0
++                or actual != expected or not gateway_id
++                or PaymentTransaction.query.filter(
++                    PaymentTransaction.gateway_payment_id == str(gateway_id),
++                    PaymentTransaction.id != transaction.id,
++                ).first() is not None
++            ):
+                 return False
+ 
+-            # Update transaction
+             transaction.status = "completed"
+-            transaction.gateway_status = (payment_data or {}).get("status", "successful")
+-            if payment_data and payment_data.get("id") is not None:
+-                transaction.gateway_payment_id = str(payment_data.get("id"))
+-            if payment_data:
+-                transaction.gateway_metadata = json.dumps(payment_data)
++            transaction.gateway_status = payment_data["status"]
++            transaction.gateway_payment_id = str(gateway_id)
++            try:
++                metadata = json.loads(transaction.gateway_metadata or "{}")
++                if not isinstance(metadata, dict):
++                    metadata = {}
++            except (TypeError, ValueError):
++                metadata = {}
++            metadata["verification"] = payment_data
+             transaction.updated_at = utcnow()
++            if campaign.payment_status == "paid":
++                metadata["refund_due"] = True
++                transaction.gateway_metadata = json.dumps(metadata)
++                db.session.commit()
++                return True
+ 
+-            # Update campaign
++            transaction.gateway_metadata = json.dumps(metadata)
+             campaign.payment_status = "paid"
+             campaign.status = "active"
+             campaign.payment_gateway = "flutterwave"
+             campaign.payment_id = transaction.gateway_payment_id
+-            campaign.start_date = utcnow()
+-
+-            # Calculate end date
++            now = utcnow()
++            campaign.start_date = now
+             duration_days = getattr(campaign, "duration_days", 30)
+-            campaign.end_date = utcnow() + timedelta(days=duration_days)
+-            campaign.updated_at = utcnow()
+-
++            campaign.end_date = now + timedelta(days=duration_days)
++            campaign.updated_at = now
+             db.session.commit()
+-
+-            # Send success email
+             self.send_ad_payment_success_email(
+                 transaction.user_id, campaign, transaction
+             )
+-
+             return True
+-
+-        except Exception as e:
++        except Exception:
+             db.session.rollback()
+-            print(f"🔴 [AD PAYMENT SUCCESS] Exception: {str(e)}")
++            logger.exception("Ad payment activation failed for transaction %s", transaction_id)
+             return False
+ 
+     def handle_ad_payment_failure(self, transaction_id, payment_data=None):
+         """Handle failed ad campaign payment"""
+         try:
+-            transaction = PaymentTransaction.query.get(transaction_id)
++            transaction = PaymentTransaction.query.filter_by(id=transaction_id).populate_existing().with_for_update().first()
+             if not transaction:
+                 return False
++            campaign = AdCampaign.query.get(transaction.campaign_id)
++            if transaction.status == "completed" or (campaign and campaign.payment_status == "paid"):
++                return True
+ 
+             gateway_status = (
+                 payment_data.get("status", "failed") if payment_data else "failed"
+@@ -399,7 +437,6 @@ class AdCampaignPaymentService:
+             )
+             transaction.updated_at = utcnow()
+ 
+-            campaign = AdCampaign.query.get(transaction.campaign_id)
+             if campaign:
+                 campaign.payment_status = "failed"
+                 campaign.status = "pending"
+diff --git a/payments/payments.py b/payments/payments.py
+index 84a5436..4f3ba27 100644
+--- a/payments/payments.py
++++ b/payments/payments.py
+@@ -28,6 +28,7 @@ import math
+ from email_service import EmailService
+ from resend_mail import Message
+ import json
++import hmac
+ from datetime import datetime, timedelta, date
+ import time
+ import time
+@@ -449,10 +450,10 @@ def public_initiate_payment():
+         if not result.get("success"):
+             return jsonify(result), 400
+ 
+-        gateway_payment_id = result.get("gateway_payment_id")
+-        if gateway_payment_id:
++        gateway_reference = result.get("gateway_payment_id")
++        if gateway_reference:
+             tx = PaymentTransaction.query.filter_by(
+-                gateway_payment_id=gateway_payment_id
++                gateway_reference=gateway_reference
+             ).first()
+             if tx:
+                 try:
+@@ -467,7 +468,7 @@ def public_initiate_payment():
+ 
+     except Exception as e:
+         current_app.logger.error(f"❌ Public initiate payment failed: {str(e)}")
+-        return jsonify({"success": False, "error": str(e)}), 500
++        return jsonify({"success": False, "error": "Payment initiation failed"}), 500
+ @payments.route("/dashboard-ads/<placement>")
+ @login_required
+ def dashboard_ad_package(placement):
+@@ -736,7 +737,7 @@ def payment_callback():
+             verification_data = verification.get("data", {}) or {}
+             verified_status = (verification.get("verified_status") or "").strip().lower()
+ 
+-            if verified_status in {"successful", "completed"}:
++            if verification.get("success") and verified_status in {"successful", "completed"}:
+                     # Update transaction and campaign
+                     success = ad_service.handle_ad_payment_success(
+                         transaction.id, verification_data
+@@ -746,7 +747,7 @@ def payment_callback():
+                             f"✅ [PAYMENT CALLBACK] Ad payment processed successfully"
+                         )
+                         flash(
+-                            "Payment completed successfully! Your campaign is now active.",
++                            "Payment recorded. Check your campaign status.",
+                             "success",
+                         )
+                         return redirect(
+@@ -762,7 +763,7 @@ def payment_callback():
+                             "error",
+                         )
+                         return redirect(url_for("payments.payment_failed"))
+-            elif verified_status in {"pending", "processing"}:
++            elif verification.get("success") and verified_status in {"pending", "processing"}:
+                 ad_service.handle_ad_payment_failure(
+                     transaction.id,
+                     verification_data or {"status": verified_status},
+@@ -772,7 +773,7 @@ def payment_callback():
+                     "info",
+                 )
+                 return redirect(url_for("payments.payment_failed"))
+-            else:
++            elif verification.get("success"):
+                 ad_service.handle_ad_payment_failure(
+                     transaction.id,
+                     verification_data
+@@ -780,6 +781,8 @@ def payment_callback():
+                 )
+                 flash("Payment failed. Please try again.", "error")
+                 return redirect(url_for("payments.payment_failed"))
++            flash("Payment could not be verified. Please contact support.", "error")
++            return redirect(url_for("payments.payment_failed"))
+ 
+         elif tx_ref.startswith("KIMBELA_MATCH_"):
+             # Matchmaking payment
+@@ -981,7 +984,9 @@ def flutterwave_webhook():
+             "FLW_WEBHOOK_HASH", ""
+         )
+         received_hash = request.headers.get("verif-hash", "")
+-        if webhook_hash and received_hash != webhook_hash:
++        if not webhook_hash:
++            return jsonify({"status": "error", "message": "Webhook unavailable"}), 503
++        if not hmac.compare_digest(received_hash, webhook_hash):
+             current_app.logger.warning("🔴 [FLUTTERWAVE WEBHOOK] Invalid webhook hash")
+             return jsonify({"status": "error", "message": "Invalid signature"}), 401
+ 
+@@ -1002,12 +1007,15 @@ def flutterwave_webhook():
+         verification = base_service.resolve_flutterwave_verification(
+             tx_ref=tx_ref, transaction_id=transaction_id
+         )
+-        verification_data = verification.get("data", {}) or data
++        is_ad_reference = tx_ref.startswith("KIMBELA_AD_")
++        verification_data = verification.get("data", {}) or ({} if is_ad_reference else data)
+         verified_status = (verification.get("verified_status") or "").strip().lower()
+-        if not verified_status:
++        if not verified_status and not is_ad_reference:
+             verified_status = (verification_data.get("status") or "").strip().lower()
+ 
+         if tx_ref.startswith("KIMBELA_AD_"):
++            if not verification.get("success"):
++                return jsonify({"status": "error", "message": "Verification failed"}), 400
+             transaction = _find_payment_transaction_by_tx_ref(tx_ref)
+             if not transaction:
+                 return jsonify({"status": "error", "message": "Transaction not found"}), 404
+@@ -1105,117 +1113,18 @@ def flutterwave_webhook():
+ 
+     except Exception as e:
+         current_app.logger.exception("🔴 [FLUTTERWAVE WEBHOOK] Error: %s", e)
+-        return jsonify({"status": "error", "message": str(e)}), 500
++        return jsonify({"status": "error", "message": "Payment processing failed"}), 500
+ 
+ 
+ @payments.route("/flutterwave-callback")
+ def flutterwave_callbackk():
+-    """Handle Flutterwave payment callback - REDIRECTS TO USER_DASHBOARD"""
+-    try:
+-        print(f"🟡 [FLUTTERWAVE_CALLBACK] Received callback with args: {request.args}")
+-
+-        # Get parameters from Flutterwave
+-        status = request.args.get("status")
+-        tx_ref = request.args.get("tx_ref")
+-        transaction_id = request.args.get("transaction_id")
+-
+-        print(
+-            f"🟡 [FLUTTERWAVE_CALLBACK] status: {status}, tx_ref: {tx_ref}, transaction_id: {transaction_id}"
+-        )
+-
+-        # For this route, just redirect to the main callback handler
+-        # This ensures both callback URLs work the same way
+-        return redirect(
+-            url_for(
+-                "payments.payment_callback",
+-                status=status,
+-                tx_ref=tx_ref,
+-                transaction_id=transaction_id,
+-            )
+-        )
+-
+-    except Exception as e:
+-        print(f"🔴 [FLUTTERWAVE_CALLBACK] Exception: {str(e)}")
+-        flash("An error occurred during payment processing.", "error")
+-        return redirect(url_for("user.user_dashboard"))
++    """Keep the old Flutterwave URL as a redirect to the canonical callback."""
++    return redirect(url_for("payments.payment_callback", **request.args.to_dict()))
+ 
+ 
+ @payments.route("/flutterwave/callback", methods=["GET"])
+ def flutterwave_callback():
+-    """Flutterwave payment callback - FIXED VERSION"""
+-    try:
+-        from .payment_service import PaymentService
+-
+-        status = request.args.get("status")
+-        tx_ref = request.args.get("tx_ref")
+-        transaction_id = request.args.get("transaction_id")
+-
+-        print(
+-            f"🟡 [FLUTTERWAVE/CALLBACK] Received - status: {status}, tx_ref: {tx_ref}, transaction_id: {transaction_id}"
+-        )
+-
+-        payment_service = PaymentService()
+-
+-        # Find transaction by tx_ref (our reference)
+-        transaction = _find_payment_transaction_by_tx_ref(tx_ref)
+-
+-        if not transaction:
+-            print(f"🔴 [CALLBACK] No transaction found for tx_ref: {tx_ref}")
+-            flash("Transaction not found", "error")
+-            return redirect(url_for("user.user_dashboard"))
+-
+-        print(f"✅ [CALLBACK] Found transaction: {transaction.id}")
+-
+-        # Verify payment with Flutterwave
+-        verification_result = payment_service.resolve_flutterwave_verification(
+-            tx_ref=tx_ref, transaction_id=transaction_id
+-        )
+-        print(f"🟡 [CALLBACK] Verification result: {verification_result}")
+-
+-        if verification_result["success"]:
+-            payment_data = verification_result.get("data", {})
+-            actual_status = (
+-                verification_result.get("verified_status")
+-                or (payment_data.get("status") or "").strip().lower()
+-            )
+-
+-            print(f"🟡 [CALLBACK] Payment status from Flutterwave: {actual_status}")
+-
+-            if actual_status in {"successful", "completed"}:
+-                # Handle successful payment
+-                success = payment_service.handle_successful_payment(
+-                    transaction.id, payment_data
+-                )
+-                if success:
+-                    print("✅ [CALLBACK] Payment handled successfully")
+-                    flash(
+-                        "Payment completed successfully! Your campaign is now active.",
+-                        "success",
+-                    )
+-                else:
+-                    print("🔴 [CALLBACK] Failed to handle successful payment")
+-                    flash(
+-                        "Payment verification failed. Please contact support.", "error"
+-                    )
+-            else:
+-                # Handle failed payment
+-                payment_service.handle_failed_payment(transaction.id, payment_data)
+-                flash("Payment failed. Please try again.", "error")
+-        else:
+-            print(
+-                f"🔴 [CALLBACK] Payment verification failed: {verification_result.get('error')}"
+-            )
+-            flash("Payment verification failed. Please contact support.", "error")
+-
+-        return redirect(url_for("user.user_dashboard"))
+-
+-    except Exception as e:
+-        print(f"🔴 [CALLBACK] Exception: {str(e)}")
+-        import traceback
+-
+-        print(f"🔴 [CALLBACK] Traceback: {traceback.format_exc()}")
+-        flash("An error occurred during payment processing.", "error")
+-        return redirect(url_for("user.user_dashboard"))
++    return redirect(url_for("payments.payment_callback", **request.args.to_dict()))
+ 
+ 
+ @payments.route("/payment-success/<int:transaction_id>")
+@@ -1243,9 +1152,11 @@ def payment_success(transaction_id):
+                 verification_result["success"]
+                 and verification_result.get("verified_status") in {"successful", "completed"}
+             ):
+-                payment_service.handle_successful_payment(
++                if not payment_service.handle_successful_payment(
+                     transaction.id, verification_result["data"]
+-                )
++                ):
++                    flash("Payment verification failed", "error")
++                    return redirect(url_for("user.user_dashboard"))
+             else:
+                 flash("Payment verification failed", "error")
+                 return redirect(url_for("user.user_dashboard"))
+@@ -1263,7 +1174,10 @@ def payment_success(transaction_id):
+             print(f"   - start_date: {campaign.start_date}")
+             print(f"   - end_date: {campaign.end_date}")
+ 
+-        flash("Payment completed successfully! Your campaign is now active.", "success")
++        if not campaign or campaign.payment_status != "paid":
++            flash("Payment status could not be confirmed.", "error")
++            return redirect(url_for("user.user_dashboard"))
++        flash("Payment recorded. Check your campaign status.", "success")
+         return redirect(url_for("user.user_dashboard"))
+ 
+     except Exception as e:
+@@ -1339,57 +1253,6 @@ def payment_failed():
+ #         return jsonify({'success': False, 'error': str(e)})
+ 
+ 
+-@payments.route("/update-payment-status", methods=["POST"])
+-@login_required
+-def update_payment_status():
+-    """Update payment status (for manual updates)"""
+-    try:
+-        from .payment_service import PaymentService
+-
+-        if not current_user.is_super_admin:
+-            return jsonify({"success": False, "error": "Access denied"})
+-        data = request.get_json()
+-        transaction_id = data.get("transaction_id")
+-        status = data.get("status")
+-
+-        if not transaction_id or not status:
+-            return jsonify(
+-                {"success": False, "error": "Transaction ID and status are required"}
+-            )
+-
+-        transaction = PaymentTransaction.query.get(transaction_id)
+-
+-        if not transaction or transaction.user_id != current_user.id:
+-            return jsonify({"success": False, "error": "Transaction not found"})
+-
+-        payment_service = PaymentService()
+-
+-        if status == "completed":
+-            # Verify with payment gateway first
+-            pass # Only handling Flutterwave webhooks/callbacks now
+-            # if transaction.gateway == "paystack":
+-            #     verification_result = payment_service.verify_paystack_payment(
+-            #         transaction.gateway_payment_id
+-            #     )
+-            #     if (
+-            #         verification_result["success"]
+-            #         and verification_result["data"]["status"] == "success"
+-            #     ):
+-            #         payment_service.handle_successful_payment(
+-            #             transaction.id, verification_result["data"]
+-            #         )
+-            #     else:
+-            #         return jsonify(
+-            #             {"success": False, "error": "Payment verification failed"}
+-            #         )
+-
+-        return jsonify({"success": True, "message": "Payment status updated"})
+-
+-    except Exception as e:
+-        current_app.logger.error(f"Payment status update error: {str(e)}")
+-        return jsonify({"success": False, "error": str(e)})
+-
+-
+ @payments.route("/ads/active")
+ def get_active_ads():
+     """Get active ads for display"""
+@@ -1890,6 +1753,7 @@ def test_flutterwave_direct():
+ @login_required
+ def diagnose_payment():
+     """Diagnose payment configuration"""
++    _require_debug_access()
+     try:
+         from .payment_service import PaymentService
+ 
+@@ -1924,6 +1788,7 @@ def diagnose_payment():
+ @login_required
+ def verify_payment():
+     """Verify payment status"""
++    _require_debug_access()
+     try:
+         from .payment_service import PaymentService
+ 
+@@ -2037,59 +1902,3 @@ def debug_transaction(tx_ref):
+ 
+     except Exception as e:
+         return jsonify({"success": False, "error": str(e)}), 500
+-
+-
+-@payments.route("/fix-campaign-status/<int:campaign_id>", methods=["POST"])
+-@login_required
+-def fix_campaign_status(campaign_id):
+-    """Manually fix campaign status"""
+-    try:
+-        campaign = AdCampaign.query.get(campaign_id)
+-        if not campaign or campaign.user_id != current_user.id:
+-            return jsonify(
+-                {"success": False, "error": "Campaign not found or unauthorized"}
+-            )
+-
+-        # Find the successful transaction for this campaign
+-        transaction = PaymentTransaction.query.filter_by(
+-            campaign_id=campaign_id, status="completed"
+-        ).first()
+-
+-        if transaction:
+-            # Update campaign with transaction data
+-            campaign.payment_status = "paid"
+-            campaign.status = "active"
+-            campaign.payment_gateway = transaction.gateway
+-            campaign.payment_id = transaction.gateway_payment_id
+-            campaign.start_date = utcnow()
+-            campaign.end_date = utcnow() + timedelta(
+-                days=campaign.duration_days
+-            )
+-            campaign.updated_at = utcnow()
+-
+-            db.session.commit()
+-
+-            return jsonify(
+-                {
+-                    "success": True,
+-                    "message": "Campaign status fixed successfully",
+-                    "campaign": {
+-                        "id": campaign.id,
+-                        "status": campaign.status,
+-                        "payment_status": campaign.payment_status,
+-                        "start_date": campaign.start_date.isoformat(),
+-                        "end_date": campaign.end_date.isoformat(),
+-                    },
+-                }
+-            )
+-        else:
+-            return jsonify(
+-                {
+-                    "success": False,
+-                    "error": "No completed transaction found for this campaign",
+-                }
+-            )
+-
+-    except Exception as e:
+-        db.session.rollback()
+-        return jsonify({"success": False, "error": str(e)}), 500
+diff --git a/payments/stripe_routes.py b/payments/stripe_routes.py
+index 724fa42..bfd8062 100644
+--- a/payments/stripe_routes.py
++++ b/payments/stripe_routes.py
+@@ -60,8 +60,8 @@ def webhook():
+         # Check Ad Campaigns
+         ad_payment = PaymentTransaction.query.filter_by(gateway_reference=tx_ref, transaction_type='ad_campaign').first()
+         if ad_payment and ad_payment.status != 'completed':
+-            payment_service.ad_service.handle_ad_payment_success(ad_payment.id, session)
+-            return jsonify({"status": "success"}), 200
++            logger.warning("Unsupported Stripe ad payment callback for transaction %s", ad_payment.id)
++            return jsonify({"status": "error", "message": "Unsupported ad payment gateway"}), 409
+             
+         # Check Marketplace
+         market_payment = MarketplacePayment.query.filter_by(gateway_reference=tx_ref).first()
+diff --git a/scripts/audit_ad_payments.py b/scripts/audit_ad_payments.py
+new file mode 100644
+--- /dev/null
++++ b/scripts/audit_ad_payments.py
+@@ -0,0 +1,60 @@
++"""Read-only audit of paid ad campaigns against stored Flutterwave verification data.
++
++Run `python -m scripts.audit_ad_payments` from the repository root with the
++application's database configuration. Outputs campaign/transaction IDs
++and mismatch labels only; never prints payment metadata or credentials.
++"""
++
++import json
++from decimal import Decimal, InvalidOperation
++
++from app_config import app
++from models import AdCampaign, PaymentTransaction
++
++
++def same_amount(left, right):
++    try:
++        a = Decimal(str(left)).quantize(Decimal("0.01"))
++        b = Decimal(str(right)).quantize(Decimal("0.01"))
++        return a.is_finite() and b.is_finite() and a == b
++    except (InvalidOperation, TypeError, ValueError):
++        return False
++
++
++def audit():
++    with app.app_context():
++        campaigns = AdCampaign.query.filter_by(payment_status="paid").all()
++        findings = 0
++        for campaign in campaigns:
++            transactions = PaymentTransaction.query.filter_by(
++                campaign_id=campaign.id, status="completed", transaction_type="ad_campaign"
++            ).all()
++            if not transactions:
++                print(f"campaign={campaign.id} transaction=none finding=no_completed_transaction")
++                findings += 1
++            for transaction in transactions:
++                try:
++                    metadata = json.loads(transaction.gateway_metadata or "{}")
++                except (TypeError, ValueError):
++                    metadata = {}
++                verified = metadata.get("verification", metadata) if isinstance(metadata, dict) else {}
++                if not isinstance(verified, dict):
++                    verified = {}
++                labels = []
++                if not verified:
++                    labels.append("missing_verification_metadata")
++                else:
++                    if verified.get("tx_ref") != transaction.gateway_reference:
++                        labels.append("reference_mismatch")
++                    if verified.get("currency") != transaction.currency:
++                        labels.append("currency_mismatch")
++                    if not same_amount(verified.get("amount"), transaction.amount):
++                        labels.append("amount_mismatch")
++                if labels:
++                    print(f"campaign={campaign.id} transaction={transaction.id} finding={','.join(labels)}")
++                    findings += 1
++        print(f"paid_campaigns={len(campaigns)} findings={findings}")
++
++
++if __name__ == "__main__":
++    audit()
+diff --git a/tests/test_ad_payment_phase1.py b/tests/test_ad_payment_phase1.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_ad_payment_phase1.py
+@@ -0,0 +1,196 @@
++import json
++import uuid
++from datetime import timedelta
++
++import pytest
++from sqlalchemy import text
++
++from models import AdCampaign, PaymentTransaction
++from payments.payment_service import BasePaymentService
++from payments.payment_service_ad import AdCampaignPaymentService
++from time_utils import utcnow
++
++
++def create_payment(db, user, amount=2400000):
++    campaign = AdCampaign(
++        user_id=user.id, title="Phase 1 ad", budget=1500,
++        daily_budget=50, duration_days=30, placement="dashboard-top",
++    )
++    db.session.add(campaign)
++    db.session.flush()
++    reference = f"KIMBELA_AD_{campaign.id}_{uuid.uuid4().hex[:8]}"
++    transaction = PaymentTransaction(
++        user_id=user.id, campaign_id=campaign.id, amount=amount,
++        currency="NGN", gateway="flutterwave", gateway_reference=reference,
++        status="pending", transaction_type="ad_campaign",
++    )
++    db.session.add(transaction)
++    db.session.commit()
++    return campaign, transaction
++
++
++def verified(monkeypatch, reference, amount=2400000, **overrides):
++    data = {"id": uuid.uuid4().int % 1000000000, "status": "successful", "tx_ref": reference,
++            "amount": amount, "currency": "NGN", **overrides}
++    monkeypatch.setattr(
++        BasePaymentService, "resolve_flutterwave_verification",
++        lambda *args, **kwargs: {"success": True, "verified_status": "successful", "data": data},
++    )
++
++
++@pytest.fixture(autouse=True)
++def suppress_email(monkeypatch):
++    monkeypatch.setattr(AdCampaignPaymentService, "send_ad_payment_success_email", lambda *args: True)
++
++
++@pytest.mark.parametrize("overrides", [
++    {"tx_ref": "OTHER"}, {"amount": 100}, {"currency": "USD"},
++    {"status": "pending"},
++])
++def test_mismatched_verification_never_activates(db, user, monkeypatch, overrides):
++    campaign, transaction = create_payment(db, user)
++    verified(monkeypatch, transaction.gateway_reference, **overrides)
++    assert not AdCampaignPaymentService().handle_ad_payment_success(transaction.id, {"id": 981234})
++    db.session.refresh(campaign)
++    assert campaign.payment_status != "paid"
++
++
++def test_repeated_callback_does_not_restart_expired_ad(db, user, monkeypatch):
++    campaign, transaction = create_payment(db, user)
++    verified(monkeypatch, transaction.gateway_reference)
++    service = AdCampaignPaymentService()
++    assert service.handle_ad_payment_success(transaction.id, {"id": 981234})
++    campaign.status = "expired"
++    campaign.end_date = utcnow() - timedelta(days=1)
++    db.session.commit()
++    old_end = campaign.end_date
++    assert service.handle_ad_payment_success(transaction.id, {"id": 981234})
++    db.session.refresh(campaign)
++    assert campaign.status == "expired" and campaign.end_date == old_end
++
++
++def test_completed_in_other_connection_refreshes_stale_transaction_and_campaign(db, user):
++    campaign, transaction = create_payment(db, user)
++    transaction_id, campaign_id = transaction.id, campaign.id
++    # Keep both instances in this request's identity map while another connection
++    # processes the same payment.
++    assert db.session.get(PaymentTransaction, transaction_id).status == "pending"
++    assert db.session.get(AdCampaign, campaign_id).payment_status != "paid"
++    with db.engine.begin() as connection:
++        connection.execute(text(
++            "UPDATE payment_transactions SET status='completed', gateway_metadata='{}' WHERE id=:id"
++        ), {"id": transaction_id})
++        connection.execute(text(
++            "UPDATE ad_campaigns SET payment_status='paid', status='active' WHERE id=:id"
++        ), {"id": campaign_id})
++    assert AdCampaignPaymentService().handle_ad_payment_success(transaction_id, {"id": 1})
++    db.session.refresh(transaction)
++    db.session.refresh(campaign)
++    assert transaction.status == "completed"
++    assert campaign.payment_status == "paid"
++    assert "refund_due" not in json.loads(transaction.gateway_metadata or "{}")
++
++
++def test_second_payment_flags_refund_without_resetting_dates(db, user, monkeypatch):
++    campaign, first = create_payment(db, user)
++    verified(monkeypatch, first.gateway_reference)
++    service = AdCampaignPaymentService()
++    assert service.handle_ad_payment_success(first.id, {"id": 981234})
++    start, end = campaign.start_date, campaign.end_date
++    second = PaymentTransaction(
++        user_id=user.id, campaign_id=campaign.id, amount=2400000,
++        currency="NGN", gateway="flutterwave", gateway_reference="KIMBELA_AD_SECOND_" + uuid.uuid4().hex[:8],
++        status="pending", transaction_type="ad_campaign",
++    )
++    db.session.add(second)
++    db.session.commit()
++    verified(monkeypatch, second.gateway_reference)
++    assert service.handle_ad_payment_success(second.id, {"id": 981235})
++    db.session.refresh(campaign)
++    assert (campaign.start_date, campaign.end_date) == (start, end)
++    assert json.loads(second.gateway_metadata)["refund_due"] is True
++
++
++def test_failure_does_not_downgrade_paid_campaign(db, user, monkeypatch):
++    campaign, transaction = create_payment(db, user)
++    verified(monkeypatch, transaction.gateway_reference)
++    service = AdCampaignPaymentService()
++    assert service.handle_ad_payment_success(transaction.id, {"id": 981234})
++    assert service.handle_ad_payment_failure(transaction.id, {"status": "failed"})
++    db.session.refresh(campaign)
++    assert transaction.status == "completed" and campaign.payment_status == "paid"
++
++
++def test_provider_id_cannot_pay_two_campaigns(db, user, monkeypatch):
++    first_campaign, first = create_payment(db, user)
++    verified(monkeypatch, first.gateway_reference, id=uuid.uuid4().int % 1000000000)
++    service = AdCampaignPaymentService()
++    assert service.handle_ad_payment_success(first.id, {"id": 1})
++    second_campaign, second = create_payment(db, user)
++    verified(monkeypatch, second.gateway_reference, id=int(first.gateway_payment_id))
++    assert not service.handle_ad_payment_success(second.id, {"id": 1})
++    db.session.refresh(second_campaign)
++    assert second_campaign.payment_status != "paid"
++
++
++def test_public_contact_metadata_survives_activation(db, user, monkeypatch):
++    campaign, transaction = create_payment(db, user)
++    transaction.gateway_metadata = json.dumps({"public_contact": {"email": "buyer@example.test"}})
++    db.session.commit()
++    verified(monkeypatch, transaction.gateway_reference)
++    assert AdCampaignPaymentService().handle_ad_payment_success(transaction.id, {"id": 1})
++    assert json.loads(transaction.gateway_metadata)["public_contact"]["email"] == "buyer@example.test"
++
++
++def test_webhook_without_secret_is_unavailable(client, app, monkeypatch):
++    monkeypatch.setitem(app.config, "FLUTTERWAVE_WEBHOOK_HASH", "")
++    monkeypatch.setenv("FLW_WEBHOOK_HASH", "")
++    response = client.post("/flutterwave/webhook", json={"event": "charge.completed", "data": {}})
++    assert response.status_code == 503
++
++
++def test_webhook_cannot_use_payload_when_verification_fails(client, app, db, user, monkeypatch):
++    campaign, transaction = create_payment(db, user)
++    monkeypatch.setitem(app.config, "FLUTTERWAVE_WEBHOOK_HASH", "test-hash")
++    monkeypatch.setattr(
++        BasePaymentService, "resolve_flutterwave_verification",
++        lambda *args, **kwargs: {"success": False, "data": {}, "verified_status": ""},
++    )
++    response = client.post(
++        "/flutterwave/webhook", headers={"verif-hash": "test-hash"},
++        json={"event": "charge.completed", "data": {
++            "tx_ref": transaction.gateway_reference, "id": 123, "status": "successful",
++        }},
++    )
++    db.session.refresh(campaign)
++    assert response.status_code == 400 and campaign.payment_status != "paid"
++
++
++def test_callback_rejects_different_verified_reference(client, db, user, monkeypatch):
++    campaign, transaction = create_payment(db, user)
++    verified(monkeypatch, transaction.gateway_reference, tx_ref="OTHER")
++    client.get(f"/payment-callback?tx_ref={transaction.gateway_reference}&transaction_id=1")
++    db.session.refresh(campaign)
++    assert campaign.payment_status != "paid"
++
++
++def test_owner_repair_route_is_removed(app):
++    assert not any("fix-campaign-status" in rule.rule for rule in app.url_map.iter_rules())
++
++
++def test_audit_reports_mismatched_paid_transaction_without_mutating(app, db, user, monkeypatch, capsys):
++    from scripts import audit_ad_payments
++
++    campaign, transaction = create_payment(db, user)
++    campaign.payment_status = "paid"
++    transaction.status = "completed"
++    transaction.gateway_metadata = json.dumps({"verification": {
++        "tx_ref": "OTHER", "amount": 1, "currency": "USD",
++    }})
++    db.session.commit()
++    monkeypatch.setattr(audit_ad_payments, "app", app)
++    audit_ad_payments.audit()
++    output = capsys.readouterr().out
++    assert f"campaign={campaign.id} transaction={transaction.id}" in output
++    assert "reference_mismatch, currency_mismatch, amount_mismatch".replace(", ", ",") in output
++    assert transaction.status == "completed" and campaign.payment_status == "paid"
+diff --git a/tests/test_ad_security.py b/tests/test_ad_security.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_ad_security.py
+@@ -0,0 +1,118 @@
++import uuid
++from datetime import timedelta
++
++import pytest
++
++from models import AdCampaign, PaymentTransaction, User
++from payments.payment_service import BasePaymentService
++from payments.payment_service_ad import AdCampaignPaymentService
++from time_utils import utcnow
++
++AMOUNT = 2400000
++
++
++@pytest.fixture(autouse=True)
++def no_email(monkeypatch):
++    monkeypatch.setattr(
++        AdCampaignPaymentService, "send_ad_payment_success_email", lambda *a: True
++    )
++
++
++def make(db):
++    user = User(
++        first_name="A", last_name="B", email=f"{uuid.uuid4().hex}@t.co",
++        password_hash="x", city="Lagos", country="Nigeria", state="Lagos",
++        gender="male", phone_number="1", dob=utcnow().date().replace(year=1980, day=1),
++    )
++    db.session.add(user)
++    db.session.commit()
++    campaign = AdCampaign(
++        user_id=user.id, title="t", budget=1500, daily_budget=50, duration_days=30,
++        placement="dashboard-top", image="x",
++    )
++    db.session.add(campaign)
++    db.session.commit()
++    ref = f"KIMBELA_AD_{campaign.id}_{uuid.uuid4().hex[:8]}"
++    db.session.add(PaymentTransaction(
++        user_id=user.id, campaign_id=campaign.id, amount=AMOUNT, currency="NGN",
++        gateway="flutterwave", gateway_reference=ref, gateway_payment_id="",
++        status="pending", transaction_type="ad_campaign",
++    ))
++    db.session.commit()
++    return campaign.id, ref
++
++
++def gateway(monkeypatch, **data):
++    result = {"success": True, "data": {"id": 1, "status": "successful", **data}}
++    for name in ("verify_flutterwave_payment", "verify_flutterwave_payment_by_reference"):
++        monkeypatch.setattr(BasePaymentService, name, lambda *a, _r=result: _r)
++
++
++def load(db, campaign_id):
++    db.session.expire_all()
++    return db.session.get(AdCampaign, campaign_id)
++
++
++@pytest.mark.parametrize("override", [
++    {"tx_ref": "OTHER"}, {"amount": 100}, {"currency": "USD"},
++])
++def test_mismatched_payment_does_not_activate(client, db, monkeypatch, override):
++    cid, ref = make(db)
++    gateway(monkeypatch, **{"tx_ref": ref, "amount": AMOUNT, "currency": "NGN", **override})
++    client.get(f"/payment-callback?tx_ref={ref}&transaction_id=1")
++    assert load(db, cid).payment_status != "paid"
++
++
++def test_valid_payment_is_applied_once(client, db, monkeypatch):
++    cid, ref = make(db)
++    gateway(monkeypatch, tx_ref=ref, amount=AMOUNT, currency="NGN")
++    url = f"/payment-callback?tx_ref={ref}&transaction_id=1"
++    client.get(url)
++    campaign = load(db, cid)
++    assert campaign.payment_status == "paid"
++    campaign.status = "expired"
++    campaign.end_date = utcnow() - timedelta(days=1)
++    db.session.commit()
++    ended = load(db, cid).end_date
++    client.get(url)
++    assert load(db, cid).status == "expired"
++    assert load(db, cid).end_date == ended
++
++
++@pytest.mark.parametrize("configured_hash", ["", "s3cret"])
++def test_unverified_webhook_does_not_activate(app, client, db, monkeypatch, configured_hash):
++    cid, ref = make(db)
++    monkeypatch.setenv("FLW_WEBHOOK_HASH", configured_hash)
++    monkeypatch.setitem(app.config, "FLUTTERWAVE_WEBHOOK_HASH", configured_hash)
++    failed = {"success": False, "error": "HTTP 400", "data": {}}
++    for name in ("verify_flutterwave_payment", "verify_flutterwave_payment_by_reference"):
++        monkeypatch.setattr(BasePaymentService, name, lambda *a: failed)
++    client.post(
++        "/flutterwave/webhook",
++        headers={"verif-hash": configured_hash},
++        json={"event": "charge.completed",
++              "data": {"tx_ref": ref, "id": 999, "status": "successful"}},
++    )
++    assert load(db, cid).payment_status != "paid"
++
++
++def test_public_payment_needs_checkout_token(client, db, monkeypatch):
++    cid, _ = make(db)
++    started = []
++    monkeypatch.setattr(
++        AdCampaignPaymentService, "create_ad_campaign_payment",
++        lambda *a, **k: started.append(1) or {"success": True, "payment_url": "u"},
++    )
++    response = client.post("/public/initiate-payment", json={"campaign_id": cid})
++    assert response.status_code == 403
++    assert not started
++
++
++def test_anonymous_click_is_not_counted(client, db):
++    cid, _ = make(db)
++    client.post(f"/api/ads/{cid}/click")
++    assert load(db, cid).clicks == 0
++
++
++def test_repair_route_is_gone(app):
++    assert not [r for r in app.url_map.iter_rules() if "fix-campaign-status" in r.rule]

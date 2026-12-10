@@ -153,38 +153,44 @@ const MobileFeedAds = {
 
     renderMedia(candidate) {
         const banner = candidate.banner;
-        if (!banner?.image_url) {
-            return '';
-        }
-
+        if (!banner?.image_url) return null;
         if (banner.media_type === 'video') {
-            return `
-                <video class="dashboard-ad-video" autoplay muted loop playsinline preload="metadata">
-                    <source src="${banner.image_url}" ${banner.video_mime ? `type="${banner.video_mime}"` : ''}>
-                </video>
-            `;
+            const video = document.createElement('video');
+            video.className = 'dashboard-ad-video';
+            video.autoplay = true;
+            video.muted = true;
+            video.loop = true;
+            video.playsInline = true;
+            video.preload = 'metadata';
+            const source = document.createElement('source');
+            source.src = banner.image_url;
+            if (banner.video_mime) source.type = banner.video_mime;
+            video.appendChild(source);
+            return video;
         }
-
-        return `
-            <img
-                src="${banner.image_url}"
-                alt="${banner.title || candidate.headline}"
-                class="dashboard-ad-image"
-                loading="lazy"
-            />
-        `;
+        const image = document.createElement('img');
+        image.src = banner.image_url;
+        image.alt = banner.title || candidate.headline || '';
+        image.className = 'dashboard-ad-image';
+        image.loading = 'lazy';
+        return image;
     },
 
     renderCard(candidate, index) {
         const banner = candidate.banner;
-        if (!banner?.image_url) return '';
-        return `
-            <div class="mobile-feed-ad-slot feed-scroll-banner my-5" data-mobile-feed-ad-slot="true">
-                <a class="feed-scroll-banner-link" href="${candidate.href}" aria-label="${banner.title}" data-mobile-feed-ad-index="${index}">
-                    <img src="${banner.image_url}" alt="${banner.title}" loading="lazy" />
-                </a>
-            </div>
-        `;
+        if (!banner?.image_url) return null;
+        const slot = document.createElement('div');
+        slot.className = 'mobile-feed-ad-slot feed-scroll-banner my-5';
+        slot.dataset.mobileFeedAdSlot = 'true';
+        const link = document.createElement('a');
+        link.className = 'feed-scroll-banner-link';
+        link.href = candidate.href;
+        link.setAttribute('aria-label', banner.title || 'Sponsored banner');
+        link.dataset.mobileFeedAdIndex = String(index);
+        const image = this.renderMedia(candidate);
+        if (image) link.appendChild(image);
+        slot.appendChild(link);
+        return slot;
     },
 
     async trackImpression(adId) {
@@ -262,7 +268,9 @@ const MobileFeedAds = {
 
             adIndex += 1;
 
-            postCard.insertAdjacentHTML('afterend', this.renderCard(candidate, adIndex));
+            const adCard = this.renderCard(candidate, adIndex);
+            if (!adCard) return;
+            postCard.insertAdjacentElement('afterend', adCard);
             const inserted = postCard.nextElementSibling;
             if (inserted) {
                 this.bindTracking(inserted);

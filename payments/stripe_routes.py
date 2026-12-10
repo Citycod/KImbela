@@ -60,8 +60,8 @@ def webhook():
         # Check Ad Campaigns
         ad_payment = PaymentTransaction.query.filter_by(gateway_reference=tx_ref, transaction_type='ad_campaign').first()
         if ad_payment and ad_payment.status != 'completed':
-            payment_service.ad_service.handle_ad_payment_success(ad_payment.id, session)
-            return jsonify({"status": "success"}), 200
+            logger.warning("Unsupported Stripe ad payment callback for transaction %s", ad_payment.id)
+            return jsonify({"status": "error", "message": "Unsupported ad payment gateway"}), 409
             
         # Check Marketplace
         market_payment = MarketplacePayment.query.filter_by(gateway_reference=tx_ref).first()

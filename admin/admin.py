@@ -2048,10 +2048,63 @@ def admin_delete_ad_campaign(campaign_id):
         return jsonify({"success": False, "error": "Access denied"}), 403
 
     campaign = AdCampaign.query.get_or_404(campaign_id)
-    db.session.delete(campaign)
+    paid = campaign.payment_status == "paid"
+    if paid:
+        campaign.status = "archived"
+        campaign.updated_at = utcnow()
+    else:
+        db.session.delete(campaign)
     db.session.commit()
 
-    return jsonify({"success": True})
+    return jsonify({"success": True, "archived": paid})
+
+
+@admin.route("/admin/ad_campaigns/<int:campaign_id>/approve", methods=["POST"])
+@login_required
+def admin_approve_ad_campaign(campaign_id):
+    if not current_user.is_super_admin:
+        return jsonify({"success": False, "error": "Access denied"}), 403
+    campaign = AdCampaign.query.filter_by(id=campaign_id).populate_existing().with_for_update().first_or_404()
+    if campaign.payment_status != "paid" or campaign.status != "in_review":
+        return jsonify({"success": False, "error": "Campaign is not awaiting review"}), 409
+    now = utcnow()
+    campaign.status = "active"
+    campaign.start_date = now
+    campaign.end_date = now + timedelta(days=campaign.duration_days)
+    campaign.reviewed_at = now
+    campaign.reviewed_by = current_user.id
+    campaign.rejection_reason = None
+    campaign.updated_at = now
+    db.session.commit()
+    return jsonify({"success": True, "status": "active"})
+
+
+@admin.route("/admin/ad_campaigns/<int:campaign_id>/reject", methods=["POST"])
+@login_required
+def admin_reject_ad_campaign(campaign_id):
+    if not current_user.is_super_admin:
+        return jsonify({"success": False, "error": "Access denied"}), 403
+    data = request.get_json(silent=True) or request.form
+    reason = str(data.get("reason") or "").strip()
+    if not reason:
+        return jsonify({"success": False, "error": "Rejection reason is required"}), 400
+    campaign = AdCampaign.query.filter_by(id=campaign_id).populate_existing().with_for_update().first_or_404()
+    if campaign.payment_status != "paid" or campaign.status != "in_review":
+        return jsonify({"success": False, "error": "Campaign is not awaiting review"}), 409
+    campaign.status = "rejected"
+    campaign.rejection_reason = reason
+    campaign.reviewed_at = utcnow()
+    campaign.reviewed_by = current_user.id
+    campaign.updated_at = utcnow()
+    db.session.commit()
+    if campaign.user and campaign.user.email:
+        EmailService.send_email(
+            to_email=campaign.user.email,
+            subject="Kimbela ad campaign review",
+            html_content=f"<p>Your ad campaign was rejected.</p><p>Reason: {escape(reason)}</p><p>Refund due: our team will contact you.</p>",
+            text_content=f"Your ad campaign was rejected. Reason: {reason}. Refund due: our team will contact you.",
+        )
+    return jsonify({"success": True, "status": "rejected", "refund_due": True})
 
 
 @admin.route("/admin/stats")

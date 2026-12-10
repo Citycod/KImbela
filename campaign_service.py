@@ -106,7 +106,7 @@ class CampaignService:
 
             subject = "📅 Your Kimbela Ad Campaign Has Ended"
 
-            cpc = ((campaign.budget * campaign.duration_days) / campaign.clicks) if campaign.clicks > 0 else 0
+            cpc = (campaign.budget / campaign.clicks) if campaign.clicks > 0 else 0
             body_html = f"""
             <p class="lead">Hello {user.full_name}, your ad campaign <strong>{campaign.title}</strong> has ended as scheduled.</p>
             <div class="panel">
@@ -115,7 +115,7 @@ class CampaignService:
                 Impressions: {campaign.impressions:,}<br>
                 Clicks: {campaign.clicks:,}<br>
                 Click-through rate: {campaign.click_through_rate:.2f}%<br>
-                Total budget: ${campaign.budget * campaign.duration_days:.2f}<br>
+                Total budget: ${campaign.budget:.2f}<br>
                 Cost per click: ${cpc:.2f}
             </div>
             <p class="lead">Your campaign data is preserved for reference, and you can launch a new campaign whenever you are ready.</p>
