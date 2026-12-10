@@ -151,22 +151,6 @@ const MobileFeedAds = {
         return Math.floor(Math.random() * 5) + 10;
     },
 
-    shuffle(items) {
-        const copy = [...items];
-        for (let i = copy.length - 1; i > 0; i -= 1) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [copy[i], copy[j]] = [copy[j], copy[i]];
-        }
-        return copy;
-    },
-
-    pickCandidate(candidates, usedKeys) {
-        const available = candidates.filter(candidate => !usedKeys.has(candidate.key));
-        const pool = available.length ? available : candidates;
-        const [selected] = this.shuffle(pool);
-        return selected || null;
-    },
-
     renderMedia(candidate) {
         const banner = candidate.banner;
         if (!banner?.image_url) {
@@ -267,17 +251,15 @@ const MobileFeedAds = {
         }
 
         let nextInsertAfter = this.randomInterval();
-        let usedKeys = new Set();
         let adIndex = 0;
 
         postCards.forEach((postCard, index) => {
             const postsSeen = index + 1;
             if (postsSeen < nextInsertAfter) return;
 
-            const candidate = this.pickCandidate(candidates, usedKeys);
+            const candidate = candidates[adIndex % candidates.length];
             if (!candidate) return;
 
-            usedKeys.add(candidate.key);
             adIndex += 1;
 
             postCard.insertAdjacentHTML('afterend', this.renderCard(candidate, adIndex));
@@ -287,9 +269,6 @@ const MobileFeedAds = {
             }
 
             nextInsertAfter += this.randomInterval();
-            if (usedKeys.size >= candidates.length) {
-                usedKeys = new Set();
-            }
         });
     }
 };

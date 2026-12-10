@@ -546,7 +546,8 @@ placement='dashboard-top') %}
     </style>
 
     {% set mobile_banner_candidates = [
-      {'key': 'feed-community', 'label': 'Kimbela Community', 'headline': 'Discover Kimbela', 'banner': {'image_url': url_for('static', filename='assets/img/banner-feed-scroll.jpeg', v='community-2026-12-09'), 'title': 'Discover a vibrant community on Kimbela', 'media_type': 'image'}, 'href': url_for('user.groups_page'), 'ad_id': None}
+      {'key': 'feed-community', 'label': 'Kimbela Community', 'headline': 'Discover Kimbela', 'banner': {'image_url': url_for('static', filename='assets/img/banner-feed-scroll.jpeg', v='community-2026-12-09'), 'title': 'Discover a vibrant community on Kimbela', 'media_type': 'image'}, 'href': url_for('user.groups_page'), 'ad_id': None},
+      {'key': 'feed-connections', 'label': 'Kimbela Connections', 'headline': 'Connections that make sense', 'banner': {'image_url': url_for('static', filename='assets/img/banner-feed-connections.jpeg'), 'title': 'Connections that make sense on Kimbela', 'media_type': 'image'}, 'href': url_for('user.groups_page'), 'ad_id': None}
     ] %}
     <!-- POSTS FEED (uses existing feed div via JS) -->
     <div id="posts-feed" data-has-more="{{ has_more|tojson }}" data-next-cursor="{{ next_cursor }}">
