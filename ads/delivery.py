@@ -1,11 +1,16 @@
 """The single paid-campaign eligibility and weighted selection service."""
 import math
 import random
+import json
+import os
+from datetime import timedelta
+from decimal import Decimal, InvalidOperation
 
-from sqlalchemy import or_
+from sqlalchemy import and_, or_
+from sqlalchemy.orm import joinedload
 
 from extensions import db
-from models import AdCampaign
+from models import AdCampaign, User
 
 
 def _age(viewer, now):
@@ -14,34 +19,79 @@ def _age(viewer, now):
     return now.year - viewer.dob.year - ((now.month, now.day) < (viewer.dob.month, viewer.dob.day))
 
 
-def _matches(ad, viewer, now):
+def _target_values(value):
+    """Normalize stored scalar/JSON targeting; empty and `all` mean unrestricted."""
+    if value is None:
+        return []
+    if isinstance(value, str):
+        value = value.strip()
+        if not value:
+            return []
+        try:
+            value = json.loads(value)
+        except (ValueError, TypeError):
+            pass
+    values = value if isinstance(value, (list, tuple, set)) else [value]
+    if any(
+        item is not None and str(item).strip().strip('"\'').casefold() == "all"
+        for item in values
+    ):
+        return []
+    return [
+        item for item in values
+        if item is not None and str(item).strip()
+        and str(item).strip().strip('"\'').casefold() != "all"
+    ]
+
+
+def _matches(ad, viewer, now, blocked_advertisers=None):
     if not viewer:
         return False
     age = _age(viewer, now)
     for field, actual in (("target_gender", viewer.gender), ("target_country", viewer.country), ("target_state", viewer.state), ("target_city", viewer.city)):
         value = getattr(ad, field, None)
-        if value:
-            choices = value
-            if field == "target_gender":
-                import json
-                try: choices = json.loads(value)
-                except (ValueError, TypeError): choices = [value]
-            choices = choices if isinstance(choices, list) else [choices]
+        choices = _target_values(value)
+        if choices:
             if not actual or actual.casefold() not in {str(choice).casefold() for choice in choices}:
                 return False
-    if ad.target_countries:
-        import json
-        try: countries = json.loads(ad.target_countries)
-        except (ValueError, TypeError): countries = []
+    countries = _target_values(ad.target_countries)
+    if countries:
         if not viewer.country or viewer.country.casefold() not in {str(c).casefold() for c in countries}:
+            return False
+    for target_field, viewer_field in (
+        ("target_interests", "interests"),
+        ("target_education", "educational_level"),
+        ("target_occupation", "occupation"),
+        ("target_relationship", "marital_status"),
+    ):
+        raw_target = getattr(ad, target_field, None)
+        target_values = _target_values(raw_target)
+        if not target_values:
+            continue
+        viewer_value = getattr(viewer, viewer_field, None)
+        if viewer_field == "interests":
+            try:
+                viewer_values = json.loads(viewer_value or "[]")
+            except (ValueError, TypeError):
+                viewer_values = [viewer_value] if viewer_value else []
+            if not isinstance(viewer_values, list):
+                viewer_values = [viewer_values]
+            actual_values = {str(value).casefold() for value in viewer_values}
+            if not actual_values.intersection(str(value).casefold() for value in target_values):
+                return False
+        elif not viewer_value or str(viewer_value).casefold() not in {str(value).casefold() for value in target_values}:
             return False
     if ad.target_age_min and (age is None or age < ad.target_age_min): return False
     if ad.target_age_max and (age is None or age > ad.target_age_max): return False
     if ad.user_id == viewer.id: return False
-    try:
-        if ad.user and (viewer.is_blocked_by(ad.user) or ad.user.is_blocked_by(viewer)): return False
-    except (AttributeError, TypeError):
-        pass
+    if blocked_advertisers is not None:
+        if ad.user_id in blocked_advertisers:
+            return False
+    else:
+        try:
+            if ad.user and (viewer.is_blocked_by(ad.user) or ad.user.is_blocked_by(viewer)): return False
+        except (AttributeError, TypeError):
+            pass
     if getattr(viewer, "is_admin", False) or getattr(viewer, "is_ai_persona", False): return False
     return True
 
@@ -50,28 +100,104 @@ def eligible_campaigns(viewer, placements, now):
     if not viewer or not getattr(viewer, "is_authenticated", False): return []
     placements = set(placements or [])
     if not placements: return []
+    placement_filter = AdCampaign.placement.in_(placements)
+    if "sponsored" in placements:
+        placement_filter = or_(placement_filter, AdCampaign.placement.is_(None))
     query = AdCampaign.query.filter(
         AdCampaign.status == "active", AdCampaign.payment_status == "paid",
         AdCampaign.start_date <= now, AdCampaign.end_date > now,
-        AdCampaign.placement.in_(placements),
-    ).order_by(AdCampaign.id.asc())
+        placement_filter,
+    ).options(joinedload(AdCampaign.user)).order_by(AdCampaign.id.asc())
     ads = query.all()
-    ads = [ad for ad in ads if _matches(ad, viewer, now)]
+    if not ads:
+        return []
+    advertiser_ids = {ad.user_id for ad in ads if ad.user_id != viewer.id}
+    blocks = User._blocked_users
+    blocked_rows = db.session.query(blocks.c.blocker_id, blocks.c.blocked_id).filter(
+        or_(
+            and_(blocks.c.blocker_id == viewer.id, blocks.c.blocked_id.in_(advertiser_ids)),
+            and_(blocks.c.blocked_id == viewer.id, blocks.c.blocker_id.in_(advertiser_ids)),
+        )
+    ).all() if advertiser_ids else []
+    blocked_advertisers = set()
+    for blocker_id, blocked_id in blocked_rows:
+        blocked_advertisers.add(blocked_id if blocker_id == viewer.id else blocker_id)
+    ads = [ad for ad in ads if _matches(ad, viewer, now, blocked_advertisers)]
+    if not ads:
+        return []
+
+    from models import AdEvent
+
+    day_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    day_end = day_start + timedelta(days=1)
+    campaign_ids = [ad.id for ad in ads]
+    counts = dict(
+        db.session.query(AdEvent.campaign_id, db.func.count(AdEvent.id))
+        .filter(
+            AdEvent.event_type == "impression",
+            AdEvent.time_bucket >= day_start,
+            AdEvent.time_bucket < day_end,
+            AdEvent.campaign_id.in_(campaign_ids),
+        )
+        .group_by(AdEvent.campaign_id)
+        .all()
+    )
+    user_counts = dict(
+        db.session.query(AdEvent.campaign_id, db.func.count(AdEvent.id))
+        .filter(
+            AdEvent.user_id == viewer.id,
+            AdEvent.event_type == "impression",
+            AdEvent.time_bucket >= day_start,
+            AdEvent.time_bucket < day_end,
+            AdEvent.campaign_id.in_(campaign_ids),
+        )
+        .group_by(AdEvent.campaign_id)
+        .all()
+    )
     try:
-        from models import AdEvent
-        cap = max(1, int(__import__("os").getenv("AD_DAILY_FREQUENCY_CAP", "3")))
-        day_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
-        counts = dict(db.session.query(AdEvent.campaign_id, db.func.count(AdEvent.id))
-                      .filter(AdEvent.user_id == viewer.id, AdEvent.event_type == "impression",
-                              AdEvent.time_bucket >= day_start, AdEvent.campaign_id.in_([a.id for a in ads]))
-                      .group_by(AdEvent.campaign_id).all()) if ads else {}
-        ads = [ad for ad in ads if counts.get(ad.id, 0) < cap]
-    except Exception:
-        db.session.rollback()
-    price = __import__("os").getenv("AD_PRICE_PER_1000_NGN")
-    if price:
-        ads = [ad for ad in ads if not ad.impressions_purchased or ad.impressions < ad.impressions_purchased]
+        cap = max(1, int(os.getenv("AD_DAILY_FREQUENCY_CAP", "3")))
+    except (TypeError, ValueError):
+        cap = 3
+    views_per_usd = configured_views_per_usd()
+    eligible = []
+    for ad in ads:
+        if user_counts.get(ad.id, 0) >= cap:
+            continue
+        purchased = purchased_view_limit(ad, views_per_usd)
+        if purchased is not None:
+            remaining = purchased - max(0, int(ad.impressions or 0))
+            if remaining <= 0:
+                continue
+            seconds_left = max(0, (ad.end_date - now).total_seconds())
+            days_left = max(1, math.ceil(seconds_left / 86400))
+            daily_target = math.ceil((remaining + counts.get(ad.id, 0)) / days_left)
+            if counts.get(ad.id, 0) >= daily_target:
+                continue
+        eligible.append(ad)
+    ads = eligible
     return ads
+
+
+def configured_views_per_usd():
+    """Return the optional fixed view allowance, or None when pacing is off."""
+    raw_value = os.getenv("AD_VIEWS_PER_USD")
+    if not raw_value:
+        return None
+    try:
+        value = Decimal(raw_value)
+    except (InvalidOperation, TypeError, ValueError):
+        return None
+    if not value.is_finite() or value <= 0:
+        return None
+    return value
+
+
+def purchased_view_limit(campaign, views_per_usd=None):
+    if views_per_usd is None:
+        views_per_usd = configured_views_per_usd()
+    if views_per_usd is None or campaign.impressions_purchased is None:
+        return None
+    return max(0, int(campaign.impressions_purchased))
 
 
 def pick(candidates, n, weight=lambda campaign: campaign.daily_budget):

@@ -2,7 +2,7 @@
 {% set position = (feed_offset|default(0)) + feed_position %}
 {% if sponsored_items and position >= 6 and (position - 6) % 12 == 0 %}
 {% set sponsored_item = sponsored_items[((position - 6) // 12) % (sponsored_items|length)] %}
-<div class="sponsored-feed-card my-6 bg-white rounded-2xl shadow-soft border border-gray-100 overflow-hidden" data-sponsored-card="true">
+<div class="sponsored-feed-card my-6 bg-white rounded-2xl shadow-soft border border-gray-100 overflow-hidden" data-sponsored-card="true"{% if sponsored_item and not sponsored_item.is_boost %} data-ad-id="{{ sponsored_item.raw_id }}" data-ad-placement="sponsored"{% endif %}>
   <div class="p-3.5 px-4 flex items-center justify-between border-b border-gray-50 bg-gray-50/50">
     <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold {% if sponsored_item and sponsored_item.is_boost %}bg-rose-50 text-[#fb4d4f] border border-rose-100{% else %}bg-blue-50 text-blue-600 border border-blue-100{% endif %}">
       <i class="bi {% if sponsored_item and sponsored_item.is_boost %}bi-stars{% else %}bi-megaphone-fill{% endif %}"></i>

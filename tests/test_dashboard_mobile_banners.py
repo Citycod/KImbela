@@ -66,7 +66,7 @@ def dashboard_render_data(app):
         ActivityLog.query.filter_by(user_id=data["viewer_id"]).delete(
             synchronize_session=False
         )
-        AdCampaign.query.filter_by(user_id=data["viewer_id"]).delete(
+        AdCampaign.query.filter(AdCampaign.user_id.in_([data["viewer_id"], data["author_id"]])).delete(
             synchronize_session=False
         )
         Post.query.filter(Post.id.in_(data["post_ids"])).delete(
@@ -101,6 +101,7 @@ def _add_banner(db, AdCampaign, viewer_id, placement, title, budget):
             image=f"https://cdn.example.test/{placement}.jpg",
             target_url=f"https://ads.example.test/{placement}",
             status="active",
+            payment_status="paid",
             start_date=now - timedelta(days=1),
             end_date=now + timedelta(days=1),
             budget=budget,
@@ -122,11 +123,12 @@ def test_dashboard_renders_requested_post_counts_without_banner_errors(
 
     assert response.status_code == 200
     assert response.data.count(b'class="post-card ') == post_count
-    assert response.data.count(b'class="mobile-feed-ad"') == post_count // 13
     assert [candidate["key"] for candidate in _mobile_candidates(response)] == [
         "sidebar",
         "vertical",
         "spotlight",
+        "feed-community",
+        "feed-connections",
     ]
 
 
@@ -135,7 +137,7 @@ def test_mobile_banner_fallback_when_no_ad_backed_candidates(
 ):
     from models import AdCampaign
 
-    AdCampaign.query.filter_by(user_id=dashboard_render_data["viewer_id"]).delete(
+    AdCampaign.query.filter(AdCampaign.user_id.in_([dashboard_render_data["viewer_id"], dashboard_render_data["author_id"]])).delete(
         synchronize_session=False
     )
     db.session.commit()
@@ -146,8 +148,8 @@ def test_mobile_banner_fallback_when_no_ad_backed_candidates(
     candidates = _mobile_candidates(response)
 
     assert response.status_code == 200
-    assert [candidate["banner"] for candidate in candidates] == [None, None, None]
-    assert response.data.count(b'class="mobile-feed-ad-inner"') == 1
+    assert [candidate["banner"] for candidate in candidates[:3]] == [None, None, None]
+    assert [candidate["key"] for candidate in candidates[3:]] == ["feed-community", "feed-connections"]
     assert b"Sidebar Boost" in response.data
 
 
@@ -156,14 +158,14 @@ def test_mobile_banner_with_one_ad_backed_candidate(
 ):
     from models import AdCampaign
 
-    AdCampaign.query.filter_by(user_id=dashboard_render_data["viewer_id"]).delete(
+    AdCampaign.query.filter(AdCampaign.user_id.in_([dashboard_render_data["viewer_id"], dashboard_render_data["author_id"]])).delete(
         synchronize_session=False
     )
     db.session.commit()
     _add_banner(
         db,
         AdCampaign,
-        dashboard_render_data["viewer_id"],
+        dashboard_render_data["author_id"],
         "dashboard-sidebar",
         "Sidebar Test Ad",
         100,
@@ -176,10 +178,12 @@ def test_mobile_banner_with_one_ad_backed_candidate(
 
     assert response.status_code == 200
     assert candidates[0]["banner"]["title"] == "Sidebar Test Ad"
+    assert candidates[0]["ad_id"] is not None
+    assert candidates[0]["ad_id"] is not None
+    assert candidates[0]["placement"] == "dashboard-sidebar"
+    assert candidates[0]["href"] == "https://ads.example.test/dashboard-sidebar"
     assert candidates[1]["banner"] is None
     assert candidates[2]["banner"] is None
-    assert response.data.count(b'class="mobile-feed-ad-link"') == 1
-    assert b'https://ads.example.test/dashboard-sidebar' in response.data
 
 
 def test_mobile_banner_with_multiple_ad_backed_candidates(
@@ -187,7 +191,7 @@ def test_mobile_banner_with_multiple_ad_backed_candidates(
 ):
     from models import AdCampaign
 
-    AdCampaign.query.filter_by(user_id=dashboard_render_data["viewer_id"]).delete(
+    AdCampaign.query.filter(AdCampaign.user_id.in_([dashboard_render_data["viewer_id"], dashboard_render_data["author_id"]])).delete(
         synchronize_session=False
     )
     db.session.commit()
@@ -201,7 +205,7 @@ def test_mobile_banner_with_multiple_ad_backed_candidates(
         _add_banner(
             db,
             AdCampaign,
-            dashboard_render_data["viewer_id"],
+            dashboard_render_data["author_id"],
             placement,
             title,
             100 - index,
@@ -213,10 +217,14 @@ def test_mobile_banner_with_multiple_ad_backed_candidates(
     candidates = _mobile_candidates(response)
 
     assert response.status_code == 200
-    assert [candidate["banner"]["title"] for candidate in candidates] == [
+    assert [candidate["banner"]["title"] for candidate in candidates[:3]] == [
         "Sidebar Test Ad",
         "Vertical Test Ad",
         "Spotlight Test Ad",
     ]
-    assert response.data.count(b'class="mobile-feed-ad-link"') == 1
-    assert b'https://ads.example.test/dashboard-spotlight' in response.data
+    assert [candidate["placement"] for candidate in candidates[:3]] == [
+        "dashboard-sidebar",
+        "dashboard-vertical",
+        "dashboard-spotlight",
+    ]
+    assert all(candidate["ad_id"] for candidate in candidates[:3])

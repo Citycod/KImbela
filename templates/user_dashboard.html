@@ -383,7 +383,7 @@ placement='dashboard-top') %}
 
           {% if top_banner_new %}
           <!-- Keep an active paid placement visible alongside the community banners. -->
-          <div class="kb-carousel-slide kb-carousel-slide-ad slide" role="group" aria-roledescription="slide" aria-label="4: Sponsored advertisement">
+          <div class="kb-carousel-slide kb-carousel-slide-ad slide" role="group" aria-roledescription="slide" aria-label="4: Sponsored advertisement" data-ad-id="{{ top_banner_new.id }}" data-ad-placement="dashboard-top">
             <div class="kb-carousel-decor-wave" aria-hidden="true"></div>
             <div class="kb-carousel-content cap">
               <span class="kb-hero-pill sp" style="display:none">SPONSORED</span>
@@ -545,10 +545,25 @@ placement='dashboard-top') %}
       }
     </style>
 
-    {% set mobile_banner_candidates = [
-      {'key': 'feed-community', 'label': 'Kimbela Community', 'headline': 'Discover Kimbela', 'banner': {'image_url': url_for('static', filename='assets/img/banner-feed-scroll.jpeg', v='community-2026-12-09'), 'title': 'Discover a vibrant community on Kimbela', 'media_type': 'image'}, 'href': url_for('user.groups_page'), 'ad_id': None},
-      {'key': 'feed-connections', 'label': 'Kimbela Connections', 'headline': 'Connections that make sense', 'banner': {'image_url': url_for('static', filename='assets/img/banner-feed-connections.jpeg'), 'title': 'Connections that make sense on Kimbela', 'media_type': 'image'}, 'href': url_for('user.groups_page'), 'ad_id': None}
+    {% set mobile_banner_candidates = [] %}
+    {% for key, label, placement in [
+      ('sidebar_banner', 'Sidebar Boost', 'dashboard-sidebar'),
+      ('vertical_banner', 'Vertical Feature', 'dashboard-vertical'),
+      ('spotlight_banner', 'Spotlight Card', 'dashboard-spotlight')
     ] %}
+      {% set ad = dashboard_ads.get(key) if dashboard_ads else None %}
+      {% set banner = {'image_url': ad.image_url, 'title': ad.title, 'media_type': ad.media_type, 'video_mime': ad.video_mime} if ad else None %}
+      {% set candidate = {'key': key.replace('_banner', '').replace('spotlight', 'spotlight'), 'label': label, 'headline': ad.title if ad else label, 'banner': banner, 'href': ad.target_url if ad else '#', 'ad_id': ad.id if ad else None, 'placement': placement} %}
+      {% set _ = mobile_banner_candidates.append(candidate) %}
+    {% endfor %}
+    {% for key, label, image_name, headline in [
+      ('feed-community', 'Kimbela Community', 'banner-feed-scroll.jpeg', 'Discover a vibrant community on Kimbela'),
+      ('feed-connections', 'Kimbela Connections', 'banner-feed-connections.jpeg', 'Connections that make sense on Kimbela')
+    ] %}
+      {% set banner = {'image_url': url_for('static', filename='assets/img/' ~ image_name), 'title': headline, 'media_type': 'image'} %}
+      {% set candidate = {'key': key, 'label': label, 'headline': headline, 'banner': banner, 'href': url_for('user.groups_page'), 'ad_id': None, 'placement': None} %}
+      {% set _ = mobile_banner_candidates.append(candidate) %}
+    {% endfor %}
     <!-- POSTS FEED (uses existing feed div via JS) -->
     <div id="posts-feed" data-has-more="{{ has_more|tojson }}" data-next-cursor="{{ next_cursor }}">
       <!-- PEOPLE YOU MAY KNOW -->
@@ -1069,7 +1084,7 @@ placement='dashboard-top') %}
     {% set spotlight_banner = dashboard_ads.get('spotlight_banner') if dashboard_ads else None %}
     <div class="right-ad-banner-2 mt-4 kb-right-ad-card {% if spotlight_banner %}has-dashboard-ad{% else %}kb-promo-image-card{% endif %}">
       {% if spotlight_banner %}
-      <a class="dashboard-ad-link" href="{{ spotlight_banner.target_url }}" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:1.1rem;text-decoration:none;color:inherit;width:100%;">
+      <a class="dashboard-ad-link" href="{{ spotlight_banner.target_url }}" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:1.1rem;text-decoration:none;color:inherit;width:100%;" data-ad-id="{{ spotlight_banner.id }}" data-ad-placement="dashboard-spotlight">
         {% if spotlight_banner.image_url %}
         <div class="kb-right-ad-visual" style="flex:0 0 54px;height:54px;overflow:hidden;border-radius:12px;">
           <img src="{{ spotlight_banner.image_url }}" alt="{{ spotlight_banner.title }}" class="dashboard-ad-image" style="width:100%;height:100%;object-fit:cover;" loading="lazy" />
@@ -1839,6 +1854,7 @@ placement='dashboard-top') %}
 {% include 'partials/user_dashboard_pre_scripts.html' %}
 <script src="{{ url_for('static', filename='assets/js/passive_polling.js', v='neon-cost-1') }}"></script>
 <script src="{{ url_for('static', filename='assets/js/dashboard.js', v='feed-coral-1') }}"></script>
+<script src="{{ url_for('static', filename='assets/js/ad_tracking.js', v='paid-ad-events-1') }}"></script>
 <script src="{{ url_for('static', filename='assets/js/comment_composer.js', v='comment-composer-2') }}"></script>
 
 <!-- Floating Corner Widget -->

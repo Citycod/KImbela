@@ -36,6 +36,7 @@ from models import (
 from payments.pricing import PROFILE_BOOST_PRICE_USD
 from ads.security import safe_destination_url, safe_media_url
 from ads.delivery import eligible_campaigns, pick
+from ads.tracking import record_ad_event
 
 from datetime import datetime, timezone
 import humanize
@@ -146,6 +147,7 @@ from datetime import datetime
 from payments.payment_service import PaymentService
 from flask_caching import Cache
 from extensions import csrf
+from extensions import limiter
 
 cache = Cache()
 
@@ -645,24 +647,6 @@ def calculate_age(birth_date):
     age = policy_calculate_age(birth_date)
     return age if age is not None else 0
 
-def get_banner_ad_by_placement(placement):
-    current_time = utcnow()
-    banner_ad = next(iter(pick(eligible_campaigns(current_user if current_user.is_authenticated else None, [placement], current_time), 1)), None)
-    if not banner_ad:
-        return None
-
-    media_url = (
-        safe_media_url(banner_ad.image)
-        or "https://via.placeholder.com/1600x400/0f172a/ffffff?text=Kimbela+Ad"
-    )
-    return {
-        "id": banner_ad.id,
-        "title": banner_ad.title or "Featured Offer",
-        "image_url": media_url,
-        "target_url": safe_destination_url(banner_ad.target_url),
-    }
-
-
 
 @user.route("/")
 @user.route("/index", methods=["GET", "POST"])
@@ -1027,7 +1011,6 @@ DASHBOARD_AD_PLACEMENTS = {
     "sidebar_banner": "dashboard-sidebar",
     "vertical_banner": "dashboard-vertical",
     "spotlight_banner": "dashboard-spotlight",
-    "bottom_banner": "dashboard-bottom",
 }
 
 
@@ -1206,8 +1189,11 @@ def get_dashboard_friend_request_states(user_id, suggestion_ids, friend_ids):
     return states
 
 
-def get_dashboard_banner_campaigns(current_time):
-    candidates = eligible_campaigns(current_user if current_user.is_authenticated else None, DASHBOARD_AD_PLACEMENTS.values(), current_time)
+def get_dashboard_banner_campaigns(current_time, viewer=None):
+    viewer = viewer if viewer is not None else (
+        current_user if getattr(current_user, "is_authenticated", False) else None
+    )
+    candidates = eligible_campaigns(viewer, DASHBOARD_AD_PLACEMENTS.values(), current_time)
     by_placement = {}
     for key, placement in DASHBOARD_AD_PLACEMENTS.items():
         chosen = pick([ad for ad in candidates if ad.placement == placement], 1)
@@ -1245,32 +1231,6 @@ def get_active_sponsored_items_for_user(viewer, current_time=None):
 
     matched_campaigns = []
     for ad in campaigns:
-        if ad.target_gender:
-            try:
-                genders = (
-                    json.loads(ad.target_gender)
-                    if isinstance(ad.target_gender, str)
-                    else ad.target_gender
-                )
-                if (
-                    isinstance(genders, list)
-                    and viewer.gender
-                    and viewer.gender not in genders
-                ):
-                    continue
-            except (ValueError, TypeError):
-                pass
-
-        if viewer_age is not None:
-            if ad.target_age_min and viewer_age < ad.target_age_min:
-                continue
-            if ad.target_age_max and viewer_age > ad.target_age_max:
-                continue
-
-        if ad.target_country and viewer.country:
-            if ad.target_country.strip().lower() != viewer.country.strip().lower():
-                continue
-
         sponsor_name = "Sponsored Partner"
         if ad.user:
             sponsor_name = (
@@ -1293,6 +1253,7 @@ def get_active_sponsored_items_for_user(viewer, current_time=None):
                 "badge": "Sponsored",
                 "sponsor_name": sponsor_name,
                 "is_boost": False,
+                "placement": ad.placement or "sponsored",
             }
         )
 
@@ -1900,7 +1861,7 @@ def user_dashboard():
         return ""
 
     dashboard_ads = {}
-    for key, banner_ad in get_dashboard_banner_campaigns(current_time).items():
+    for key, banner_ad in get_dashboard_banner_campaigns(current_time, current_user).items():
         placement = DASHBOARD_AD_PLACEMENTS[key]
         media_url = (
             safe_media_url(banner_ad.image)
@@ -1936,6 +1897,7 @@ def user_dashboard():
             "advertiser_name": item["sponsor_name"],
             "is_boost": item["is_boost"],
             "badge": item["badge"],
+                    "placement": item.get("placement"),
         }
         for item in sponsored_items
     ]
@@ -3578,39 +3540,27 @@ def get_sponsored_ads():
 
 
 @user.route("/api/ads/<int:ad_id>/impression", methods=["POST"])
+@login_required
+@limiter.limit("120 per minute")
 def track_ad_impression(ad_id):
     try:
-        ad = AdCampaign.query.get(ad_id)
-        if ad:
-            # Initialize if None
-            if ad.impressions is None:
-                ad.impressions = 0
-            ad.impressions += 1
-            db.session.commit()
-            print(f"📊 Tracked impression for ad {ad_id}. Total: {ad.impressions}")
-            return jsonify({"success": True})
-        return jsonify({"success": False, "error": "Ad not found"}), 404
-    except Exception as e:
-        print(f"❌ Error tracking impression: {e}")
-        return jsonify({"success": False, "error": str(e)}), 500
+        counted = record_ad_event(ad_id, current_user, "impression")
+        return jsonify({"success": True, "counted": counted})
+    except Exception:
+        current_app.logger.exception("Ad impression tracking failed for %s", ad_id)
+        return jsonify({"success": False, "error": "Could not record impression"}), 500
 
 
 @user.route("/api/ads/<int:ad_id>/click", methods=["POST"])
+@login_required
+@limiter.limit("60 per minute")
 def track_ad_click(ad_id):
     try:
-        ad = AdCampaign.query.get(ad_id)
-        if ad:
-            # Initialize if None
-            if ad.clicks is None:
-                ad.clicks = 0
-            ad.clicks += 1
-            db.session.commit()
-            print(f"📊 Tracked click for ad {ad_id}. Total: {ad.clicks}")
-            return jsonify({"success": True})
-        return jsonify({"success": False, "error": "Ad not found"}), 404
-    except Exception as e:
-        print(f"❌ Error tracking click: {e}")
-        return jsonify({"success": False, "error": str(e)}), 500
+        counted = record_ad_event(ad_id, current_user, "click")
+        return jsonify({"success": True, "counted": counted})
+    except Exception:
+        current_app.logger.exception("Ad click tracking failed for %s", ad_id)
+        return jsonify({"success": False, "error": "Could not record click"}), 500
 
 
 @user.route("/get_user_profile/<int:user_id>")

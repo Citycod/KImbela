@@ -84,6 +84,7 @@ def dashboard_factory(db):
             title,
             current_time,
             budget=100,
+            daily_budget=10,
             status="active",
             starts_in_days=-1,
             ends_in_days=1,
@@ -94,10 +95,11 @@ def dashboard_factory(db):
                 image=f"https://cdn.example.test/{title}.jpg",
                 target_url=f"https://ads.example.test/{title}",
                 status=status,
+                payment_status="paid",
                 start_date=current_time + timedelta(days=starts_in_days),
                 end_date=current_time + timedelta(days=ends_in_days),
                 budget=budget,
-                daily_budget=10,
+                daily_budget=daily_budget,
                 duration_days=2,
                 placement=placement,
             )
@@ -286,7 +288,7 @@ def test_dashboard_banner_campaigns_returns_no_ineligible_ads(db, dashboard_fact
     with count_sql_statements(db) as statements:
         campaigns = get_dashboard_banner_campaigns(current_time)
 
-    assert len(statements) == 1
+    assert statements == []
     assert campaigns == {}
 
 
@@ -297,6 +299,7 @@ def test_dashboard_banner_campaigns_preserves_dates_and_status(
     from users.user import get_dashboard_banner_campaigns
 
     owner = dashboard_factory.user()
+    viewer = dashboard_factory.user(active=True)
     current_time = utcnow() + timedelta(days=3650)
     active = dashboard_factory.campaign(
         owner,
@@ -342,18 +345,20 @@ def test_dashboard_banner_campaigns_preserves_dates_and_status(
     )
     db.session.commit()
 
-    campaigns = get_dashboard_banner_campaigns(current_time)
+    campaigns = get_dashboard_banner_campaigns(current_time, viewer)
 
     assert campaigns == {"top_banner": active}
 
 
-def test_dashboard_banner_campaigns_groups_placements_by_highest_budget(
+def test_dashboard_banner_campaigns_rotate_eligible_ads_by_budget(
     db, dashboard_factory
 ):
     from time_utils import utcnow
+    from models import AdCampaign
     from users.user import get_dashboard_banner_campaigns
 
     owner = dashboard_factory.user()
+    viewer = dashboard_factory.user(active=True)
     current_time = utcnow() + timedelta(days=3650)
     dashboard_factory.campaign(
         owner,
@@ -361,6 +366,7 @@ def test_dashboard_banner_campaigns_groups_placements_by_highest_budget(
         title="lower-top",
         current_time=current_time,
         budget=10,
+        daily_budget=10,
     )
     higher_top = dashboard_factory.campaign(
         owner,
@@ -368,6 +374,7 @@ def test_dashboard_banner_campaigns_groups_placements_by_highest_budget(
         title="higher-top",
         current_time=current_time,
         budget=100,
+        daily_budget=100,
     )
     sidebar = dashboard_factory.campaign(
         owner,
@@ -385,15 +392,21 @@ def test_dashboard_banner_campaigns_groups_placements_by_highest_budget(
     )
     db.session.commit()
 
-    with count_sql_statements(db) as statements:
-        campaigns = get_dashboard_banner_campaigns(current_time)
+    top_candidates = AdCampaign.query.filter_by(
+        user_id=owner.id, placement="dashboard-top"
+    ).all()
+    seen_top = set()
+    top_counts = {ad.id: 0 for ad in top_candidates}
+    for _ in range(100):
+        campaigns = get_dashboard_banner_campaigns(current_time, viewer)
+        assert campaigns["top_banner"] in top_candidates
+        seen_top.add(campaigns["top_banner"].id)
+        top_counts[campaigns["top_banner"].id] += 1
 
-    assert len(statements) == 1
-    assert campaigns == {
-        "top_banner": higher_top,
-        "sidebar_banner": sidebar,
-        "vertical_banner": vertical,
-    }
+    assert seen_top == {ad.id for ad in top_candidates}
+    low_top = next(ad for ad in top_candidates if ad.title == "lower-top")
+    assert top_counts[higher_top.id] > top_counts[low_top.id]
+    assert {"sidebar_banner", "vertical_banner"}.issubset(campaigns)
 
 
 def test_ajax_partial_preserves_legacy_liked_output_without_render_queries(

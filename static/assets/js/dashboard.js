@@ -129,8 +129,6 @@ function commentFailureMessage(error) {
 }
 
 const MobileFeedAds = {
-    trackedImpressions: new Set(),
-
     isMobileViewport() {
         return window.matchMedia('(max-width: 1023px)').matches;
     },
@@ -187,55 +185,14 @@ const MobileFeedAds = {
         link.href = candidate.href;
         link.setAttribute('aria-label', banner.title || 'Sponsored banner');
         link.dataset.mobileFeedAdIndex = String(index);
+        if (candidate.ad_id && candidate.placement) {
+            link.dataset.adId = String(candidate.ad_id);
+            link.dataset.adPlacement = candidate.placement;
+        }
         const image = this.renderMedia(candidate);
         if (image) link.appendChild(image);
         slot.appendChild(link);
         return slot;
-    },
-
-    async trackImpression(adId) {
-        if (!adId || this.trackedImpressions.has(adId)) return;
-        this.trackedImpressions.add(adId);
-        if (!claimAdImpression(adId, 'mobile-feed')) return;
-
-        try {
-            await fetch(`/api/ads/${adId}/impression`, {
-                method: 'POST',
-                headers: {
-                    'X-CSRF-Token': csrfToken,
-                    'Content-Type': 'application/json'
-                }
-            });
-        } catch (error) {
-        }
-    },
-
-    async trackClick(adId) {
-        if (!adId) return;
-
-        try {
-            await fetch(`/api/ads/${adId}/click`, {
-                method: 'POST',
-                headers: {
-                    'X-CSRF-Token': csrfToken,
-                    'Content-Type': 'application/json'
-                }
-            });
-        } catch (error) {
-        }
-    },
-
-    bindTracking(root) {
-        root.querySelectorAll('[data-mobile-feed-ad-click="true"]').forEach(link => {
-            if (link.dataset.mobileFeedAdBound === 'true') return;
-            link.dataset.mobileFeedAdBound = 'true';
-
-            const adId = link.dataset.adId;
-            if (adId) {
-                this.trackImpression(adId);
-                link.addEventListener('click', () => this.trackClick(adId));
-            }
-        });
     },
 
     clearExisting(feed) {
@@ -272,9 +229,7 @@ const MobileFeedAds = {
             if (!adCard) return;
             postCard.insertAdjacentElement('afterend', adCard);
             const inserted = postCard.nextElementSibling;
-            if (inserted) {
-                this.bindTracking(inserted);
-            }
+            if (inserted) window.KimbelaAdTracking?.observe(inserted);
 
             nextInsertAfter += this.randomInterval();
         });
@@ -2914,7 +2869,7 @@ const AdSystem = {
         this.updateFloatingAd(ad);
 
         // Track impression
-        this.trackAdImpression(ad.id);
+        this.trackAdImpression(ad);
 
         // Hide the ad after modal display time
         this.state.displayTimer = setTimeout(() => {
@@ -3109,7 +3064,7 @@ const AdSystem = {
             nativeElements.link.href = ad.cta_url || '#';
             nativeElements.link.target = '_blank';
             nativeElements.link.onclick = (e) => {
-                this.trackAdClick(ad.id);
+                if (!ad.is_boost) this.trackAdClick(ad.id);
                 return true;
             };
         }
@@ -3135,7 +3090,7 @@ const AdSystem = {
         if (floatingElements.link) {
             floatingElements.link.href = ad.cta_url || '#';
             floatingElements.link.onclick = (e) => {
-                this.trackAdClick(ad.id);
+                if (!ad.is_boost) this.trackAdClick(ad.id);
                 return true;
             };
         }
@@ -3168,7 +3123,7 @@ const AdSystem = {
         if (modalElements.link) {
             modalElements.link.href = ad.cta_url || '#';
             modalElements.link.target = '_blank';
-            modalElements.link.onclick = () => this.trackAdClick(ad.id);
+            modalElements.link.onclick = () => { if (!ad.is_boost) this.trackAdClick(ad.id); };
         }
 
         if (modalElements.cta) {
@@ -3218,7 +3173,7 @@ const AdSystem = {
                 await fetch(`/api/ads/${currentAd.id}/not_interested`, {
                     method: 'POST',
                     headers: {
-                        'X-CSRF-Token': this.state.csrfToken,
+                        'X-CSRFToken': this.state.csrfToken,
                         'Content-Type': 'application/json'
                     }
                 });
@@ -3294,7 +3249,7 @@ const AdSystem = {
             await fetch(`/api/ads/${adId}/click`, {
                 method: 'POST',
                 headers: {
-                    'X-CSRF-Token': this.state.csrfToken,
+                    'X-CSRFToken': this.state.csrfToken,
                     'Content-Type': 'application/json'
                 }
             });
@@ -3303,28 +3258,34 @@ const AdSystem = {
     },
 
     // Track ad impression
-    async trackAdImpression(adId) {
-        if (!claimAdImpression(adId)) return;
+    trackAdImpression(ad) {
+        // Keep the legacy numeric path for one-off paid mobile placements.
+        if (typeof ad !== 'object') {
+            const adId = ad;
+            if (!claimAdImpression(adId)) return;
+            return fetch(`/api/ads/${adId}/impression`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': this.state.csrfToken,
+                    'Content-Type': 'application/json'
+                }
+            }).catch(() => {});
+        }
+        if (!ad || ad.is_boost) return;
+        [this.elements.native, this.elements.floating].forEach((element) => {
+            if (!element) return;
+            element.dataset.adId = String(ad.id);
+            element.dataset.adPlacement = ad.placement || 'sponsored';
+            window.KimbelaAdTracking?.observe(element);
+        });
 
         // Analytics
         if (typeof gtag === 'function') {
             gtag('event', 'ad_impression', {
-                'ad_id': adId,
+                'ad_id': ad.id,
                 'event_category': 'ads',
                 'event_label': 'sponsored_ad'
             });
-        }
-
-        // Server tracking
-        try {
-            await fetch(`/api/ads/${adId}/impression`, {
-                method: 'POST',
-                headers: {
-                    'X-CSRF-Token': this.state.csrfToken,
-                    'Content-Type': 'application/json'
-                }
-            });
-        } catch (error) {
         }
     },
 
