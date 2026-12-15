@@ -1397,7 +1397,7 @@ class AdCampaign(db.Model):
     # Targeting fields
     target_gender = db.Column(db.Text)  # JSON string of genders
     target_age_min = db.Column(db.Integer, default=18)
-    target_age_max = db.Column(db.Integer, default=65)
+    target_age_max = db.Column(db.Integer, nullable=True, default=None)
     target_country = db.Column(db.String(100))
     target_state = db.Column(db.String(100))
     target_city = db.Column(db.String(100))

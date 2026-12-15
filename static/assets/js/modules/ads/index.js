@@ -138,7 +138,7 @@ class AdSystem {
         this.showAdModal(ad);
 
         // Track impression
-        this.trackAdImpression(ad.id);
+        this.trackAdImpression(ad);
 
         // Hide the ad after modal display time
         setTimeout(() => {
@@ -319,7 +319,7 @@ class AdSystem {
             nativeElements.link.href = ad.cta_url || '#';
             nativeElements.link.target = '_blank';
             nativeElements.link.onclick = (e) => {
-                this.trackAdClick(ad.id);
+                if (!ad.is_boost) this.trackAdClick(ad.id);
                 return true;
             };
         }
@@ -345,7 +345,7 @@ class AdSystem {
         if (floatingElements.link) {
             floatingElements.link.href = ad.cta_url || '#';
             floatingElements.link.onclick = (e) => {
-                this.trackAdClick(ad.id);
+                if (!ad.is_boost) this.trackAdClick(ad.id);
                 return true;
             };
         }
@@ -378,7 +378,7 @@ class AdSystem {
         if (modalElements.link) {
             modalElements.link.href = ad.cta_url || '#';
             modalElements.link.target = '_blank';
-            modalElements.link.onclick = () => this.trackAdClick(ad.id);
+            modalElements.link.onclick = () => { if (!ad.is_boost) this.trackAdClick(ad.id); };
         }
 
         if (modalElements.cta) {
@@ -428,7 +428,7 @@ class AdSystem {
                 await fetch(`/api/ads/${currentAd.id}/not_interested`, {
                     method: 'POST',
                     headers: {
-                        'X-CSRF-Token': this.state.csrfToken,
+                        'X-CSRFToken': this.state.csrfToken,
                         'Content-Type': 'application/json'
                     }
                 });
@@ -478,7 +478,7 @@ class AdSystem {
             await fetch(`/api/ads/${adId}/click`, {
                 method: 'POST',
                 headers: {
-                    'X-CSRF-Token': this.state.csrfToken,
+                    'X-CSRFToken': this.state.csrfToken,
                     'Content-Type': 'application/json'
                 }
             });
@@ -487,27 +487,22 @@ class AdSystem {
     }
 
     // Track ad impression
-    async trackAdImpression(adId) {
+    trackAdImpression(ad) {
+        if (!ad || ad.is_boost) return;
+        [this.elements.native, this.elements.floating, this.elements.modal].forEach((element) => {
+            if (!element) return;
+            element.dataset.adId = String(ad.id);
+            element.dataset.adPlacement = ad.placement || 'sponsored';
+            window.KimbelaAdTracking?.observe(element);
+        });
 
         // Analytics
         if (typeof gtag === 'function') {
             gtag('event', 'ad_impression', {
-                'ad_id': adId,
+                'ad_id': ad.id,
                 'event_category': 'ads',
                 'event_label': 'sponsored_ad'
             });
-        }
-
-        // Server tracking
-        try {
-            await fetch(`/api/ads/${adId}/impression`, {
-                method: 'POST',
-                headers: {
-                    'X-CSRF-Token': this.state.csrfToken,
-                    'Content-Type': 'application/json'
-                }
-            });
-        } catch (error) {
         }
     }
 

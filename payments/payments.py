@@ -100,16 +100,15 @@ def _get_dashboard_ad_daily_budget_bounds(placement=None):
     rate = float(BasePaymentService().get_ngn_rate("USD_TO_NGN_RATE", "1600"))
     usd_min = 5.0 if placement == "dashboard-top" else 2.0
     usd_max = 50.0
+    from ads.delivery import configured_views_per_usd
+    views_per_usd = configured_views_per_usd()
     return {
         "usd_min": usd_min,
         "usd_max": usd_max,
         "ngn_min_input": math.ceil(usd_min * rate),
         "ngn_max_input": math.ceil(usd_max * rate),
         "rate": rate,
-        "est_reach_min_per_usd": 240,
-        "est_reach_max_per_usd": 680,
-        "est_clicks_min_per_usd": 5,
-        "est_clicks_max_per_usd": 15,
+        "views_per_usd": int(views_per_usd) if views_per_usd is not None else None,
     }
 
 
@@ -179,13 +178,6 @@ DASHBOARD_AD_PLACEMENTS = {
         "image_width": 1400,
         "image_height": 900,
         "recommended_size": "1400 x 900 px",
-    },
-    "dashboard-bottom": {
-        "title": "Sticky Bottom Banner",
-        "subtitle": "Stay visible while people scroll the feed.",
-        "image_width": 1600,
-        "image_height": 240,
-        "recommended_size": "1600 x 240 px",
     },
 }
 
@@ -434,7 +426,7 @@ def public_create_campaign():
             payment_status="pending",
             target_gender=None,
             target_age_min=18,
-            target_age_max=65,
+            target_age_max=None,
         )
 
         db.session.add(campaign)
@@ -1295,71 +1287,6 @@ def payment_failed():
 #         return jsonify({'success': False, 'error': str(e)})
 
 
-@payments.route("/ads/active")
-def get_active_ads():
-    """Get active ads for display"""
-    try:
-        active_ads = (
-            AdCampaign.query.filter_by(status="active")
-            .filter(AdCampaign.budget > 0)
-            .filter(
-                AdCampaign.start_date <= utcnow(),
-                AdCampaign.end_date >= utcnow(),
-            )
-            .filter(
-                or_(AdCampaign.placement == None, AdCampaign.placement == "sponsored")
-            )
-            .all()
-        )
-
-        ads_data = []
-        for ad in active_ads:
-            ads_data.append(
-                {
-                    "id": ad.id,
-                    "title": ad.title,
-                    "description": ad.description,
-                    "image": safe_media_url(ad.image),
-                    "target_url": safe_destination_url(ad.target_url),
-                    "call_to_action": ad.call_to_action,
-                    "budget": ad.budget,
-                    "status": "active",
-                }
-            )
-
-        return jsonify(ads_data)
-    except Exception as e:
-        print(f"Error loading ads: {e}")
-        return jsonify([])
-
-
-@payments.route("/ads/track/impression/<int:ad_id>", methods=["POST"])
-def track_ad_impression(ad_id):
-    """Track ad impression"""
-    try:
-        ad = AdCampaign.query.get_or_404(ad_id)
-        ad.impressions += 1
-        db.session.commit()
-        return jsonify({"success": True})
-    except:
-        return jsonify({"success": False})
-
-
-@payments.route("/ads/track/click/<int:ad_id>", methods=["POST"])
-def track_ad_click(ad_id):
-    """Track ad click"""
-    try:
-        ad = AdCampaign.query.get_or_404(ad_id)
-        ad.clicks += 1
-        # Update CTR
-        if ad.impressions > 0:
-            ad.click_through_rate = (ad.clicks / ad.impressions) * 100
-        db.session.commit()
-        return jsonify({"success": True})
-    except:
-        return jsonify({"success": False})
-
-
 @payments.route("/create-campaign", methods=["POST"])
 @login_required
 def create_campaign():
@@ -1388,7 +1315,7 @@ def create_campaign():
         targeting = data.get("targeting", {}) or {}
         target_gender = targeting.get("gender", "all")
         target_age_min = targeting.get("age_min", 18)
-        target_age_max = targeting.get("age_max", 65)
+        target_age_max = targeting.get("age_max")
         target_locations = targeting.get("locations", [])
         target_country = data.get("target_country") or targeting.get("country")
         target_state = data.get("target_state") or targeting.get("state")
@@ -1437,7 +1364,7 @@ def create_campaign():
             daily_budget = float(daily_budget)
             duration_days = int(duration_days)
             target_age_min = int(target_age_min)
-            target_age_max = int(target_age_max)
+            target_age_max = int(target_age_max) if target_age_max not in (None, "") else None
         except (TypeError, ValueError) as e:
             print(f"🔴 [CREATE CAMPAIGN] Numeric conversion error: {e}")
             return (
@@ -1454,8 +1381,8 @@ def create_campaign():
             return jsonify({"success": False, "error": "Daily budget or duration is outside the allowed range"}), 400
         if (
             target_age_min < 18
-            or target_age_max > 120
-            or target_age_min > target_age_max
+            or (target_age_max is not None and target_age_max > 120)
+            or (target_age_max is not None and target_age_min > target_age_max)
         ):
             return jsonify({"success": False, "error": "Invalid age range"}), 400
 

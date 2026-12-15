@@ -226,19 +226,15 @@
             <input id="budgetSlider" type="range" min="{{ ad_pricing.usd_min }}" max="{{ ad_pricing.usd_max }}" step="1"
               value="5" class="mt-3 w-full" />
             <p id="dailyBudgetText" class="text-sm text-slate-600 mt-2">$<span id="budgetValue">5</span> per day</p>
+            {% if ad_pricing.views_per_usd %}
             <div class="mt-3 p-3 bg-slate-100 rounded-xl border border-slate-200">
-              <p class="text-[11px] uppercase tracking-wider font-semibold text-slate-500 mb-2">Estimated daily results
-              </p>
+              <p class="text-[11px] uppercase tracking-wider font-semibold text-slate-500 mb-2">Estimated daily views</p>
               <div class="flex items-center justify-between text-xs text-slate-700 font-medium">
-                <span class="flex items-center gap-1.5"><i class="bi bi-people text-slate-400"></i> Reach</span>
-                <span id="estReach">1.2k - 3.4k</span>
-              </div>
-              <div class="flex items-center justify-between text-xs text-slate-700 font-medium mt-1.5">
-                <span class="flex items-center gap-1.5"><i class="bi bi-hand-index-thumb text-slate-400"></i> Link
-                  Clicks</span>
-                <span id="estClicks">25 - 75</span>
+                <span class="flex items-center gap-1.5"><i class="bi bi-people text-slate-400"></i> Potential views</span>
+                <span id="estReach">—</span>
               </div>
             </div>
+            {% endif %}
           </div>
           <div>
             <label class="text-sm font-semibold text-slate-700">Duration (days)</label>
@@ -388,29 +384,11 @@
       
       document.querySelector('.rounded-2xl.bg-slate-50.p-4 .text-lg.font-semibold.text-slate-900').innerHTML = `$<span id="totalValue">${displayTotal}</span> <span class="text-sm font-normal text-slate-500 ml-1">(~₦${totalNgn})</span>`;
 
-      // Update estimated results dynamically from the Kimbela backend
-      const estReachMinPerUsd = {{ ad_pricing.est_reach_min_per_usd|tojson }};
-      const estReachMaxPerUsd = {{ ad_pricing.est_reach_max_per_usd|tojson }};
-      const estClicksMinPerUsd = {{ ad_pricing.est_clicks_min_per_usd|tojson }};
-      const estClicksMaxPerUsd = {{ ad_pricing.est_clicks_max_per_usd|tojson }};
-
-      const minReach = Math.floor(dailyUsd * estReachMinPerUsd);
-      const maxReach = Math.floor(dailyUsd * estReachMaxPerUsd);
-      const minClicks = Math.floor(dailyUsd * estClicksMinPerUsd);
-      const maxClicks = Math.floor(dailyUsd * estClicksMaxPerUsd);
-
-      const formatNumber = (num) => {
-        if (num >= 1000) {
-          return (num / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
-        }
-        return num.toLocaleString();
-      };
-
+      const viewsPerUsd = {{ ad_pricing.views_per_usd|tojson }};
       const estReachEl = document.getElementById('estReach');
-      if (estReachEl) estReachEl.textContent = `${formatNumber(minReach)} - ${formatNumber(maxReach)}`;
-
-      const estClicksEl = document.getElementById('estClicks');
-      if (estClicksEl) estClicksEl.textContent = `${formatNumber(minClicks)} - ${formatNumber(maxClicks)}`;
+      if (estReachEl && viewsPerUsd) {
+        estReachEl.textContent = Math.floor(dailyUsd * viewsPerUsd).toLocaleString();
+      }
     }
 
     updateTotals();
@@ -659,7 +637,7 @@
       targeting: {
         gender: 'all',
         age_min: 18,
-        age_max: 65,
+        age_max: null,
         locations: []
       }
     };

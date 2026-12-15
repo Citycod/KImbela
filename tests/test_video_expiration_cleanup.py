@@ -793,6 +793,6 @@ def test_alembic_single_head_descends_from_production_revision():
     )
     script = ScriptDirectory.from_config(cfg)
     heads = script.get_heads()
-    assert heads == ["d8e9f0a1b2c3"]
+    assert heads == ["c9e7a6b5d4f3"]
     rev = script.get_revision("b3c4d5e6f7a8")
     assert rev.down_revision == "67bc3f94dca5"

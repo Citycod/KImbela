@@ -8,6 +8,7 @@ from datetime import datetime, timedelta
 import logging
 from decimal import Decimal, InvalidOperation
 from time_utils import utcnow
+from ads.delivery import configured_views_per_usd
 
 logger = logging.getLogger(__name__)
 
@@ -390,6 +391,12 @@ class AdCampaignPaymentService:
             campaign.paid_at = now
             campaign.start_date = None
             campaign.end_date = None
+            views_per_usd = configured_views_per_usd()
+            campaign.impressions_purchased = (
+                int(Decimal(str(campaign.budget)) * views_per_usd)
+                if views_per_usd is not None
+                else None
+            )
             campaign.updated_at = now
             db.session.commit()
             self.send_ad_payment_success_email(

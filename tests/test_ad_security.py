@@ -64,12 +64,14 @@ def test_mismatched_payment_does_not_activate(client, db, monkeypatch, override)
 
 
 def test_valid_payment_is_applied_once(client, db, monkeypatch):
+    monkeypatch.delenv("AD_VIEWS_PER_USD", raising=False)
     cid, ref = make(db)
     gateway(monkeypatch, tx_ref=ref, amount=AMOUNT, currency="NGN")
     url = f"/payment-callback?tx_ref={ref}&transaction_id=1"
     client.get(url)
     campaign = load(db, cid)
     assert campaign.payment_status == "paid"
+    assert campaign.impressions_purchased is None
     campaign.status = "expired"
     campaign.end_date = utcnow() - timedelta(days=1)
     db.session.commit()
@@ -77,6 +79,24 @@ def test_valid_payment_is_applied_once(client, db, monkeypatch):
     client.get(url)
     assert load(db, cid).status == "expired"
     assert load(db, cid).end_date == ended
+
+
+def test_paid_campaign_receives_fixed_view_allowance(client, db, monkeypatch):
+    monkeypatch.setenv("AD_VIEWS_PER_USD", "240")
+    cid, ref = make(db)
+    gateway(
+        monkeypatch,
+        tx_ref=ref,
+        amount=AMOUNT,
+        currency="NGN",
+        id=uuid.uuid4().int % 100000000,
+    )
+
+    client.get(f"/payment-callback?tx_ref={ref}&transaction_id=1")
+
+    campaign = load(db, cid)
+    assert campaign.payment_status == "paid"
+    assert campaign.impressions_purchased == 1500 * 240
 
 
 @pytest.mark.parametrize("configured_hash", ["", "s3cret"])
@@ -116,3 +136,12 @@ def test_anonymous_click_is_not_counted(client, db):
 
 def test_repair_route_is_gone(app):
     assert not [r for r in app.url_map.iter_rules() if "fix-campaign-status" in r.rule]
+
+
+def test_legacy_ad_feed_and_tracking_routes_are_gone(app):
+    rules = {rule.rule for rule in app.url_map.iter_rules()}
+    assert "/ads/active" not in rules
+    assert "/ads/track/impression/<int:ad_id>" not in rules
+    assert "/ads/track/click/<int:ad_id>" not in rules
+    assert "/api/ads/<int:ad_id>/impression" in rules
+    assert "/api/ads/<int:ad_id>/click" in rules
