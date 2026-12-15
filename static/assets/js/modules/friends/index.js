@@ -217,7 +217,7 @@ class FriendSystem {
                         <button
                             class="btn-add-friend w-full py-2 text-white rounded-lg font-medium transition-colors"
                             onclick="event.stopPropagation(); FriendSystem.add(${userId}, this)"
-                            style="background: #fb4d4f;"
+                            style="background: #F64A50;"
                         >
                             <i class="bi bi-person-plus mr-1"></i> Connect
                         </button>
@@ -293,7 +293,7 @@ class FriendSystem {
             default: // 'none'
                 buttonHTML = `
                     <button class="btn btn-primary px-4 py-2 text-white rounded-lg font-medium transition-colors"
-                            style="background: #fb4d4f;"
+                            style="background: #F64A50;"
                             onclick="FriendSystem.add(${userId}, this)">
                         <i class="bi bi-person-plus mr-1"></i> Connect
                     </button>
