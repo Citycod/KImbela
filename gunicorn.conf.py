@@ -4,6 +4,7 @@ import os
 os.environ.setdefault("EVENTLET_NO_GREENDNS", "yes")
 
 bind = "0.0.0.0:5000"
+# Keep one worker until the Socket.IO load balancer is configured for sticky sessions.
 workers = 1
 worker_class = "eventlet"
 timeout = 120
