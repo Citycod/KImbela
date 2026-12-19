@@ -1071,6 +1071,21 @@ class Notification(db.Model):
         }
 
 
+class Testimonial(db.Model):
+    """Client-approved homepage quote; unpublished entries stay off the site."""
+
+    __tablename__ = "testimonials"
+
+    id = db.Column(db.Integer, primary_key=True)
+    author_name = db.Column(db.String(120), nullable=False)
+    quote = db.Column(db.Text, nullable=False)
+    description = db.Column(db.String(120))
+    image_url = db.Column(db.String(500))
+    is_published = db.Column(db.Boolean, nullable=False, default=False)
+    sort_order = db.Column(db.Integer, nullable=False, default=0)
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+
+
 class Message(db.Model):
     __tablename__ = "messages"
 

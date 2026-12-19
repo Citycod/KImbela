@@ -372,11 +372,13 @@
             <p>Hear from our community members about their Kimbela experience</p>
         </div>
 
+        {% if testimonials %}
         <div class="container" data-aos="fade-up" data-aos-delay="100">
             <div class="testimonial-slider swiper init-swiper">
                 <script type="application/json" class="swiper-config">
                         {
-                            "loop": true,
+                            "loop": false,
+                            "watchOverflow": true,
                             "speed": 600,
                             "autoplay": {
                                 "delay": 4000
@@ -384,8 +386,8 @@
                             "slidesPerView": 1,
                             "spaceBetween": 30,
                             "navigation": {
-                                "nextEl": ".swiper-button-next",
-                                "prevEl": ".swiper-button-prev"
+                                "nextEl": "#testimonials .swiper-button-next",
+                                "prevEl": "#testimonials .swiper-button-prev"
                             },
                             "breakpoints": {
                                 "768": {
@@ -399,11 +401,14 @@
                     </script>
 
                 <div class="swiper-wrapper">
+                    {% for testimonial in testimonials %}
                     <div class="swiper-slide">
                         <div class="testimonial-item mx-auto" data-aos="zoom-in" data-aos-delay="200" style="max-width: 650px;">
                             <div class="testimonial-header">
-                                <img src="{{ url_for('static', filename='assets/img/woman3.webp') }}" alt="Jennifer Williams"
+                                {% if testimonial.image_url %}
+                                <img src="{{ testimonial.image_url }}" alt="{{ testimonial.author_name }}"
                                     class="img-fluid" width="605" height="328" loading="lazy" decoding="async" />
+                                {% endif %}
                                 <div class="rating">
                                     <i class="bi bi-star-fill"></i>
                                     <i class="bi bi-star-fill"></i>
@@ -413,38 +418,31 @@
                                 </div>
                             </div>
                             <div class="testimonial-body">
-                                <p>
-                                    Kimbela makes connecting feel effortless. I've discovered interesting conversations, new perspectives, and people who make every interaction worthwhile.
-                                </p>
+                                <p>{{ testimonial.quote }}</p>
                             </div>
                             <div class="testimonial-footer">
-                                <h5>Jennifer Williams</h5>
-                                <span>Social experience</span>
+                                <h5>{{ testimonial.author_name }}</h5>
+                                {% if testimonial.description %}<span>{{ testimonial.description }}</span>{% endif %}
                                 <div class="quote-icon">
                                     <i class="bi bi-chat-quote-fill"></i>
                                 </div>
                             </div>
                         </div>
                     </div>
+                    {% endfor %}
                 </div>
 
-                {# Preserved historical testimonials for future reference
-                <div style="display: none;">
-                    <div class="testimonial-item">
-                        <div class="testimonial-footer"><h5>Sarah Johnson</h5><span>Found Lifelong Friends</span></div>
-                    </div>
-                    <div class="testimonial-item">
-                        <div class="testimonial-footer"><h5>Michael Thompson</h5><span>Professional Network</span></div>
-                    </div>
-                </div>
-                #}
-
+                {% if testimonials|length > 1 %}
                 <div class="swiper-navigation">
-                    <div class="swiper-button-prev"></div>
-                    <div class="swiper-button-next"></div>
+                    <div class="swiper-button-prev" role="button" aria-label="Previous testimonial" tabindex="0"></div>
+                    <div class="swiper-button-next" role="button" aria-label="Next testimonial" tabindex="0"></div>
                 </div>
+                {% endif %}
             </div>
         </div>
+        {% else %}
+        <div class="container text-center"><p>No testimonials have been published yet.</p></div>
+        {% endif %}
     </section>
     <!-- /Testimonials Section -->
 

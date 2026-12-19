@@ -793,6 +793,19 @@ def test_alembic_single_head_descends_from_production_revision():
     )
     script = ScriptDirectory.from_config(cfg)
     heads = script.get_heads()
-    assert heads == ["c9e7a6b5d4f3"]
+    assert len(heads) == 1
+    frontier = list(heads)
+    ancestors = set()
+    while frontier:
+        revision_id = frontier.pop()
+        if revision_id in ancestors:
+            continue
+        ancestors.add(revision_id)
+        parent = script.get_revision(revision_id).down_revision
+        if isinstance(parent, tuple):
+            frontier.extend(parent)
+        elif parent:
+            frontier.append(parent)
+    assert "c9e7a6b5d4f3" in ancestors
     rev = script.get_revision("b3c4d5e6f7a8")
     assert rev.down_revision == "67bc3f94dca5"

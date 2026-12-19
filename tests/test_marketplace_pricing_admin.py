@@ -523,6 +523,7 @@ def test_new_migration_extends_the_single_previous_head():
 
     versions = Path("migrations/versions")
     revisions = {}
+    parent_by_revision = {}
     parents = set()
     for path in versions.glob("*.py"):
         tree = ast.parse(path.read_text())
@@ -534,11 +535,26 @@ def test_new_migration_extends_the_single_previous_head():
         if "revision" in values:
             revisions[values["revision"]] = path
             parent = values.get("down_revision")
+            parent_by_revision[values["revision"]] = parent
             if isinstance(parent, tuple):
                 parents.update(parent)
             elif parent:
                 parents.add(parent)
-    assert set(revisions) - parents == {"c9e7a6b5d4f3"}
+    heads = set(revisions) - parents
+    assert len(heads) == 1
+    frontier = list(heads)
+    ancestors = set()
+    while frontier:
+        revision = frontier.pop()
+        if revision in ancestors:
+            continue
+        ancestors.add(revision)
+        parent = parent_by_revision.get(revision)
+        if isinstance(parent, tuple):
+            frontier.extend(parent)
+        elif parent:
+            frontier.append(parent)
+    assert "c9e7a6b5d4f3" in ancestors
     migration = revisions["e8f1a2b3c4d5"].read_text()
     assert 'down_revision = "c7e8f9a0b1c2"' in migration
     assert '"pricing_mode"' in migration

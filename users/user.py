@@ -651,7 +651,21 @@ def calculate_age(birth_date):
 @user.route("/")
 @user.route("/index", methods=["GET", "POST"])
 def index():
-    return render_template("index.html")
+    from models import Testimonial
+
+    published = (
+        Testimonial.query.filter_by(is_published=True)
+        .order_by(Testimonial.sort_order.asc(), Testimonial.id.asc())
+        .all()
+    )
+    testimonials = []
+    seen_quotes = set()
+    for item in published:
+        key = (item.author_name.strip().casefold(), item.quote.strip().casefold())
+        if key not in seen_quotes:
+            seen_quotes.add(key)
+            testimonials.append(item)
+    return render_template("index.html", testimonials=testimonials)
 
 
 @user.get("/install")
