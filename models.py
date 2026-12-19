@@ -6,7 +6,7 @@ import json  # Add this import
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask import url_for, current_app
-from sqlalchemy import event, func
+from sqlalchemy import event, func, text
 import requests
 
 from time_utils import utcnow
@@ -1038,6 +1038,13 @@ class Notification(db.Model):
         # db.Index('ix_notification_user_read', 'user_id', 'read'),
         db.Index("ix_notification_created", "created_at"),
         db.Index("ix_notification_user_created", "user_id", "created_at"),
+        db.Index(
+            "uq_notification_birthday_event",
+            "user_id", "actor_id", "type", "entity_type",
+            unique=True,
+            sqlite_where=text("type IN ('birthday_reminder', 'birthday_greeting')"),
+            postgresql_where=text("type IN ('birthday_reminder', 'birthday_greeting')"),
+        ),
     )
 
     id = db.Column(db.Integer, primary_key=True)
@@ -2473,11 +2480,19 @@ class MarketplaceSubscriptionPlan(db.Model):
 
 class BirthdayNotification(db.Model):
     __tablename__ = "birthday_notifications"
+    __table_args__ = (
+        db.UniqueConstraint(
+            "user_id", "birthday_user_id", "birthday_date",
+            name="uq_birthday_notification_recipient_year",
+        ),
+    )
 
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
     birthday_user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
     birthday_date = db.Column(db.Date, nullable=False)
+    notification_id = db.Column(db.Integer, db.ForeignKey("notifications.id"))
+    push_sent_at = db.Column(db.DateTime)
     is_seen = db.Column(db.Boolean, default=False)
     is_wished = db.Column(db.Boolean, default=False)
     wish_message = db.Column(db.Text)

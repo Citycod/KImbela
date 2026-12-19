@@ -35,7 +35,8 @@ def test_birthday_email_and_push_success_create_annual_log(
     assert process_birthday_push(user, 2026) == "completed"
     assert BirthdayNotificationLog.query.filter_by(user_id=user.id, year=2026).count() == 1
     push_mock.assert_called_once()
-    assert push_mock.call_args.args[1]["url"] == "/user_dashboard"
+    notification_id = push_mock.call_args.args[1]["notification_id"]
+    assert push_mock.call_args.args[1]["url"] == f"/notifications/{notification_id}/open"
     assert push_mock.call_args.args[1]["event_type"] == "birthday"
     assert client.get(push_mock.call_args.args[1]["url"]).status_code != 404
     email_mock.assert_called_once_with(user)
@@ -81,7 +82,7 @@ def test_push_success_and_email_failure_retry_both_channels(
     assert BirthdayNotificationLog.query.filter_by(user_id=user.id, year=2026).count() == 0
 
     assert process_birthday_push(user, 2026) == "completed"
-    assert push_mock.call_count == 2
+    assert push_mock.call_count == 1
     assert email_mock.call_count == 2
     assert BirthdayNotificationLog.query.filter_by(user_id=user.id, year=2026).count() == 1
 

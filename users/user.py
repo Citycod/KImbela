@@ -792,37 +792,20 @@ def _birthday_local_date(account):
 @login_required
 def get_today_birthdays():
     """Get friends with birthdays today"""
+    from scheduler import (
+        eligible_birthday_friends,
+        ensure_birthday_notification,
+        observed_birthday_date,
+    )
+
     today = _birthday_local_date(current_user)
-
-    birthday_users = User.query.filter(
-        db.extract('month', User.dob) == today.month,
-        db.extract('day', User.dob) == today.day,
-        User.id != current_user.id
-    ).all()
-
-    notification_by_user_id = {
-        notification.birthday_user_id: notification
-        for notification in BirthdayNotification.query.filter_by(
-            user_id=current_user.id,
-            birthday_date=today,
-        ).all()
-    }
-
-    # Keep the dashboard badge useful even if the dedicated scheduler was
-    # restarted or missed its daily run.
-    missing = [friend for friend in birthday_users if friend.id not in notification_by_user_id]
-    for friend in missing:
-        notification = BirthdayNotification(
-            user_id=current_user.id,
-            birthday_user_id=friend.id,
-            birthday_date=today,
-            is_seen=False,
-            is_wished=False,
-        )
-        db.session.add(notification)
-        notification_by_user_id[friend.id] = notification
-    if missing:
-        db.session.commit()
+    birthday_users = eligible_birthday_friends(current_user, today)
+    notification_by_user_id = {}
+    for friend in birthday_users:
+        row, _ = ensure_birthday_notification(current_user, friend, today)
+        notification_by_user_id[friend.id] = row
+    if current_user.dob and observed_birthday_date(current_user.dob, today.year) == today:
+        ensure_birthday_notification(current_user, current_user, today)
 
     birthday_friends = []
     for friend in birthday_users:
@@ -915,14 +898,18 @@ def send_birthday_wish():
             return jsonify({"success": False, "error": "Friend not found"}), 404
 
         today = _birthday_local_date(current_user)
-        if not friend.dob or (
-            friend.dob.month != today.month or friend.dob.day != today.day
-        ):
-            return jsonify({"success": False, "error": "This birthday is not today"}), 400
+        from scheduler import eligible_birthday_friends, observed_birthday_date
 
-        notification = BirthdayNotification.query.filter_by(
-            user_id=current_user.id, birthday_user_id=friend.id, birthday_date=today
-        ).first()
+        if not friend.dob or observed_birthday_date(friend.dob, today.year) != today:
+            return jsonify({"success": False, "error": "This birthday is not today"}), 400
+        if friend.id not in {
+            account.id for account in eligible_birthday_friends(current_user, today)
+        }:
+            return jsonify({"success": False, "error": "Birthday friend is unavailable"}), 403
+
+        from scheduler import ensure_birthday_notification
+
+        notification, _ = ensure_birthday_notification(current_user, friend, today)
 
         if notification and notification.is_wished:
             notification.is_seen = True
@@ -937,14 +924,6 @@ def send_birthday_wish():
                     "duplicate": True,
                 }
             )
-
-        if notification is None:
-            notification = BirthdayNotification(
-                user_id=current_user.id,
-                birthday_user_id=friend.id,
-                birthday_date=today,
-            )
-            db.session.add(notification)
 
         notification.is_wished = True
         notification.is_seen = True
@@ -1006,13 +985,22 @@ def send_birthday_wish():
 def mark_birthday_notifications_seen():
     """Mark birthday notifications as seen"""
     try:
-        BirthdayNotification.query.filter_by(
+        rows = BirthdayNotification.query.filter_by(
             user_id=current_user.id,
             birthday_date=_birthday_local_date(current_user),
             is_seen=False,
-        ).update({"is_seen": True})
-
+        ).all()
+        notification_ids = [row.notification_id for row in rows if row.notification_id]
+        for row in rows:
+            row.is_seen = True
+        if notification_ids:
+            Notification.query.filter(
+                Notification.user_id == current_user.id,
+                Notification.id.in_(notification_ids),
+            ).update({"is_read": True}, synchronize_session=False)
         db.session.commit()
+        if notification_ids:
+            invalidate_notification_cache(current_user.id)
         return jsonify({"success": True})
 
     except Exception as e:
@@ -1960,21 +1948,18 @@ def user_dashboard():
         )
 
     # Add birthday notifications to the context
-    today = date.today()
+    from scheduler import eligible_birthday_friends
+
+    today = _birthday_local_date(current_user)
+    birthday_friends_today = eligible_birthday_friends(current_user, today)
+    visible_birthday_ids = [friend.id for friend in birthday_friends_today]
+    visible_birthday_ids.append(current_user.id)
     birthday_notifications = BirthdayNotification.query.filter(
         BirthdayNotification.user_id == current_user.id,
+        BirthdayNotification.birthday_date == today,
+        BirthdayNotification.birthday_user_id.in_(visible_birthday_ids),
         BirthdayNotification.is_seen == False,
     ).all()
-
-    # Get friends with birthdays today
-    birthday_friends_today = []
-    for friend in friends:
-        if (
-            friend.dob
-            and friend.dob.month == today.month
-            and friend.dob.day == today.day
-        ):
-            birthday_friends_today.append(friend)
 
     # Get upcoming birthdays (next 7 days)
     upcoming_birthdays = get_upcoming_birthdays(current_user.id, days_ahead=7)
@@ -6080,20 +6065,21 @@ def get_upcoming_birthdays(user_id, days_ahead=7):
     """
     Get friends with upcoming birthdays
     """
-    today = date.today()
-
-    # Get user's friends
     user = User.query.get(user_id)
-    friends = user.friends.all()
+    if not user:
+        return []
+    from scheduler import eligible_birthday_friends, observed_birthday_date
+
+    today = _birthday_local_date(user)
+    friends = eligible_birthday_friends(user)
 
     upcoming_birthdays = []
 
     for friend in friends:
         if friend.dob:
-            # Get this year's birthday
-            birthday_this_year = date(today.year, friend.dob.month, friend.dob.day)
-
-            # Check if birthday is today or in next 7 days
+            birthday_this_year = observed_birthday_date(friend.dob, today.year)
+            if birthday_this_year < today:
+                birthday_this_year = observed_birthday_date(friend.dob, today.year + 1)
             days_until = (birthday_this_year - today).days
 
             if 0 <= days_until <= days_ahead:
@@ -6102,7 +6088,7 @@ def get_upcoming_birthdays(user_id, days_ahead=7):
                         "friend": friend,
                         "days_until": days_until,
                         "birthday_date": birthday_this_year,
-                        "age": (today.year - friend.dob.year) if friend.show_age_on_profile else None,
+                        "age": (birthday_this_year.year - friend.dob.year) if friend.show_age_on_profile else None,
                     }
                 )
 

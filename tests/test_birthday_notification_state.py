@@ -4,7 +4,7 @@ import uuid
 from models import BirthdayNotification, Message, User
 
 
-def _birthday_user(db):
+def _birthday_user(db, viewer=None):
     today = date.today()
     token = uuid.uuid4().hex[:10]
     account = User(
@@ -22,12 +22,14 @@ def _birthday_user(db):
     )
     account.set_password("StrongPassw0rd!")
     db.session.add(account)
+    if viewer is not None:
+        viewer.friends.append(account)
     db.session.commit()
     return account
 
 
 def test_birthday_wish_changes_today_notification_state(client, user, db):
-    friend = _birthday_user(db)
+    friend = _birthday_user(db, user)
     notification = BirthdayNotification(
         user_id=user.id,
         birthday_user_id=friend.id,
@@ -94,7 +96,7 @@ def test_birthday_wish_changes_today_notification_state(client, user, db):
 def test_viewing_birthday_notifications_clears_badge_but_preserves_action(
     client, user, db
 ):
-    friend = _birthday_user(db)
+    friend = _birthday_user(db, user)
     notification = BirthdayNotification(
         user_id=user.id,
         birthday_user_id=friend.id,
