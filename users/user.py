@@ -2718,6 +2718,7 @@ def mark_linked_notification_read():
     )
     if updated:
         db.session.commit()
+        invalidate_notification_cache(current_user.id)
     return None
 
 
@@ -3799,6 +3800,7 @@ def get_notifications():
     )
     if updated:
         db.session.commit()
+        invalidate_notification_cache(current_user.id)
 
     return jsonify(result)
 
@@ -3819,6 +3821,7 @@ def mark_notifications_read():
     ).update({"is_read": True}, synchronize_session=False)
     if updated:
         db.session.commit()
+        invalidate_notification_cache(current_user.id)
     return jsonify(success=True, unread_count=0)
 
 
@@ -3831,6 +3834,7 @@ def mark_notification_read(notification_id):
     if not notification.is_read:
         notification.is_read = True
         db.session.commit()
+        invalidate_notification_cache(current_user.id)
 
     unread_count = (
         db.session.query(func.count(Notification.id))
@@ -4078,36 +4082,97 @@ def compute_notification_count(user_id):
 
 
 # ===== REAL-TIME UPDATES WITH SOCKET.IO =====
+def notification_page_details(record):
+    """Keep a saved row visible without disclosing a post the viewer cannot access."""
+    kind, _, fallback = (record.entity_type or "").partition(":")
+    if kind in {"post", "group_post", "comment", "group_comment"}:
+        post_id = record.entity_id
+        if kind in {"comment", "group_comment"}:
+            comment = db.session.get(Comment, record.entity_id) if record.entity_id else None
+            post_id = comment.post_id if comment else int(fallback) if fallback.isdigit() else None
+        post = db.session.get(Post, post_id) if post_id else None
+        if not post or not can_view_post(post, current_user):
+            return {
+                "message": "This notification is no longer available.",
+                "actor_name": "Kimbela member",
+                "actor_avatar": url_for("static", filename="assets/img/default-avatar.png"),
+            }
+    return {
+        "message": record.message,
+        "actor_name": record.actor.full_name if record.actor else "Kimbela member",
+        "actor_avatar": (
+            record.actor.profile_pic if record.actor and record.actor.profile_pic
+            else url_for("static", filename="assets/img/default-avatar.png")
+        ),
+    }
+
+
 @user.route("/notifications/all")
 @login_required
 def notifications_page():
     """Show the authenticated user's complete notification history."""
-    page = request.args.get("page", 1, type=int)
-    per_page = 20
-
-    pagination = (
-        Notification.query.filter_by(user_id=current_user.id)
-        .order_by(Notification.created_at.desc())
-        .options(joinedload(Notification.actor))
-        .paginate(page=page, per_page=per_page, error_out=False)
-    )
-
-    updated = Notification.query.filter_by(
-        user_id=current_user.id,
-        is_read=False,
-    ).update(
-        {"is_read": True},
-        synchronize_session=False,
-    )
-    if updated:
-        db.session.commit()
-        invalidate_notification_cache(current_user.id)
+    before_id = request.args.get("before", type=int)
+    query = Notification.query.filter_by(user_id=current_user.id)
+    if before_id:
+        cursor = Notification.query.filter_by(
+            id=before_id, user_id=current_user.id
+        ).first_or_404()
+        query = query.filter(or_(
+            Notification.created_at < cursor.created_at,
+            and_(
+                Notification.created_at == cursor.created_at,
+                Notification.id < cursor.id,
+            ),
+        ))
+    rows = (query.order_by(Notification.created_at.desc(), Notification.id.desc())
+            .options(joinedload(Notification.actor)).limit(21).all())
+    notifications = rows[:20]
+    total = Notification.query.filter_by(user_id=current_user.id).count()
+    unread = Notification.query.filter_by(
+        user_id=current_user.id, is_read=False
+    ).count()
 
     return render_template(
         "notifications.html",
-        notifications=pagination.items,
-        pagination=pagination,
+        notifications=notifications,
+        has_older=len(rows) > 20,
+        older_cursor=notifications[-1].id if notifications else None,
+        is_latest_page=not bool(before_id),
+        notification_total=total,
+        notification_unread=unread,
+        notification_details={record.id: notification_page_details(record)
+                              for record in notifications},
+        latest_notification_id=(db.session.query(func.max(Notification.id))
+                                .filter(Notification.user_id == current_user.id)
+                                .scalar() or 0),
     )
+
+
+@user.route("/api/notifications/page-state")
+@login_required
+def notification_page_state():
+    """Return saved rows since the last seen ID and current page counters."""
+    after_id = max(0, request.args.get("after", 0, type=int))
+    query = Notification.query.filter_by(user_id=current_user.id)
+    records = (query.filter(Notification.id > after_id)
+               .options(joinedload(Notification.actor))
+               .order_by(Notification.created_at.desc(), Notification.id.desc())
+               .all())
+    total = Notification.query.filter_by(user_id=current_user.id).count()
+    unread = Notification.query.filter_by(
+        user_id=current_user.id, is_read=False
+    ).count()
+    return jsonify({
+        "total": total,
+        "unread": unread,
+        "notifications": [{
+            "id": record.id,
+            **notification_page_details(record),
+            "is_read": bool(record.is_read),
+            "created_at": record.created_at.isoformat() + "Z",
+            "url": url_for("user.open_notification", notification_id=record.id),
+        } for record in records],
+    })
 
 
 @user.route("/notifications/<int:notification_id>/open")
@@ -4122,6 +4187,7 @@ def open_notification(notification_id):
     if not notification.is_read:
         notification.is_read = True
         db.session.commit()
+        invalidate_notification_cache(current_user.id)
 
     entity_kind, _, raw_fallback_id = (notification.entity_type or "").partition(":")
     post = None
@@ -4144,6 +4210,12 @@ def open_notification(notification_id):
                 notification_id=notification.id,
             )
         )
+
+    if notification.type == "message" and notification.actor:
+        return redirect(url_for(
+            "user.user_dashboard", chat=notification.actor_id,
+            notification_id=notification.id,
+        ))
 
     if (
         notification.type

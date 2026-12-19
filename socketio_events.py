@@ -7,8 +7,8 @@ from flask_login import current_user
 from flask_socketio import emit, join_room, leave_room
 import traceback
 
-from extensions import db, socketio
-from models import Message, User
+from extensions import cache, db, socketio
+from models import Message, Notification, User
 from time_utils import utcnow
 
 print("[INFO] Socket.IO event handlers loading...")
@@ -380,12 +380,27 @@ def handle_send_message(data):
 
         try:
             db.session.add(message)
+            db.session.flush()
+            notification = Notification(
+                user_id=receiver_id,
+                actor_id=current_user.id,
+                type="message",
+                entity_id=message.id,
+                entity_type="message",
+                message=f"{current_user.full_name} sent you a message",
+            )
+            db.session.add(notification)
             db.session.commit()
         except Exception:
             db.session.rollback()
             traceback.print_exc()
             print("[ERROR] Error saving Socket.IO message to db")
             return
+
+        try:
+            cache.delete(f"notification_count_{receiver_id}")
+        except Exception as exc:
+            logging.warning("Message notification cache unavailable: %s", exc)
 
         # Prepare message data
         message_data = {
@@ -431,7 +446,11 @@ def handle_send_message(data):
             push_payload = {
                 "title": f"New message from {current_user.full_name}",
                 "body": content[:100] + ("..." if len(content) > 100 else ""),
-                "url": url_for("user.user_dashboard", chat=current_user.id),
+                "url": url_for(
+                    "user.user_dashboard", chat=current_user.id,
+                    notification_id=notification.id,
+                ),
+                "notification_id": notification.id,
                 "avatar": current_user.profile_pic
                 or url_for("static", filename="assets/img/default-avatar.png"),
                 "event_type": "message",

@@ -246,7 +246,8 @@ def test_http_send_pushes_online_recipient_without_device_conversation_mapping(
         {
             "title": f"New Message from {user.first_name}",
             "body": "Online message",
-            "url": f"/user_dashboard?chat={user.id}",
+            "url": f"/user_dashboard?chat={user.id}&notification_id={push_mock.call_args.args[1]['notification_id']}",
+            "notification_id": push_mock.call_args.args[1]["notification_id"],
             "avatar": user.profile_pic,
             "event_type": "message",
             "tag": f"message-{user.id}",
@@ -373,7 +374,7 @@ def test_socketio_send_persists_emits_once_and_pushes_offline_recipient(
     app, client, login, user, db, monkeypatch, caplog
 ):
     from extensions import socketio
-    from models import Message
+    from models import Message, Notification
 
     recipient = create_recipient(db, user, is_online=False)
     login_without_sending_alert(monkeypatch, login)
@@ -401,6 +402,10 @@ def test_socketio_send_persists_emits_once_and_pushes_offline_recipient(
     message = Message.query.filter_by(content="Socket message").one()
     assert message.message_data == {"source": "socket-test"}
     assert message.status == "sent"
+    notification = Notification.query.filter_by(
+        user_id=recipient.id, actor_id=user.id, type="message",
+        entity_type="message", entity_id=message.id,
+    ).one()
     emitted_payload = emit_mock.call_args_list[0].args[1]
     assert emit_mock.call_args_list == [
         call("new_message", emitted_payload, room=f"user_{recipient.id}"),
@@ -408,12 +413,16 @@ def test_socketio_send_persists_emits_once_and_pushes_offline_recipient(
     ]
     push_mock.assert_called_once()
     assert push_mock.call_args.args[0] == recipient.id
+    assert push_mock.call_args.args[1]["notification_id"] == notification.id
     assert "Message persisted message_id=" in caplog.text
     assert f"recipient_user_id={recipient.id}" in caplog.text
     assert "decision=send" in caplog.text
     assert "Push helper invoked" in caplog.text
     assert "transport=socketio" in caplog.text
-    assert push_mock.call_args.args[1]["url"] == f"/user_dashboard?chat={user.id}"
+    assert push_mock.call_args.args[1]["url"] == (
+        f"/user_dashboard?chat={user.id}&notification_id="
+        f"{push_mock.call_args.args[1]['notification_id']}"
+    )
 
     socket_client.disconnect()
 
@@ -475,7 +484,10 @@ def test_socketio_send_pushes_when_recipient_account_is_marked_online(
 
     push_mock.assert_called_once()
     assert push_mock.call_args.args[0] == recipient.id
-    assert push_mock.call_args.args[1]["url"] == f"/user_dashboard?chat={user.id}"
+    assert push_mock.call_args.args[1]["url"] == (
+        f"/user_dashboard?chat={user.id}&notification_id="
+        f"{push_mock.call_args.args[1]['notification_id']}"
+    )
     assert push_mock.call_args.args[1]["tag"] == f"message-{user.id}"
     assert push_mock.call_args.args[1]["renotify"] is True
     socket_client.disconnect()

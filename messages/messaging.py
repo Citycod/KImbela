@@ -2,8 +2,8 @@ from flask import Blueprint, jsonify, request, url_for, current_app
 import logging
 from flask_login import login_required, current_user
 from flask_socketio import emit, join_room, leave_room
-from models import Message, User
-from extensions import db, socketio
+from models import Message, Notification, User
+from extensions import cache, db, socketio
 from sqlalchemy import or_, and_, desc, func, case
 from datetime import datetime, timedelta
 import os, json, pytz, uuid
@@ -444,11 +444,30 @@ def send_message():
 
         try:
             db.session.add(message)
+            db.session.flush()
+            notification = Notification(
+                user_id=friend_id,
+                actor_id=current_user.id,
+                type="message",
+                entity_id=message.id,
+                entity_type="message",
+                message=(
+                    f"{current_user.full_name} sent you a message"
+                    if message_type == "text"
+                    else f"{current_user.full_name} sent you a {message_type}"
+                ),
+            )
+            db.session.add(notification)
             db.session.commit()
         except Exception as e:
             db.session.rollback()
             current_app.logger.exception("Failed to persist HTTP message")
             return jsonify({"success": False, "error": str(e)}), 500
+
+        try:
+            cache.delete(f"notification_count_{friend_id}")
+        except Exception as exc:
+            current_app.logger.warning("Message notification cache unavailable: %s", exc)
 
         message_data = {
             "id": message.id,
@@ -509,7 +528,11 @@ def send_message():
                     if message_type == "text"
                     else f"Sent you a {message_type}"
                 ),
-                "url": url_for("user.user_dashboard", chat=current_user.id),
+                "url": url_for(
+                    "user.user_dashboard", chat=current_user.id,
+                    notification_id=notification.id,
+                ),
+                "notification_id": notification.id,
                 "avatar": current_user.profile_pic
                 or url_for("static", filename="assets/img/default-avatar.png"),
                 "event_type": "message",
