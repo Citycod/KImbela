@@ -1624,6 +1624,10 @@ placement='dashboard-top') %}
                 class="px-2 py-1 text-xs font-medium text-red-600 hover:text-red-700 hover:bg-red-50 rounded-md transition-colors">
                 Cancel
               </button>
+              <button type="button" id="uploadRetryBtn" onclick="retryUpload()"
+                class="hidden px-2 py-1 text-xs font-medium border border-gray-300 bg-white rounded-md transition-colors">
+                Retry
+              </button>
             </div>
           </div>
           <div class="w-full h-2 bg-purple-100 rounded-full overflow-hidden">
@@ -1663,7 +1667,7 @@ placement='dashboard-top') %}
               onclick="validateAndOpenVideoPicker()" title="Video">
               <i class="bi bi-camera-video-fill text-red-500 text-lg"></i>
             </button>
-            <input type="file" name="media" id="mediaInput" accept="image/*,video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm" hidden
+            <input type="file" name="media" id="mediaInput" accept="image/jpeg,image/png,image/gif,image/webp,image/bmp,video/mp4,video/quicktime,video/webm,video/x-m4v,.jpg,.jpeg,.png,.gif,.webp,.bmp,.mp4,.mov,.m4v,.webm" hidden
               onchange="handleFileSelection(this)" />
             <!-- GIF Button -->
             <button type="button" class="p-1.5 sm:p-2 rounded-full hover:bg-white transition-colors bg-white shadow-sm"
@@ -1686,7 +1690,7 @@ placement='dashboard-top') %}
         <!-- File size info -->
         <div class="text-xs text-gray-500 mt-2 text-center bg-blue-50 p-2 rounded-lg">
           <i class="bi bi-info-circle mr-1 text-blue-500"></i>
-          Maximum file size: 100MB. Supported: Images (JPG, PNG, GIF, WebP), Videos up to 10 min (MP4, MOV, WebM). Videos are automatically deleted 10 days after upload.
+          Maximum file size: 100MB. Supported: Images (JPG, PNG, GIF, WebP, BMP), Videos up to 10 min (MP4, MOV, M4V, WebM). Videos are automatically deleted 10 days after upload.
         </div>
       </div>
 

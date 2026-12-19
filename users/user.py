@@ -1683,11 +1683,31 @@ def user_dashboard():
 
     # ===== POST REQUEST =====
     if request.method == "POST":
-        # Optional: Handle AJAX file upload progress (if you have it)
         if (
             request.headers.get("X-Requested-With") == "XMLHttpRequest"
             and request.headers.get("X-File-Upload") == "true"
         ):
+            if request.headers.get("X-Upload-Progress") == "stream":
+                from flask import Response, stream_with_context
+
+                media_file = request.files.get("media")
+                from utils.video_service import is_video_upload
+
+                if is_video_upload(media_file):
+                    def upload_events():
+                        # Multipart parsing has completed before the first event.
+                        yield '{"state":"uploaded"}\n'
+                        yield '{"state":"processing"}\n'
+                        result = current_app.make_response(handle_ajax_post_upload())
+                        yield result.get_data(as_text=True).strip() + "\n"
+
+                    response = Response(
+                        stream_with_context(upload_events()),
+                        content_type="application/x-ndjson",
+                    )
+                    response.headers["X-Accel-Buffering"] = "no"
+                    response.headers["Cache-Control"] = "no-store"
+                    return response
             return handle_ajax_post_upload()  # Your existing handler, if any
 
         try:

@@ -459,7 +459,7 @@ function validateAndOpenFilePicker() {
     const mediaInput = document.getElementById('mediaInput');
     if (!postModal || !mediaInput) return;
     setPostComposerActionNotice();
-    mediaInput.accept = 'image/*';
+    mediaInput.accept = 'image/jpeg,image/png,image/gif,image/webp,image/bmp,.jpg,.jpeg,.png,.gif,.webp,.bmp';
     mediaInput.click();
 }
 
@@ -468,7 +468,7 @@ function validateAndOpenVideoPicker() {
     const mediaInput = document.getElementById('mediaInput');
     if (!postModal || !mediaInput) return;
     setPostComposerActionNotice();
-    mediaInput.accept = 'video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm';
+    mediaInput.accept = 'video/mp4,video/quicktime,video/webm,video/x-m4v,.mp4,.mov,.m4v,.webm';
     mediaInput.click();
 }
 
@@ -3958,7 +3958,7 @@ window.handleFileSelection = function(input) {
         if (uploadFileName) uploadFileName.textContent = file.name || 'Selected media';
         if (uploadProgressBar) uploadProgressBar.style.width = '0%';
         if (uploadPercentage) uploadPercentage.textContent = '0%';
-        if (uploadStatus) uploadStatus.textContent = 'Ready to upload';
+        if (uploadStatus) uploadStatus.textContent = 'Select Post Now to start upload';
         if (uploadSpeed) uploadSpeed.textContent = '-';
         if (uploadTimeRemaining) uploadTimeRemaining.textContent = '';
         if (videoUploadDetails) {
@@ -3981,6 +3981,15 @@ window.handleFileSelection = function(input) {
 
     const isVideoFile = Boolean(file.type && file.type.startsWith('video/')) ||
         /\.(mp4|mov|m4v|webm)$/i.test(file.name || '');
+    const allowedImage = /\.(png|jpe?g|gif|webp|bmp)$/i.test(file.name || '');
+    const allowedVideo = /\.(mp4|mov|m4v|webm)$/i.test(file.name || '');
+    if ((isVideoFile && !allowedVideo) || (!isVideoFile && !allowedImage)) {
+        Toast.show('Supported files: JPG, PNG, GIF, WebP, BMP, MP4, MOV, M4V, WebM.', 'danger');
+        input.value = '';
+        if (preview) preview.innerHTML = '';
+        if (uploadProgressContainer) uploadProgressContainer.classList.add('hidden');
+        return;
+    }
 
     if (isVideoFile) {
         const tempVideo = document.createElement('video');
@@ -4320,6 +4329,10 @@ function resetPostFormState(form) {
 
 const PostUploader = {
     _activeXhr: null,
+    _serverConfirmed: false,
+    _responseOffset: 0,
+    _responseBuffer: '',
+    _finalResponse: '',
     _processingInterval: null,
     _processingStarted: false,
     _uploadStartTime: null,
@@ -4327,6 +4340,12 @@ const PostUploader = {
 
     showError(message) {
         const errorBox = document.getElementById('postFormError');
+        const retryBtn = document.getElementById('uploadRetryBtn');
+        if (retryBtn) retryBtn.classList.remove('hidden');
+        const status = document.getElementById('uploadStatus');
+        const videoStatus = document.getElementById('videoProcessingStatus');
+        if (status) status.textContent = 'Failed';
+        if (videoStatus) videoStatus.textContent = 'Failed';
         if (!errorBox) return;
         errorBox.textContent = message;
         errorBox.classList.remove('hidden');
@@ -4334,6 +4353,8 @@ const PostUploader = {
 
     clearError() {
         const errorBox = document.getElementById('postFormError');
+        const retryBtn = document.getElementById('uploadRetryBtn');
+        if (retryBtn) retryBtn.classList.add('hidden');
         if (!errorBox) return;
         errorBox.textContent = '';
         errorBox.classList.add('hidden');
@@ -4378,6 +4399,10 @@ const PostUploader = {
 
         const xhr = new XMLHttpRequest();
         this._activeXhr = xhr;
+        this._serverConfirmed = false;
+        this._responseOffset = 0;
+        this._responseBuffer = '';
+        this._finalResponse = '';
         this._uploadStartTime = Date.now();
         xhr.timeout = POST_UPLOAD_TIMEOUT_MS;
 
@@ -4397,21 +4422,43 @@ const PostUploader = {
         };
 
         return new Promise((resolve, reject) => {
+            const consumeServerEvents = () => {
+                const newText = xhr.responseText.slice(this._responseOffset);
+                this._responseOffset = xhr.responseText.length;
+                this._responseBuffer += newText;
+                let newline;
+                while ((newline = this._responseBuffer.indexOf('\n')) !== -1) {
+                    const line = this._responseBuffer.slice(0, newline).trim();
+                    this._responseBuffer = this._responseBuffer.slice(newline + 1);
+                    if (!line) continue;
+                    try {
+                        const event = JSON.parse(line);
+                        if (event.state === 'uploaded' || event.state === 'processing') {
+                            this.setServerState(event.state);
+                        } else if (typeof event.success === 'boolean') {
+                            this._finalResponse = line;
+                        }
+                    } catch (_) { /* The final response parser reports malformed output. */ }
+                }
+            };
+
             xhr.upload.addEventListener('progress', (e) => {
                 if (e.lengthComputable && e.total > 0) {
                     const percentComplete = Math.min(100, (e.loaded / e.total) * 100);
                     this.updateProgress(percentComplete, e.loaded, e.total);
                 }
             });
+            xhr.addEventListener('progress', consumeServerEvents);
 
             xhr.addEventListener('load', () => {
+                consumeServerEvents();
                 cleanupUploadUi();
                 const contentType = typeof xhr.getResponseHeader === 'function'
                     ? (xhr.getResponseHeader('Content-Type') || '')
                     : '';
                 const parsed = parseUploadHttpResponse(
                     xhr.status,
-                    xhr.responseText,
+                    this._finalResponse || xhr.responseText,
                     contentType,
                     xhr.responseURL || ''
                 );
@@ -4484,6 +4531,9 @@ const PostUploader = {
             xhr.open('POST', form.action);
             xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
             xhr.setRequestHeader('X-File-Upload', 'true');
+            if (mediaFile && /\.(mp4|mov|m4v|webm)$/i.test(mediaFile.name || '')) {
+                xhr.setRequestHeader('X-Upload-Progress', 'stream');
+            }
             if (typeof csrfToken !== 'undefined' && csrfToken) {
                 xhr.setRequestHeader('X-CSRFToken', csrfToken);
             }
@@ -4527,6 +4577,7 @@ const PostUploader = {
     },
 
     updateProgress(percent, loaded, total) {
+        if (this._serverConfirmed) return;
         const progressBar = document.getElementById('uploadProgressBar');
         const percentage = document.getElementById('uploadPercentage');
         const status = document.getElementById('uploadStatus');
@@ -4544,7 +4595,7 @@ const PostUploader = {
         if (status) {
             status.textContent = percent < 100
                 ? 'Uploading...'
-                : 'Finalizing upload & processing on server...';
+                : 'Waiting for server receipt...';
         }
 
         if (speed) {
@@ -4554,12 +4605,19 @@ const PostUploader = {
         if (timeRemaining) {
             timeRemaining.textContent = percent < 100
                 ? this.calculateTimeRemaining(loaded, total)
-                : 'Processing...';
+                : 'Waiting for confirmation';
         }
+    },
 
-        if (percent >= 100) {
-            this.simulateVideoProcessing();
-        }
+    setServerState(state) {
+        this._serverConfirmed = true;
+        const status = document.getElementById('uploadStatus');
+        const videoStatus = document.getElementById('videoProcessingStatus');
+        const videoBar = document.getElementById('videoProcessingBar');
+        if (status) status.textContent = state === 'uploaded' ? 'Uploaded' : 'Processing video...';
+        if (videoStatus) videoStatus.textContent = state === 'uploaded'
+            ? 'Upload received by server' : 'Processing video on server...';
+        if (videoBar) videoBar.style.width = state === 'uploaded' ? '0%' : '25%';
     },
 
     calculateSpeed(loaded) {
@@ -4655,6 +4713,11 @@ window.cancelUpload = function() {
     if (fileInput) fileInput.value = '';
 
     Toast.show('Upload cancelled', 'info');
+};
+
+window.retryUpload = function() {
+    const form = document.getElementById('createPostForm');
+    if (form && form.dataset.submitting !== 'true') form.requestSubmit();
 };
 
 // ========================================
