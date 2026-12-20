@@ -10,6 +10,7 @@ import traceback
 from extensions import cache, db, socketio
 from models import Message, Notification, User
 from time_utils import utcnow
+from utils.message_notification import upsert_unread_message_notification
 
 print("[INFO] Socket.IO event handlers loading...")
 
@@ -381,15 +382,9 @@ def handle_send_message(data):
         try:
             db.session.add(message)
             db.session.flush()
-            notification = Notification(
-                user_id=receiver_id,
-                actor_id=current_user.id,
-                type="message",
-                entity_id=message.id,
-                entity_type="message",
-                message=f"{current_user.full_name} sent you a message",
+            notification = upsert_unread_message_notification(
+                current_user, receiver_id, message,
             )
-            db.session.add(notification)
             db.session.commit()
         except Exception:
             db.session.rollback()

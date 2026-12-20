@@ -1048,6 +1048,12 @@ class Notification(db.Model):
             sqlite_where=text("type IN ('birthday_reminder', 'birthday_greeting')"),
             postgresql_where=text("type IN ('birthday_reminder', 'birthday_greeting')"),
         ),
+        db.Index(
+            "uq_notification_unread_message_pair", "user_id", "actor_id",
+            unique=True,
+            sqlite_where=text("type = 'message' AND is_read = 0"),
+            postgresql_where=text("type = 'message' AND is_read = false"),
+        ),
     )
 
     id = db.Column(db.Integer, primary_key=True)

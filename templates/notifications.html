@@ -23,6 +23,7 @@
       <p id="notification-counts" class="mt-1 text-sm text-gray-600" aria-live="polite">
         {{ notification_total }} total · {{ notification_unread }} unread
       </p>
+      <button id="mark-all-notifications-read" type="button" class="mt-2 text-sm font-semibold" style="color:#F64A50">Mark all read</button>
     </header>
 
     <div id="notification-history" class="divide-y divide-gray-100">
@@ -36,8 +37,8 @@
         <span class="min-w-0 flex-1">
           <a href="{{ url_for('user.open_notification', notification_id=notification.id) }}"
             class="block text-sm font-medium leading-6 text-gray-900">{{ notification_details[notification.id].message }}</a>
-          <time class="mt-1 block text-xs text-gray-500" datetime="{{ notification.created_at.isoformat() }}Z">
-            {{ notification.created_at.strftime('%b %d, %Y at %I:%M %p') }}
+          <time class="mt-1 block text-xs text-gray-500" datetime="{{ notification_display_times[notification.id].isoformat() }}">
+            {{ notification_display_times[notification.id].strftime('%b %d, %Y at %I:%M %p') }}
           </time>
         </span>
         {% if not notification.is_read %}
@@ -123,6 +124,7 @@
         list.prepend(fragment);
         empty.classList.add('hidden');
       }
+      if (isLatest && data.notifications.length === 50) setTimeout(refresh, 0);
     } catch (error) {
       // Keep the saved page visible and retry on the next poll.
     }
@@ -145,6 +147,20 @@
     } catch (error) {
       button.disabled = false;
     }
+  });
+  document.getElementById('mark-all-notifications-read').addEventListener('click', async () => {
+    const response = await fetch('/notifications/mark_all_read', {
+      method: 'POST', headers: {'X-CSRFToken': csrfToken, 'Content-Type': 'application/json'},
+    });
+    if (!response.ok) return;
+    const result = await response.json();
+    if (!result.success) return;
+    for (const row of list.querySelectorAll('[data-notification-id]')) {
+      if (row.classList.contains('bg-orange-50')) row.classList.remove('bg-orange-50');
+    }
+    for (const button of list.querySelectorAll('.mark-notification-read')) button.remove();
+    const total = counts.textContent.match(/^\d+/)?.[0] || '0';
+    counts.textContent = `${total} total · 0 unread`;
   });
   document.addEventListener('visibilitychange', refresh);
   setInterval(refresh, 15000);

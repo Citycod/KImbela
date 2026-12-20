@@ -4134,6 +4134,15 @@ def notifications_page():
     unread = Notification.query.filter_by(
         user_id=current_user.id, is_read=False
     ).count()
+    import pytz
+    try:
+        viewer_tz = pytz.timezone(current_user.timezone or "UTC")
+    except pytz.UnknownTimeZoneError:
+        viewer_tz = pytz.UTC
+    display_times = {
+        record.id: pytz.UTC.localize(record.created_at).astimezone(viewer_tz)
+        for record in notifications
+    }
 
     return render_template(
         "notifications.html",
@@ -4143,6 +4152,7 @@ def notifications_page():
         is_latest_page=not bool(before_id),
         notification_total=total,
         notification_unread=unread,
+        notification_display_times=display_times,
         notification_details={record.id: notification_page_details(record)
                               for record in notifications},
         latest_notification_id=(db.session.query(func.max(Notification.id))
@@ -4159,8 +4169,8 @@ def notification_page_state():
     query = Notification.query.filter_by(user_id=current_user.id)
     records = (query.filter(Notification.id > after_id)
                .options(joinedload(Notification.actor))
-               .order_by(Notification.created_at.desc(), Notification.id.desc())
-               .all())
+               .order_by(Notification.id.asc()).limit(50).all())
+    records.sort(key=lambda record: (record.created_at, record.id), reverse=True)
     total = Notification.query.filter_by(user_id=current_user.id).count()
     unread = Notification.query.filter_by(
         user_id=current_user.id, is_read=False

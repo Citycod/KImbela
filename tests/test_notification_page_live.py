@@ -113,3 +113,36 @@ def test_http_message_push_reuses_persistent_notification(client, user, db, monk
     ).one()
     assert push.call_args.args[1]["notification_id"] == record.id
     assert f"notification_id={record.id}" in push.call_args.args[1]["url"]
+
+
+def test_page_uses_saved_timezone_and_mark_all_read(client, user, db):
+    user.timezone = "Africa/Lagos"
+    db.session.add(Notification(
+        user_id=user.id, actor_id=user.id, type="info", message="Local time check",
+        created_at=datetime(2026, 12, 19, 9), is_read=False,
+    ))
+    db.session.commit()
+    _login(client, user)
+    page = client.get("/notifications/all").get_data(as_text=True)
+    assert "Dec 19, 2026 at 10:00 AM" in page
+    assert 'id="mark-all-notifications-read"' in page
+    response = client.post("/notifications/mark_all_read")
+    assert response.status_code == 200
+    assert response.get_json()["unread_count"] == 0
+    assert Notification.query.filter_by(user_id=user.id, is_read=False).count() == 0
+
+
+def test_page_state_returns_at_most_fifty_without_gaps(client, user, db):
+    _login(client, user)
+    db.session.add_all([
+        Notification(user_id=user.id, actor_id=user.id, type="info",
+                     message=f"Batch {index}", is_read=False)
+        for index in range(55)
+    ])
+    db.session.commit()
+    first = client.get("/api/notifications/page-state?after=0").get_json()
+    assert len(first["notifications"]) == 50
+    cursor = max(row["id"] for row in first["notifications"])
+    second = client.get(f"/api/notifications/page-state?after={cursor}").get_json()
+    assert len(second["notifications"]) == 5
+    assert len({row["id"] for row in first["notifications"] + second["notifications"]}) == 55

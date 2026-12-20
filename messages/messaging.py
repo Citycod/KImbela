@@ -20,6 +20,9 @@ from PIL import Image
 
 
 from time_utils import utcnow
+from utils.message_notification import (
+    upsert_unread_message_notification, mark_conversation_notification_read,
+)
 messaging = Blueprint("messaging", __name__)
 
 # Configuration
@@ -303,6 +306,7 @@ def get_messages_with_friend(friend_id):
             Message.query.filter_by(
                 sender_id=friend_id, receiver_id=current_user.id, status="delivered"
             ).update({"status": "read"})
+            mark_conversation_notification_read(current_user.id, friend_id)
             db.session.commit()
 
         # Prepare response - FIXED: Handle metadata properly
@@ -367,6 +371,8 @@ def mark_messages_as_read(friend_id):
         updated = Message.query.filter_by(
             sender_id=friend_id, receiver_id=current_user.id, status="delivered"
         ).update({"status": "read"})
+
+        mark_conversation_notification_read(current_user.id, friend_id)
 
         db.session.commit()
 
@@ -445,19 +451,9 @@ def send_message():
         try:
             db.session.add(message)
             db.session.flush()
-            notification = Notification(
-                user_id=friend_id,
-                actor_id=current_user.id,
-                type="message",
-                entity_id=message.id,
-                entity_type="message",
-                message=(
-                    f"{current_user.full_name} sent you a message"
-                    if message_type == "text"
-                    else f"{current_user.full_name} sent you a {message_type}"
-                ),
+            notification = upsert_unread_message_notification(
+                current_user, friend_id, message,
             )
-            db.session.add(notification)
             db.session.commit()
         except Exception as e:
             db.session.rollback()
@@ -926,6 +922,7 @@ def mark_conversation_read(sender_id):
         for message in messages:
             message.status = "read"
 
+        mark_conversation_notification_read(current_user.id, sender_id)
         db.session.commit()
         return jsonify({"success": True, "marked": len(messages)})
     except Exception as e:
