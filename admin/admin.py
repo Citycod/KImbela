@@ -31,6 +31,7 @@ from models import (
     MatchmakingPayments,
     ActivityLog,
     SiteSetting,
+    Testimonial,
     AIPersona,
     AILog,
     PushSubscription,
@@ -217,6 +218,83 @@ def _require_super_admin_json():
     if current_user.is_super_admin:
         return None
     return jsonify({"success": False, "error": "Super admin required"}), 403
+
+
+@admin.route("/admin/testimonials", methods=["GET", "POST"])
+@login_required
+def admin_testimonials():
+    """Manage the homepage's published testimonial cards."""
+    if not current_user.is_super_admin:
+        abort(403)
+    if request.method == "POST":
+        author_name = (request.form.get("author_name") or "").strip()
+        quote = (request.form.get("quote") or "").strip()
+        description = (request.form.get("description") or "").strip()
+        image_url = (request.form.get("image_url") or "").strip()
+        if not author_name or not quote or len(author_name) > 120 or len(description) > 120 or len(image_url) > 500:
+            flash("Enter a name and quote within the allowed lengths.", "danger")
+        elif image_url and not image_url.startswith("/static/"):
+            flash("Use an image from the site's static folder.", "danger")
+        else:
+            try:
+                sort_order = int(request.form.get("sort_order") or 0)
+            except ValueError:
+                sort_order = 0
+            db.session.add(Testimonial(
+                author_name=author_name, quote=quote,
+                description=description or None, image_url=image_url or None,
+                sort_order=sort_order,
+                is_published=request.form.get("is_published") == "on",
+            ))
+            db.session.commit()
+            return redirect(url_for("admin.admin_testimonials"))
+    return render_template(
+        "admin_testimonials.html",
+        testimonials=Testimonial.query.order_by(Testimonial.sort_order, Testimonial.id).all(),
+        csrf_token=generate_csrf(),
+    )
+
+
+@admin.route("/admin/testimonials/<int:testimonial_id>/edit", methods=["POST"])
+@login_required
+def edit_testimonial(testimonial_id):
+    if not current_user.is_super_admin:
+        abort(403)
+    testimonial = db.session.get(Testimonial, testimonial_id)
+    if testimonial is None:
+        abort(404)
+    author_name = (request.form.get("author_name") or "").strip()
+    quote = (request.form.get("quote") or "").strip()
+    description = (request.form.get("description") or "").strip()
+    image_url = (request.form.get("image_url") or "").strip()
+    if not author_name or not quote or len(author_name) > 120 or len(description) > 120 or len(image_url) > 500 or (image_url and not image_url.startswith("/static/")):
+        flash("Enter valid testimonial details.", "danger")
+        return redirect(url_for("admin.admin_testimonials"))
+    try:
+        sort_order = int(request.form.get("sort_order") or 0)
+    except ValueError:
+        sort_order = 0
+    testimonial.author_name = author_name
+    testimonial.quote = quote
+    testimonial.description = description or None
+    testimonial.image_url = image_url or None
+    testimonial.sort_order = sort_order
+    testimonial.is_published = request.form.get("is_published") == "on"
+    db.session.commit()
+    return redirect(url_for("admin.admin_testimonials"))
+
+
+@admin.route("/admin/testimonials/<int:testimonial_id>/delete", methods=["POST"])
+@login_required
+def delete_testimonial(testimonial_id):
+    if not current_user.is_super_admin:
+        abort(403)
+    testimonial = db.session.get(Testimonial, testimonial_id)
+    if testimonial is None:
+        abort(404)
+    db.session.delete(testimonial)
+    db.session.commit()
+    return redirect(url_for("admin.admin_testimonials"))
 
 
 @admin.route("/admin_dashboard")

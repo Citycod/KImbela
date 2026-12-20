@@ -55,8 +55,8 @@ def upgrade():
         },
         {
             "author_name": "Sarah Johnson",
-            "quote": "The groups make it easy to find conversations that fit my interests. I can join in, share ideas, and keep in touch with people I enjoy talking to.",
-            "description": "Community member",
+            "quote": "Kimbela helped me find genuine friendships after my divorce. The platform's focus on values and meaningful connections made all the difference. I've met incredible people who truly understand this stage of life.",
+            "description": "Found Lifelong Friends",
             "image_url": "/static/assets/img/woman2.jpg",
             "is_published": True,
             "sort_order": 2,
@@ -64,8 +64,8 @@ def upgrade():
         },
         {
             "author_name": "Michael Thompson",
-            "quote": "I came for the community and stayed for the people. Kimbela gives me a simple way to discover new connections and share what matters to me.",
-            "description": "Community member",
+            "quote": "As a busy professional, I struggled to meet like-minded people. Kimbela's community events and interest groups helped me connect with amazing individuals who share my values and interests.",
+            "description": "Professional Network",
             "image_url": "/static/assets/img/man1.jpg",
             "is_published": True,
             "sort_order": 3,
