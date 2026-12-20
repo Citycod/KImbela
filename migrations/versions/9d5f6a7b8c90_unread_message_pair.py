@@ -18,7 +18,7 @@ def upgrade():
     connection = op.get_bind()
     rows = connection.execute(sa.text(
         "SELECT id, user_id, actor_id FROM notifications "
-        "WHERE type = 'message' AND is_read = 0 "
+        "WHERE type = 'message' AND is_read = FALSE "
         "ORDER BY user_id, actor_id, created_at DESC, id DESC"
     )).mappings().all()
     seen = set()
