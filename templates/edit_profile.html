@@ -175,6 +175,12 @@
                                        {% if user.show_age_on_profile %}checked{% endif %}>
                                 <span>Display my age to other members</span>
                             </label>
+                            <input type="hidden" name="has_birthday_notifications_toggle" value="1">
+                            <label class="mt-2 flex items-center gap-2 cursor-pointer text-xs text-gray-700">
+                                <input type="checkbox" name="birthday_notifications_enabled" value="1"
+                                       {% if user.birthday_notifications_enabled %}checked{% endif %}>
+                                <span>Send me birthday notifications</span>
+                            </label>
                         </div>
                         <div>
                             <label for="gender" class="mb-1 block text-xs font-bold text-gray-700">Gender</label>

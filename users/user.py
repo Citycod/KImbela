@@ -791,21 +791,23 @@ def _birthday_local_date(account):
 @user.route("/api/birthdays/today")
 @login_required
 def get_today_birthdays():
-    """Get friends with birthdays today"""
+    """Get all visible members with birthdays today."""
     from scheduler import (
-        eligible_birthday_friends,
+        eligible_birthday_people,
+        birthday_people_on,
         ensure_birthday_notification,
         observed_birthday_date,
     )
 
     today = _birthday_local_date(current_user)
-    birthday_users = eligible_birthday_friends(current_user, today)
+    candidates = birthday_people_on(today)
+    birthday_users = eligible_birthday_people(current_user, today, candidates)
     notification_by_user_id = {}
     for friend in birthday_users:
-        row, _ = ensure_birthday_notification(current_user, friend, today)
+        row, _ = ensure_birthday_notification(current_user, friend, today, candidates)
         notification_by_user_id[friend.id] = row
     if current_user.dob and observed_birthday_date(current_user.dob, today.year) == today:
-        ensure_birthday_notification(current_user, current_user, today)
+        ensure_birthday_notification(current_user, current_user, today, candidates)
 
     birthday_friends = []
     for friend in birthday_users:
@@ -827,6 +829,7 @@ def get_today_birthdays():
     unread_count = sum(
         1
         for birthday_user_id, notification in notification_by_user_id.items()
+        if current_user.birthday_notifications_enabled
         if birthday_user_id in visible_birthday_user_ids
         and not notification.is_seen
         and not notification.is_wished
@@ -898,14 +901,12 @@ def send_birthday_wish():
             return jsonify({"success": False, "error": "Friend not found"}), 404
 
         today = _birthday_local_date(current_user)
-        from scheduler import eligible_birthday_friends, observed_birthday_date
+        from scheduler import observed_birthday_date
 
         if not friend.dob or observed_birthday_date(friend.dob, today.year) != today:
             return jsonify({"success": False, "error": "This birthday is not today"}), 400
-        if friend.id not in {
-            account.id for account in eligible_birthday_friends(current_user, today)
-        }:
-            return jsonify({"success": False, "error": "Birthday friend is unavailable"}), 403
+        if not friend.is_active or friend.id == current_user.id or not current_user.can_interact_with(friend):
+            return jsonify({"success": False, "error": "Birthday member is unavailable"}), 403
 
         from scheduler import ensure_birthday_notification
 
@@ -1948,10 +1949,12 @@ def user_dashboard():
         )
 
     # Add birthday notifications to the context
-    from scheduler import eligible_birthday_friends
+    from scheduler import eligible_birthday_people, birthday_people_on
 
     today = _birthday_local_date(current_user)
-    birthday_friends_today = eligible_birthday_friends(current_user, today)
+    birthday_friends_today = eligible_birthday_people(
+        current_user, today, birthday_people_on(today)
+    )
     visible_birthday_ids = [friend.id for friend in birthday_friends_today]
     visible_birthday_ids.append(current_user.id)
     birthday_notifications = BirthdayNotification.query.filter(
@@ -4624,6 +4627,10 @@ def edit_profile(user_id=None):
                 profile_user.show_age_on_profile = (
                     request.form.get("show_age_on_profile") in ("1", "true", "True", "on")
                 )
+            if "has_birthday_notifications_toggle" in request.form:
+                profile_user.birthday_notifications_enabled = (
+                    request.form.get("birthday_notifications_enabled") in ("1", "true", "True", "on")
+                )
 
             if request.is_json:
                 json_payload = request.get_json(silent=True) or {}
@@ -4633,6 +4640,10 @@ def edit_profile(user_id=None):
                         profile_user.marital_status = str(val).strip()
                 if "show_age_on_profile" in json_payload:
                     profile_user.show_age_on_profile = bool(json_payload.get("show_age_on_profile"))
+                if "birthday_notifications_enabled" in json_payload:
+                    profile_user.birthday_notifications_enabled = bool(
+                        json_payload.get("birthday_notifications_enabled")
+                    )
             profile_user.interests = request.form.get(
                 "interests", profile_user.interests
             )
@@ -6140,15 +6151,17 @@ def get_upcoming_birthdays(user_id, days_ahead=7):
     user = User.query.get(user_id)
     if not user:
         return []
-    from scheduler import eligible_birthday_friends, observed_birthday_date
+    from scheduler import observed_birthday_date
 
     today = _birthday_local_date(user)
-    friends = eligible_birthday_friends(user)
+    friends = User.query.filter(
+        User.is_active.is_(True), User.id != user.id, User.dob.isnot(None)
+    ).all()
 
     upcoming_birthdays = []
 
     for friend in friends:
-        if friend.dob:
+        if friend.dob and user.can_interact_with(friend):
             birthday_this_year = observed_birthday_date(friend.dob, today.year)
             if birthday_this_year < today:
                 birthday_this_year = observed_birthday_date(friend.dob, today.year + 1)

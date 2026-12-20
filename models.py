@@ -126,6 +126,9 @@ class User(db.Model, UserMixin):
     show_age_on_profile = db.Column(
         db.Boolean, default=True, server_default=db.true(), nullable=False
     )
+    birthday_notifications_enabled = db.Column(
+        db.Boolean, default=True, server_default=db.true(), nullable=False
+    )
     email_token = db.Column(db.String(10))
     email_token_expires = db.Column(db.DateTime)
     otp = db.Column(db.String(255), nullable=True)
@@ -1040,7 +1043,7 @@ class Notification(db.Model):
         db.Index("ix_notification_user_created", "user_id", "created_at"),
         db.Index(
             "uq_notification_birthday_event",
-            "user_id", "actor_id", "type", "entity_type",
+            "user_id", "entity_type",
             unique=True,
             sqlite_where=text("type IN ('birthday_reminder', 'birthday_greeting')"),
             postgresql_where=text("type IN ('birthday_reminder', 'birthday_greeting')"),

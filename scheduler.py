@@ -210,78 +210,81 @@ def observed_birthday_date(dob, year):
         raise
 
 
-def eligible_birthday_friends(member, birthday_date=None):
-    """Return active, unblocked connections, including reciprocal friend links."""
-    connections = list(member.friends.all()) + list(member.friend_of.all())
-    found = {}
-    for friend in connections:
-        if friend.id == member.id or not friend.is_active or not friend.dob:
-            continue
-        if not member.can_interact_with(friend):
-            continue
-        if birthday_date and observed_birthday_date(friend.dob, birthday_date.year) != birthday_date:
-            continue
-        found[friend.id] = friend
-    return list(found.values())
+def birthday_people_on(day):
+    """Find active birthdays once for a recipient's local calendar date."""
+    clauses = [db.extract("month", User.dob) == day.month,
+               db.extract("day", User.dob) == day.day]
+    query = User.query.filter(User.is_active.is_(True), User.dob.isnot(None))
+    if day.month == 2 and day.day == 28:
+        from calendar import isleap
+        if not isleap(day.year):
+            from sqlalchemy import or_, and_
+            query = query.filter(or_(
+                and_(*clauses),
+                and_(db.extract("month", User.dob) == 2,
+                     db.extract("day", User.dob) == 29),
+            ))
+            return query.order_by(User.id).all()
+    return query.filter(*clauses).order_by(User.id).all()
 
 
-def ensure_birthday_notification(recipient, birthday_user, birthday_date):
-    """Link one birthday widget row to one persistent in-app notification."""
+def eligible_birthday_people(member, birthday_date, candidates=None):
+    """Everyone with a birthday today whom this member has not blocked."""
+    candidates = candidates if candidates is not None else birthday_people_on(birthday_date)
+    return [person for person in candidates
+            if person.id != member.id and member.can_interact_with(person)]
+
+
+def ensure_daily_birthday_notification(recipient, birthday_date, candidates=None):
+    """Keep one persistent birthday message for this recipient and local day."""
     from sqlalchemy.exc import IntegrityError
     from models import Notification
     from extensions import cache, socketio
 
-    kind = "birthday_greeting" if recipient.id == birthday_user.id else "birthday_reminder"
+    if not recipient.birthday_notifications_enabled:
+        return None
+    candidates = candidates if candidates is not None else birthday_people_on(birthday_date)
+    visible = eligible_birthday_people(recipient, birthday_date, candidates)
+    own_birthday = any(person.id == recipient.id for person in candidates)
+    if not visible and not own_birthday:
+        return None
+    count = len(visible)
+    names = ", ".join(person.first_name for person in visible[:3])
+    if count > 3:
+        names += f" and {count - 3} more"
+    summary = (f"{count} {'person has' if count == 1 else 'people have'} birthdays today"
+               + (f": {names}." if names else "."))
+    message = (
+        f"Happy birthday, {recipient.first_name}!"
+        + (f" {summary}" if visible else " Wishing you a wonderful day.")
+        if own_birthday else summary
+    )
+    kind = "birthday_greeting" if own_birthday else "birthday_reminder"
     event_key = f"birthday:{birthday_date.isoformat()}"
     for attempt in range(2):
         try:
-            row = BirthdayNotification.query.filter_by(
-                user_id=recipient.id,
-                birthday_user_id=birthday_user.id,
-                birthday_date=birthday_date,
+            notification = Notification.query.filter(
+                Notification.user_id == recipient.id,
+                Notification.entity_type == event_key,
+                Notification.type.in_(("birthday_greeting", "birthday_reminder")),
             ).first()
-            if row is None:
-                row = BirthdayNotification(
-                    user_id=recipient.id,
-                    birthday_user_id=birthday_user.id,
-                    birthday_date=birthday_date,
-                    is_seen=False,
-                    is_wished=False,
-                )
-                db.session.add(row)
-                db.session.flush()
-
-            notification = (
-                db.session.get(Notification, row.notification_id)
-                if row.notification_id else None
-            )
-            if notification is None:
-                notification = Notification.query.filter_by(
-                    user_id=recipient.id,
-                    actor_id=birthday_user.id,
-                    type=kind,
-                    entity_id=birthday_user.id,
-                    entity_type=event_key,
-                ).first()
-
             created = notification is None
             if created:
-                message = (
-                    f"Happy birthday, {birthday_user.first_name}! Wishing you a wonderful day."
-                    if kind == "birthday_greeting"
-                    else f"It's {birthday_user.first_name}'s birthday today! Send a birthday wish."
-                )
                 notification = Notification(
                     user_id=recipient.id,
-                    actor_id=birthday_user.id,
+                    actor_id=recipient.id,
                     type=kind,
-                    entity_id=birthday_user.id,
+                    entity_id=recipient.id,
                     entity_type=event_key,
                     message=message,
                 )
                 db.session.add(notification)
                 db.session.flush()
-            row.notification_id = notification.id
+            else:
+                notification.message = message
+                notification.type = kind
+                notification.actor_id = recipient.id
+                notification.entity_id = recipient.id
             db.session.commit()
             if created:
                 try:
@@ -299,7 +302,7 @@ def ensure_birthday_notification(recipient, birthday_user, birthday_date):
                         "Birthday notification event failed for recipient %s; row was saved",
                         recipient.id,
                     )
-            return row, notification
+            return notification
         except IntegrityError:
             db.session.rollback()
             if attempt:
@@ -307,12 +310,50 @@ def ensure_birthday_notification(recipient, birthday_user, birthday_date):
     raise RuntimeError("Unable to save birthday notification")
 
 
+def ensure_birthday_notification(recipient, birthday_user, birthday_date, candidates=None):
+    """Keep widget state per birthday, linked to the daily notification."""
+    from sqlalchemy.exc import IntegrityError
+
+    for attempt in range(2):
+        try:
+            row = BirthdayNotification.query.filter_by(
+                user_id=recipient.id, birthday_user_id=birthday_user.id,
+                birthday_date=birthday_date,
+            ).first()
+            if row is None:
+                row = BirthdayNotification(
+                    user_id=recipient.id, birthday_user_id=birthday_user.id,
+                    birthday_date=birthday_date, is_seen=False, is_wished=False,
+                )
+                db.session.add(row)
+                db.session.flush()
+            notification = ensure_daily_birthday_notification(
+                recipient, birthday_date, candidates=candidates
+            )
+            if notification and row.notification_id != notification.id:
+                row.notification_id = notification.id
+                db.session.commit()
+            return row, notification
+        except IntegrityError:
+            db.session.rollback()
+            if attempt:
+                raise
+    raise RuntimeError("Unable to save birthday widget state")
+
+
 def send_birthday_reminder_push(recipient, row, notification):
-    """Retry a friend's push until success while reusing the saved record ID."""
+    """Send at most one push per recipient/day, retrying failures."""
     from models import PushSubscription
     from utils.push_service import send_push_notification
 
-    if row.push_sent_at or not PushSubscription.query.filter_by(user_id=recipient.id).first():
+    if not notification or not recipient.birthday_notifications_enabled:
+        return
+    if BirthdayNotification.query.filter_by(
+        user_id=recipient.id, birthday_date=row.birthday_date,
+        notification_id=notification.id,
+    ).filter(BirthdayNotification.push_sent_at.isnot(None)).first():
+        return
+    if not PushSubscription.query.filter_by(user_id=recipient.id).first():
         return
     try:
         sent = bool(send_push_notification(recipient.id, {
@@ -328,8 +369,10 @@ def send_birthday_reminder_push(recipient, row, notification):
         logger.exception("Birthday push failed for recipient %s", recipient.id)
         return
     if sent:
-        saved = db.session.get(BirthdayNotification, row.id)
-        saved.push_sent_at = utcnow()
+        BirthdayNotification.query.filter_by(
+            user_id=recipient.id, birthday_date=row.birthday_date,
+            notification_id=notification.id,
+        ).update({"push_sent_at": utcnow()}, synchronize_session=False)
         db.session.commit()
     else:
         logger.warning(
@@ -382,7 +425,7 @@ def _process_birthday_push_locked(user, year):
     from models import BirthdayNotificationLog, PushSubscription
     from utils.push_service import send_push_notification
 
-    if not user.dob:
+    if not user.dob or not user.birthday_notifications_enabled:
         return "not_due"
     birthday_date = observed_birthday_date(user.dob, year)
     birthday_row, notification = ensure_birthday_notification(
@@ -1259,12 +1302,13 @@ def resume_scheduler():
 
 
 def check_and_create_birthday_notifications(now_utc=None):
-    """Persist self and friend reminders on each recipient's local birthday day."""
+    """Find local-day birthdays first, then deliver one digest per recipient."""
     import pytz
 
     now = now_utc or datetime.now(pytz.UTC)
     if now.tzinfo is None:
         now = pytz.UTC.localize(now)
+    birthdays_by_day = {}
     for member in User.query.filter(User.is_active.is_(True)).all():
         try:
             try:
@@ -1275,11 +1319,26 @@ def check_and_create_birthday_notifications(now_utc=None):
             if local_now.hour < 9:
                 continue
             today = local_now.date()
-            if member.dob and observed_birthday_date(member.dob, today.year) == today:
-                ensure_birthday_notification(member, member, today)
-            for friend in eligible_birthday_friends(member, today):
-                row, notification = ensure_birthday_notification(member, friend, today)
-                send_birthday_reminder_push(member, row, notification)
+            if today not in birthdays_by_day:
+                birthdays_by_day[today] = birthday_people_on(today)
+            candidates = birthdays_by_day[today]
+            if not member.birthday_notifications_enabled:
+                continue
+            visible = eligible_birthday_people(member, today, candidates)
+            own_birthday = any(person.id == member.id for person in candidates)
+            if not visible and not own_birthday:
+                continue
+            row_for_push = None
+            if own_birthday:
+                row_for_push, _ = ensure_birthday_notification(
+                    member, member, today, candidates
+                )
+            for person in visible:
+                row, _ = ensure_birthday_notification(member, person, today, candidates)
+                if row_for_push is None:
+                    row_for_push = row
+            notification = ensure_daily_birthday_notification(member, today, candidates)
+            send_birthday_reminder_push(member, row_for_push, notification)
         except Exception:
             db.session.rollback()
             logger.exception("Birthday reminder processing failed for recipient %s", member.id)
