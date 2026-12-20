@@ -230,12 +230,24 @@ def birthday_people_on(day):
 
 def eligible_birthday_people(member, birthday_date, candidates=None):
     """Everyone with a birthday today whom this member has not blocked."""
+    from sqlalchemy import or_
+
     candidates = candidates if candidates is not None else birthday_people_on(birthday_date)
+    if not candidates:
+        return []
+    blocks = User._blocked_users
+    blocked_ids = set()
+    for blocker_id, blocked_id in db.session.query(
+        blocks.c.blocker_id, blocks.c.blocked_id
+    ).filter(or_(blocks.c.blocker_id == member.id,
+                 blocks.c.blocked_id == member.id)).all():
+        blocked_ids.add(blocked_id if blocker_id == member.id else blocker_id)
     return [person for person in candidates
-            if person.id != member.id and member.can_interact_with(person)]
+            if person.id != member.id and person.id not in blocked_ids]
 
 
-def ensure_daily_birthday_notification(recipient, birthday_date, candidates=None):
+def ensure_daily_birthday_notification(recipient, birthday_date, candidates=None,
+                                       visible=None):
     """Keep one persistent birthday message for this recipient and local day."""
     from sqlalchemy.exc import IntegrityError
     from models import Notification
@@ -244,7 +256,9 @@ def ensure_daily_birthday_notification(recipient, birthday_date, candidates=None
     if not recipient.birthday_notifications_enabled:
         return None
     candidates = candidates if candidates is not None else birthday_people_on(birthday_date)
-    visible = eligible_birthday_people(recipient, birthday_date, candidates)
+    visible = visible if visible is not None else eligible_birthday_people(
+        recipient, birthday_date, candidates
+    )
     own_birthday = any(person.id == recipient.id for person in candidates)
     if not visible and not own_birthday:
         return None
@@ -310,7 +324,8 @@ def ensure_daily_birthday_notification(recipient, birthday_date, candidates=None
     raise RuntimeError("Unable to save birthday notification")
 
 
-def ensure_birthday_notification(recipient, birthday_user, birthday_date, candidates=None):
+def ensure_birthday_notification(recipient, birthday_user, birthday_date,
+                                 candidates=None, daily_notification=None):
     """Keep widget state per birthday, linked to the daily notification."""
     from sqlalchemy.exc import IntegrityError
 
@@ -327,7 +342,7 @@ def ensure_birthday_notification(recipient, birthday_user, birthday_date, candid
                 )
                 db.session.add(row)
                 db.session.flush()
-            notification = ensure_daily_birthday_notification(
+            notification = daily_notification or ensure_daily_birthday_notification(
                 recipient, birthday_date, candidates=candidates
             )
             if notification and row.notification_id != notification.id:
@@ -1328,16 +1343,20 @@ def check_and_create_birthday_notifications(now_utc=None):
             own_birthday = any(person.id == member.id for person in candidates)
             if not visible and not own_birthday:
                 continue
+            notification = ensure_daily_birthday_notification(
+                member, today, candidates, visible=visible
+            )
             row_for_push = None
             if own_birthday:
                 row_for_push, _ = ensure_birthday_notification(
-                    member, member, today, candidates
+                    member, member, today, candidates, daily_notification=notification
                 )
             for person in visible:
-                row, _ = ensure_birthday_notification(member, person, today, candidates)
+                row, _ = ensure_birthday_notification(
+                    member, person, today, candidates, daily_notification=notification
+                )
                 if row_for_push is None:
                     row_for_push = row
-            notification = ensure_daily_birthday_notification(member, today, candidates)
             send_birthday_reminder_push(member, row_for_push, notification)
         except Exception:
             db.session.rollback()
