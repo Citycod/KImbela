@@ -1260,6 +1260,10 @@ def get_active_sponsored_items_for_user(viewer, current_time=None):
             }
         )
 
+    if not matched_campaigns:
+        from ads.delivery import feed_candidates
+        matched_campaigns = feed_candidates(viewer, current_time)
+
     # 2. Verified Boost Profiles
     from utils.matchmaking_boosts import featured_boosts_for_viewer
 
@@ -3586,6 +3590,20 @@ def track_ad_click(ad_id):
         return jsonify({"success": False, "error": "Could not record click"}), 500
 
 
+@user.route("/api/feed-promotions/<ad_kind>/<int:ad_id>/<event_type>", methods=["POST"])
+@login_required
+@limiter.limit("120 per minute")
+def track_feed_promotion(ad_kind, ad_id, event_type):
+    from ads.feed_promotion_tracking import record_feed_promotion_event
+    try:
+        counted = record_feed_promotion_event(ad_kind, ad_id, current_user, event_type)
+        return jsonify({"success": True, "counted": counted})
+    except Exception:
+        db.session.rollback()
+        current_app.logger.exception("Feed promotion tracking failed")
+        return jsonify({"success": False, "error": "Could not record event"}), 500
+
+
 @user.route("/get_user_profile/<int:user_id>")
 @login_required
 def get_user_profile(user_id):
@@ -5087,6 +5105,14 @@ def group_detail(group_id):
                 if all(comment.id != focus_comment.id for comment in visible_comments):
                     visible_comments.insert(0, focus_comment)
 
+    from ads.delivery import feed_candidates, group_feed_cadence
+    group_ad_first, group_ad_every = group_feed_cadence()
+    group_feed_ads = (
+        feed_candidates(current_user, utcnow())
+        if can_view_group_content and not group.is_private and not protected_matchmaking_group
+        else []
+    )
+
     return render_template(
         "group_detail.html",
         group=group,
@@ -5101,6 +5127,10 @@ def group_detail(group_id):
         can_view_group_content=can_view_group_content,
         is_matchmaking_group=protected_matchmaking_group,
         paid_matchmaking_profiles=paid_matchmaking_profiles,
+        group_feed_ads=group_feed_ads,
+        group_feed_offset=0,
+        feed_first_after=group_ad_first,
+        feed_every=group_ad_every,
         **post_batch,
         current_user=current_user,
         default_avatar=default_avatar,
@@ -5525,9 +5555,18 @@ def get_group_posts(group_id):
             }
         )
 
+    from ads.delivery import feed_candidates, group_feed_cadence
+    group_ad_first, group_ad_every = group_feed_cadence()
     posts_html = render_template(
         "_group_posts_partial.html",
         group=group,
+        sponsored_items=(
+            feed_candidates(current_user, utcnow())
+            if not group.is_private and not is_matchmaking_group(group) else []
+        ),
+        feed_offset=max(0, request.args.get("seen", 0, type=int)),
+        feed_first_after=group_ad_first,
+        feed_every=group_ad_every,
         is_member=is_group_member(group, current_user),
         is_matchmaking_group=is_matchmaking_group(group),
         current_user=current_user,

@@ -128,114 +128,6 @@ function commentFailureMessage(error) {
         : 'Failed to load Chimes';
 }
 
-const MobileFeedAds = {
-    isMobileViewport() {
-        return window.matchMedia('(max-width: 1023px)').matches;
-    },
-
-    getCandidates() {
-        const node = document.getElementById('mobileFeedAdCandidates');
-        if (!node) return [];
-
-        try {
-            const candidates = JSON.parse(node.textContent || '[]');
-            return Array.isArray(candidates) ? candidates : [];
-        } catch (error) {
-            return [];
-        }
-    },
-
-    randomInterval() {
-        return Math.floor(Math.random() * 5) + 10;
-    },
-
-    renderMedia(candidate) {
-        const banner = candidate.banner;
-        if (!banner?.image_url) return null;
-        if (banner.media_type === 'video') {
-            const video = document.createElement('video');
-            video.className = 'dashboard-ad-video';
-            video.autoplay = true;
-            video.muted = true;
-            video.loop = true;
-            video.playsInline = true;
-            video.preload = 'metadata';
-            const source = document.createElement('source');
-            source.src = banner.image_url;
-            if (banner.video_mime) source.type = banner.video_mime;
-            video.appendChild(source);
-            return video;
-        }
-        const image = document.createElement('img');
-        image.src = banner.image_url;
-        image.alt = banner.title || candidate.headline || '';
-        image.className = 'dashboard-ad-image';
-        image.loading = 'lazy';
-        return image;
-    },
-
-    renderCard(candidate, index) {
-        const banner = candidate.banner;
-        if (!banner?.image_url) return null;
-        const slot = document.createElement('div');
-        slot.className = 'mobile-feed-ad-slot feed-scroll-banner my-5';
-        slot.dataset.mobileFeedAdSlot = 'true';
-        const link = document.createElement('a');
-        link.className = 'feed-scroll-banner-link';
-        link.href = candidate.href;
-        link.setAttribute('aria-label', banner.title || 'Sponsored banner');
-        link.dataset.mobileFeedAdIndex = String(index);
-        if (candidate.ad_id && candidate.placement) {
-            link.dataset.adId = String(candidate.ad_id);
-            link.dataset.adPlacement = candidate.placement;
-        }
-        const image = this.renderMedia(candidate);
-        if (image) link.appendChild(image);
-        slot.appendChild(link);
-        return slot;
-    },
-
-    clearExisting(feed) {
-        feed.querySelectorAll('[data-mobile-feed-ad-slot="true"]').forEach(slot => slot.remove());
-    },
-
-    refresh() {
-        if (!isDashboardVisible()) return;
-        const feed = document.getElementById('posts-feed');
-        if (!feed) return;
-
-        this.clearExisting(feed);
-
-        const postCards = [...feed.children].filter(child => child.classList?.contains('post-card'));
-        const candidates = this.getCandidates();
-
-        if (!postCards.length || !candidates.length) {
-            return;
-        }
-
-        let nextInsertAfter = this.randomInterval();
-        let adIndex = 0;
-
-        postCards.forEach((postCard, index) => {
-            const postsSeen = index + 1;
-            if (postsSeen < nextInsertAfter) return;
-
-            const candidate = candidates[adIndex % candidates.length];
-            if (!candidate) return;
-
-            adIndex += 1;
-
-            const adCard = this.renderCard(candidate, adIndex);
-            if (!adCard) return;
-            postCard.insertAdjacentElement('afterend', adCard);
-            const inserted = postCard.nextElementSibling;
-            if (inserted) window.KimbelaAdTracking?.observe(inserted);
-
-            nextInsertAfter += this.randomInterval();
-        });
-    }
-};
-
 // ========================================
 // GLOBAL FUNCTIONS FOR HTML ONCLICK ATTRIBUTES
 // ========================================
@@ -3874,7 +3766,6 @@ const InfiniteScroll = {
                     const postsFeed = document.getElementById('posts-feed');
                     if (postsFeed) {
                         postsFeed.insertAdjacentHTML('beforeend', data.posts);
-                        MobileFeedAds.refresh();
                         PostSystem.initInteractions();
                     }
                 }
@@ -5271,18 +5162,6 @@ document.addEventListener('DOMContentLoaded', () => {
     TimeUtils.initializeTimeAgo();
     setInterval(() => TimeUtils.initializeTimeAgo(), 60000);
     InfiniteScroll.init();
-    MobileFeedAds.refresh();
-
-    window.addEventListener('resize', () => {
-        clearTimeout(window.__mobileFeedAdsResizeTimer);
-        window.__mobileFeedAdsResizeTimer = setTimeout(() => {
-            MobileFeedAds.refresh();
-        }, 150);
-    });
-
-    document.addEventListener('visibilitychange', () => {
-        if (isDashboardVisible()) MobileFeedAds.refresh();
-    });
 
     // Initialize groups dropdown
     const groupsToggle = document.getElementById('groups-dropdown-toggle');

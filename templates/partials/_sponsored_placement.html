@@ -1,8 +1,10 @@
 {# Shared placement for initial and paginated feeds; rotate ads and boosts together. #}
 {% set position = (feed_offset|default(0)) + feed_position %}
-{% if sponsored_items and position >= 6 and (position - 6) % 12 == 0 %}
-{% set sponsored_item = sponsored_items[((position - 6) // 12) % (sponsored_items|length)] %}
-<div class="sponsored-feed-card my-6 bg-white rounded-2xl shadow-soft border border-gray-100 overflow-hidden" data-sponsored-card="true"{% if sponsored_item and not sponsored_item.is_boost %} data-ad-id="{{ sponsored_item.raw_id }}" data-ad-placement="sponsored"{% endif %}>
+{% set first_after = feed_first_after|default(6) %}
+{% set every = feed_every|default(12) %}
+{% if sponsored_items and position >= first_after and (position - first_after) % every == 0 %}
+{% set sponsored_item = sponsored_items[((position - first_after) // every) % (sponsored_items|length)] %}
+<div class="sponsored-feed-card my-6 bg-white rounded-2xl shadow-soft border border-gray-100 overflow-hidden" data-sponsored-card="true" data-ad-kind="{{ sponsored_item.kind|default('campaign') }}"{% if sponsored_item.item_type != 'boost_profile' %} data-ad-id="{{ sponsored_item.raw_id }}" data-ad-placement="sponsored"{% endif %}>
   <div class="p-3.5 px-4 flex items-center justify-between border-b border-gray-50 bg-gray-50/50">
     <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold {% if sponsored_item and sponsored_item.is_boost %}bg-rose-50 text-[#F64A50] border border-rose-100{% else %}bg-blue-50 text-blue-600 border border-blue-100{% endif %}">
       <i class="bi {% if sponsored_item and sponsored_item.is_boost %}bi-stars{% else %}bi-megaphone-fill{% endif %}"></i>
@@ -47,7 +49,7 @@
   <div class="p-4 sm:p-5 flex flex-col md:flex-row items-center md:items-start gap-4">
     {% if sponsored_item.image_url %}
     <div class="w-full md:w-48 h-36 flex-shrink-0 rounded-xl overflow-hidden bg-gray-100">
-      <img src="{{ sponsored_item.image_url }}" alt="{{ sponsored_item.title }}" class="w-full h-full object-cover hover:scale-105 transition-transform duration-300" loading="lazy">
+      <img src="{{ sponsored_item.image_url }}" alt="{{ sponsored_item.title }}" class="w-full h-full object-cover hover:scale-105 transition-transform duration-300" loading="eager" fetchpriority="high">
     </div>
     {% endif %}
     <div class="flex-1 text-center md:text-left min-w-0">
@@ -56,9 +58,9 @@
       <p class="text-sm text-gray-600 line-clamp-3 mb-3">{{ sponsored_item.description }}</p>
       {% endif %}
       <div class="flex items-center justify-center md:justify-start">
-        <a href="{{ sponsored_item.target_url }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white bg-[#F64A50] hover:bg-[#F64A50] transition-all shadow-sm" data-sponsored-ad-id="{{ sponsored_item.raw_id }}">
+        {% if sponsored_item.target_url %}<a href="{{ sponsored_item.target_url }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white bg-[#F64A50] hover:bg-[#F64A50] transition-all shadow-sm" data-sponsored-ad-id="{{ sponsored_item.raw_id }}">
           {{ sponsored_item.call_to_action or 'Learn More' }} <i class="bi bi-arrow-right"></i>
-        </a>
+        </a>{% endif %}
       </div>
     </div>
   </div>
