@@ -2023,6 +2023,27 @@
                                                         transform: translateY(-1px);
                                                         box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
                                                     }
+
+                                                    .kb-primary-action {
+                                                        background: #F64A50 !important;
+                                                        color: white !important;
+                                                        border: none;
+                                                        cursor: pointer;
+                                                    }
+
+                                                    .kb-primary-action:hover:not(:disabled) {
+                                                        background: #F64A50 !important;
+                                                        color: white !important;
+                                                        transform: translateY(-1px);
+                                                        box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+                                                    }
+
+                                                    .kb-primary-action:disabled {
+                                                        background: #F64A50 !important;
+                                                        color: white !important;
+                                                        opacity: 0.5;
+                                                        cursor: not-allowed;
+                                                    }
                                                     
                                                     .btn-retry {
                                                         padding: 8px 16px;
