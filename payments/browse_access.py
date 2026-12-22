@@ -139,6 +139,17 @@ def complete_browse_payment(transaction, verification_data):
         or not actual_amount.is_finite()
     ):
         return False
+    recorded_currency = str(transaction.currency or "").upper()
+    recorded_amount = Decimal(str(transaction.amount)).quantize(Decimal("0.01"))
+    legacy_ngn_checkout = (
+        recorded_currency == "USD"
+        and recorded_amount == BROWSE_ACCESS_PRICE_USD
+        and expected_currency == "NGN"
+    )
+    if not legacy_ngn_checkout and (
+        recorded_currency != expected_currency or recorded_amount != expected_amount
+    ):
+        return False
     if not actual_reference or actual_reference != transaction.gateway_reference:
         return False
     if not expected_currency or actual_currency != expected_currency:
@@ -211,14 +222,14 @@ class BrowseAccessPaymentService(BasePaymentService):
                 "expires_at": access["expires_at"].isoformat(),
             }
 
-        checkout_currency = "NGN"
         try:
-            rate = Decimal(str(self.get_ngn_rate("USD_TO_NGN_RATE", "1600")))
-        except (InvalidOperation, TypeError, ValueError):
+            from .pricing import checkout_amount_from_usd
+            checkout_amount, checkout_currency = checkout_amount_from_usd(
+                BROWSE_ACCESS_PRICE_USD, user,
+                lambda: self.get_ngn_rate("USD_TO_NGN_RATE", "1600"),
+            )
+        except ValueError:
             return {"success": False, "error": "Payment exchange rate is unavailable"}
-        if not rate.is_finite() or rate <= 0:
-            return {"success": False, "error": "Payment exchange rate is unavailable"}
-        checkout_amount = (BROWSE_ACCESS_PRICE_USD * rate).quantize(Decimal("0.01"))
         tx_ref = (
             f"{BROWSE_REFERENCE_PREFIX}{user.id}_{secrets.token_hex(8).upper()}"
         )
@@ -227,7 +238,7 @@ class BrowseAccessPaymentService(BasePaymentService):
             "amount": str(checkout_amount),
             "currency": checkout_currency,
             "redirect_url": url_for("match.browse_payment_callback", _external=True),
-            "payment_options": "card,banktransfer,ussd",
+            "payment_options": "card" if checkout_currency == "USD" else "card,banktransfer,ussd",
             "customer": {
                 "email": user.email,
                 "name": user.full_name or user.first_name or user.email.split("@")[0],
@@ -269,8 +280,8 @@ class BrowseAccessPaymentService(BasePaymentService):
 
             transaction = PaymentTransaction(
                 user_id=user.id,
-                amount=BROWSE_ACCESS_PRICE_USD,
-                currency="USD",
+                amount=float(checkout_amount),
+                currency=checkout_currency,
                 gateway="flutterwave",
                 gateway_reference=tx_ref,
                 gateway_payment_id=str(result["data"].get("id") or ""),

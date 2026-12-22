@@ -263,8 +263,8 @@ def test_checkout_uses_server_fixed_price_and_ignores_client_amount(
 
     assert response.status_code == 200
     assert response.get_json()["payment_url"] == "https://checkout.example/browse"
-    assert provider_payloads[0]["amount"] == "4800.00"
-    assert provider_payloads[0]["currency"] == "NGN"
+    assert provider_payloads[0]["amount"] == "3.00"
+    assert provider_payloads[0]["currency"] == "USD"
     assert provider_payloads[0]["meta"]["access_days"] == 30
     transaction = PaymentTransaction.query.filter_by(
         gateway_reference=response.get_json()["gateway_reference"]
@@ -273,6 +273,21 @@ def test_checkout_uses_server_fixed_price_and_ignores_client_amount(
     assert transaction.currency == "USD"
     assert transaction.status == "pending"
     assert transaction.transaction_type == BROWSE_TRANSACTION_TYPE
+
+
+def test_foreign_usd_find_match_payment_activates(db, user):
+    from payments.browse_access import complete_browse_payment
+    transaction = _browse_transaction(db, user, status="pending")
+    transaction.gateway_metadata = json.dumps({
+        "expected_checkout_amount": "3.00", "expected_checkout_currency": "USD",
+        "expected_product": "find_your_match", "access_days": BROWSE_ACCESS_DAYS,
+    })
+    db.session.commit()
+    proof = _successful_verification(transaction, user)
+    proof["data"].update({"amount": 3, "currency": "USD"})
+    assert complete_browse_payment(transaction, proof["data"])
+    db.session.refresh(transaction)
+    assert transaction.status == "completed"
 
 
 def test_active_access_does_not_create_or_stack_another_checkout(

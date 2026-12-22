@@ -654,15 +654,14 @@ class MatchmakingPaymentService(BasePaymentService):
             # The browser and legacy package row are deliberately not price
             # authorities. They continue to identify the request and its
             # existing duration/features only.
-            currency = self.PRODUCT_CURRENCY
             payment_amount = PROFILE_BOOST_PRICE_USD
             try:
-                rate = Decimal(str(self.get_ngn_rate()))
-            except (InvalidOperation, TypeError, ValueError):
+                from .pricing import checkout_amount_from_usd
+                checkout_amount, checkout_currency = checkout_amount_from_usd(
+                    payment_amount, user, self.get_ngn_rate
+                )
+            except ValueError:
                 return {"success": False, "error": "Payment exchange rate is unavailable"}
-            if not rate.is_finite() or rate <= 0:
-                return {"success": False, "error": "Payment exchange rate is unavailable"}
-            checkout_amount = (payment_amount * rate).quantize(Decimal("0.01"))
 
             # Generate unique transaction reference
             tx_ref = f"KIMBELA_MATCH_{matchmaking_request.id}_{int(time.time())}"
@@ -853,16 +852,13 @@ class MatchmakingPaymentService(BasePaymentService):
 #                    print(f"🔴 [MATCHMAKING PAYMENT] Stripe Exception: {str(e)}")
 #                    return {"success": False, "error": f"Stripe error: {str(e)}"}
 
-            # Convert USD to NGN for Flutterwave checkout — all payments in Naira
-            checkout_currency = self.CHECKOUT_CURRENCY
-
             # Prepare payment data for matchmaking (Flutterwave)
             payment_data = {
                 "tx_ref": tx_ref,
                 "amount": str(checkout_amount),
                 "currency": checkout_currency,
                 "redirect_url": url_for("match.payment_callback", _external=True),
-                "payment_options": "card,banktransfer,ussd",
+                "payment_options": "card" if checkout_currency == "USD" else "card,banktransfer,ussd",
                 "customer": {
                     "email": user.email,
                     "name": user.full_name
@@ -928,8 +924,8 @@ class MatchmakingPaymentService(BasePaymentService):
                         user_id=user.id,
                         matchmaking_request_id=matchmaking_request.id,
                         package_id=package.id,
-                        amount=float(payment_amount),
-                        currency=currency,
+                        amount=float(checkout_amount),
+                        currency=checkout_currency,
                         gateway="flutterwave",
                         gateway_reference=tx_ref,
                         gateway_payment_id=result["data"].get("id"),
@@ -1051,13 +1047,15 @@ class MatchmakingPaymentService(BasePaymentService):
         return all(
             (
                 self.is_success_status(provider_data.get("status")),
-                recorded_amount == PROFILE_BOOST_PRICE_USD,
-                str(payment.currency or "").upper() == self.PRODUCT_CURRENCY,
+                (
+                    (recorded_amount == expected_checkout_amount and str(payment.currency or "").upper() == expected_currency)
+                    or (recorded_amount == PROFILE_BOOST_PRICE_USD and str(payment.currency or "").upper() == "USD" and expected_currency == "NGN")
+                ),
                 bool(expected_reference),
                 provider_reference == expected_reference,
                 expected_checkout_amount > 0,
                 provider_amount == expected_checkout_amount,
-                expected_currency == self.CHECKOUT_CURRENCY,
+                expected_currency in {"NGN", "USD"},
                 provider_currency == expected_currency,
                 identifiers_match,
             )
@@ -1431,15 +1429,12 @@ class MatchmakingPaymentService(BasePaymentService):
             tx_ref = f"KIMBELA_MATCH_RETRY_{matchmaking_request.id}_{int(time.time())}"
 
             try:
-                rate = Decimal(str(self.get_ngn_rate()))
-            except (InvalidOperation, TypeError, ValueError):
+                from .pricing import checkout_amount_from_usd
+                checkout_amount, checkout_currency = checkout_amount_from_usd(
+                    PROFILE_BOOST_PRICE_USD, user, self.get_ngn_rate
+                )
+            except ValueError:
                 return {"success": False, "error": "Payment exchange rate is unavailable"}
-            if not rate.is_finite() or rate <= 0:
-                return {"success": False, "error": "Payment exchange rate is unavailable"}
-            checkout_currency = self.CHECKOUT_CURRENCY
-            checkout_amount = (PROFILE_BOOST_PRICE_USD * rate).quantize(
-                Decimal("0.01")
-            )
 
             # Prepare payment data
             payment_data = {
@@ -1447,7 +1442,7 @@ class MatchmakingPaymentService(BasePaymentService):
                 "amount": str(checkout_amount),
                 "currency": checkout_currency,
                 "redirect_url": url_for("match.payment_callback", _external=True),
-                "payment_options": "card,banktransfer,ussd",
+                "payment_options": "card" if checkout_currency == "USD" else "card,banktransfer,ussd",
                 "customer": {
                     "email": user.email,
                     "name": user.full_name
@@ -1495,8 +1490,8 @@ class MatchmakingPaymentService(BasePaymentService):
                         user_id=user.id,
                         matchmaking_request_id=matchmaking_request.id,
                         package_id=package.id,
-                        amount=float(PROFILE_BOOST_PRICE_USD),
-                        currency=self.PRODUCT_CURRENCY,
+                        amount=float(checkout_amount),
+                        currency=checkout_currency,
                         gateway="flutterwave",
                         gateway_reference=tx_ref,
                         gateway_payment_id=result["data"].get("id"),

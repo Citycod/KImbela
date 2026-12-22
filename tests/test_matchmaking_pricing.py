@@ -167,8 +167,8 @@ def test_boost_checkout_ignores_browser_and_package_prices(
 
     assert response.status_code == 200
     payload = provider_payloads[0]
-    assert payload["amount"] == "4800.00"
-    assert payload["currency"] == "NGN"
+    assert payload["amount"] == "3.00"
+    assert payload["currency"] == "USD"
     assert payload["meta"] == {
         "user_id": user.id,
         "matchmaking_request_id": request_row.id,
@@ -180,8 +180,8 @@ def test_boost_checkout_ignores_browser_and_package_prices(
     assert Decimal(str(payment.amount)).quantize(Decimal("0.01")) == Decimal("3.00")
     assert payment.currency == "USD"
     metadata = json.loads(payment.gateway_metadata)
-    assert metadata["expected_checkout_amount"] == "4800.00"
-    assert metadata["expected_checkout_currency"] == "NGN"
+    assert metadata["expected_checkout_amount"] == "3.00"
+    assert metadata["expected_checkout_currency"] == "USD"
 
 
 def test_boost_checkout_rejects_invalid_hosted_payment_url(
@@ -276,6 +276,24 @@ def test_verified_three_dollar_boost_preserves_existing_duration(
     assert request_row.payment_status == "completed"
     assert before + timedelta(days=45) <= request_row.end_date
     assert request_row.end_date <= utcnow() + timedelta(days=45)
+
+
+def test_foreign_usd_boost_verification_activates(db, user, monkeypatch):
+    package, request_row = _boost_rows(db, user)
+    payment = _payment(db, user, package, request_row)
+    payment.gateway_metadata = json.dumps({
+        "expected_checkout_amount": "3.00", "expected_checkout_currency": "USD",
+        "expected_product": "profile_boost", "expected_transaction_type": "matchmaking",
+    })
+    db.session.commit()
+    _configure_service(monkeypatch)
+    service = MatchmakingPaymentService()
+    monkeypatch.setattr(service, "send_matchmaking_payment_success_email", lambda *_args: True)
+    assert service.handle_matchmaking_payment_success(
+        payment, _provider_data(payment, amount="3.00", currency="USD")
+    )
+    db.session.refresh(request_row)
+    assert request_row.payment_status == "completed"
 
 
 def test_boost_callback_does_not_trust_success_query_parameter(
