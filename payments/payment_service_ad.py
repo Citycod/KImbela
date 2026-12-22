@@ -37,27 +37,17 @@ class AdCampaignPaymentService:
         try:
             if gateway != "flutterwave":
                 return {"success": False, "error": "Unsupported ad payment gateway"}
-            currency = self.base.normalize_currency(currency)
+            from .pricing import checkout_amount_from_usd
             print(f"🟡 [AD PAYMENT] Starting payment for campaign: {campaign.id}, Gateway: {gateway}")
             
             # Generate unique transaction reference
             tx_ref = f"KIMBELA_AD_{campaign.id}_{int(time.time())}"
 
-            # Auto-convert to NGN for Flutterwave checkout
-            checkout_currency = currency
-            checkout_amount = float(campaign.budget)
+            checkout_amount, checkout_currency = checkout_amount_from_usd(
+                campaign.budget, user, self.base.get_ngn_rate
+            )
 
-#            if gateway == "paystack" and checkout_currency == "USD":
-#                checkout_currency = "NGN"
-#                rate = float(self.base.get_ngn_rate())
-#                checkout_amount = round(checkout_amount * rate, 2)
-#                print(f"🟡 [AD PAYMENT] Converted USD {campaign.budget} to NGN {checkout_amount} at rate {rate}")
-            if gateway == "flutterwave" and checkout_currency == "USD":
-                # Convert USD to NGN for Flutterwave — all payments in Naira
-                checkout_currency = "NGN"
-                rate = float(self.base.get_ngn_rate())
-                checkout_amount = round(checkout_amount * rate, 2)
-                print(f"🟡 [AD PAYMENT] Converted USD {campaign.budget} to NGN {checkout_amount} at rate {rate}")
+            checkout_amount = float(checkout_amount)
 
             # if gateway == "paystack":
             #     payment_data = {

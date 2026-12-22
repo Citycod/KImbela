@@ -375,7 +375,7 @@ def public_create_campaign():
         target_url = data.get("target_url")
         call_to_action = data.get("call_to_action", "Learn More")
         image = data.get("image", "")
-        currency = data.get("currency", "USD")
+        currency = "USD"
         placement = data.get("placement", "dashboard-top")
 
         if not title:
@@ -449,7 +449,7 @@ def public_initiate_payment():
             return jsonify({"success": False, "error": "No data provided"}), 400
 
         campaign_id = data.get("campaign_id")
-        currency = (data.get("currency") or "USD").upper()
+        currency = "USD"
         gateway = (data.get("gateway") or "flutterwave").lower()
         contact_payload = {
             "name": data.get("contact_name") or data.get("name") or "",
@@ -1308,7 +1308,7 @@ def create_campaign():
         target_url = data.get("target_url")
         call_to_action = data.get("call_to_action", "Learn More")
         image = data.get("image", "")
-        currency = data.get("currency", "USD")
+        currency = "USD"
         placement = data.get("placement", "sponsored")
 
         # ✅ Extract targeting data
@@ -1491,7 +1491,7 @@ def initiate_payment():
             return jsonify({"success": False, "error": "No data provided"}), 400
 
         campaign_id = data.get("campaign_id")
-        currency = data.get("currency", "USD").upper()
+        currency = "USD"
         gateway = (data.get("gateway") or "flutterwave").lower()
 
         print(
@@ -1501,19 +1501,6 @@ def initiate_payment():
         # Validate required fields
         if not campaign_id:
             return jsonify({"success": False, "error": "Campaign ID is required"}), 400
-
-        # ✅ ADD CURRENCY VALIDATION
-        supported_currencies = ["USD"]
-        if currency not in supported_currencies:
-            return (
-                jsonify(
-                    {
-                        "success": False,
-                        "error": f'Currency {currency} is not supported. Please use one of: {", ".join(supported_currencies)}',
-                    }
-                ),
-                400,
-            )
 
         try:
             campaign_id = int(campaign_id)
