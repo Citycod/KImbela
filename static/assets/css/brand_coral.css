@@ -150,3 +150,11 @@ body .mobile-feed-ad-slot .dashboard-ad-link::after { display: none !important; 
 .text-primary { color: #F64A50 !important; }
 .border-primary { border-color: #F64A50 !important; }
 .btn-primary { --bs-btn-bg: #F64A50; --bs-btn-border-color: #F64A50; --bs-btn-hover-bg: #F64A50; --bs-btn-hover-border-color: #F64A50; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .ad-enter-visible { animation: kb-ad-enter 250ms ease-out both; }
+  @keyframes kb-ad-enter {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}

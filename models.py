@@ -1553,6 +1553,21 @@ class AdEvent(db.Model):
     __table_args__ = (db.UniqueConstraint("campaign_id", "user_id", "event_type", "placement", "time_bucket", name="uq_ad_event_bucket"),)
 
 
+class FeedPromotionEvent(db.Model):
+    __tablename__ = "feed_promotion_events"
+
+    id = db.Column(db.Integer, primary_key=True)
+    ad_kind = db.Column(db.String(12), nullable=False)
+    ad_id = db.Column(db.Integer, nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    event_type = db.Column(db.String(12), nullable=False)
+    time_bucket = db.Column(db.DateTime, nullable=False)
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+    __table_args__ = (
+        db.UniqueConstraint("ad_kind", "ad_id", "user_id", "event_type", "time_bucket", name="uq_feed_promotion_event_bucket"),
+    )
+
+
 class AdPackage(db.Model):
     __tablename__ = "ad_packages"
 

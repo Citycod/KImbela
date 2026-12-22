@@ -926,6 +926,8 @@
 
                 <!-- Posts Container -->
                 <div id="postsContainer">
+{% set sponsored_items = group_feed_ads %}
+{% set feed_offset = group_feed_offset %}
 {% include '_group_posts_partial.html' %}
                     <template id="groupChimeTemplate" class="hidden">
                         <img src="{{ url_for('static', filename='assets/img/microphone2.png') }}" alt="Chime" aria-hidden="true" />
@@ -2040,7 +2042,7 @@
 
                 try {
                     const response = await fetch(
-                        `/groups/${sentinel.dataset.groupId}/posts?cursor=${encodeURIComponent(cursor)}&limit=10`,
+                        `/groups/${sentinel.dataset.groupId}/posts?cursor=${encodeURIComponent(cursor)}&limit=10&seen=${document.querySelectorAll('#postsContainer > .post-card[data-post-id]').length}`,
                         {
                             headers: {
                                 'X-Requested-With': 'XMLHttpRequest',
@@ -2173,4 +2175,5 @@
         
         </script>
         <script src="{{ url_for('static', filename='assets/js/comment_composer.js', v='comment-composer-2') }}"></script>
+        <script src="{{ url_for('static', filename='assets/js/ad_tracking.js', v='paid-ad-events-2') }}"></script>
 {% endblock %}

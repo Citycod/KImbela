@@ -10,7 +10,8 @@ from sqlalchemy import and_, or_
 from sqlalchemy.orm import joinedload
 
 from extensions import db
-from models import AdCampaign, User
+from models import AdCampaign, SponsoredAd, User
+from ads.security import safe_destination_url, safe_media_url
 
 
 def _age(viewer, now):
@@ -209,3 +210,51 @@ def pick(candidates, n, weight=lambda campaign: campaign.daily_budget):
             ranked.append((random.random() ** (1 / value), candidate))
     ranked.sort(key=lambda row: row[0], reverse=True)
     return [candidate for _, candidate in ranked[:max(0, n)]]
+
+
+def feed_candidates(viewer, now):
+    """Paid feed campaigns first; use admin and house art only when none qualify."""
+    paid = pick(eligible_campaigns(viewer, ["sponsored"], now), 1000)
+    if paid:
+        return [{
+            "kind": "campaign", "id": f"ad_{ad.id}", "raw_id": ad.id,
+            "item_type": "campaign", "title": ad.title,
+            "description": ad.description, "badge": "Sponsored",
+            "sponsor_name": ad.user.full_name if ad.user else "Sponsored Partner",
+            "call_to_action": ad.call_to_action or "Learn More", "is_boost": False,
+            "image_url": safe_media_url(ad.image),
+            "target_url": safe_destination_url(ad.target_url),
+            "placement": "sponsored",
+        } for ad in paid]
+    admin_ads = SponsoredAd.query.filter(
+        SponsoredAd.status == "active",
+        SponsoredAd.start_date <= now,
+        SponsoredAd.end_date > now,
+    ).order_by(SponsoredAd.id).all()
+    candidates = [{
+        "kind": "admin", "id": f"admin_{ad.id}", "raw_id": ad.id,
+        "item_type": "admin", "title": ad.title, "description": ad.description,
+        "badge": "Sponsored", "sponsor_name": "Kimbela Partner",
+        "call_to_action": None, "is_boost": False,
+        "image_url": safe_media_url(ad.image), "target_url": None,
+        "placement": "sponsored",
+    } for ad in admin_ads if safe_media_url(ad.image)]
+    candidates.extend([
+        {"kind": "house", "id": f"house_{index}", "raw_id": index,
+         "item_type": "house", "title": "Kimbela community",
+         "description": None, "badge": "Sponsored", "sponsor_name": "Kimbela",
+         "call_to_action": None, "is_boost": False,
+         "image_url": f"/static/assets/img/{filename}", "target_url": None,
+         "placement": "sponsored"}
+        for index, filename in enumerate(("banner-feed-scroll.jpeg", "banner-feed-connections.jpeg"), 1)
+    ])
+    return candidates
+
+
+def group_feed_cadence():
+    def positive(name, default):
+        try:
+            return max(1, int(os.getenv(name, str(default))))
+        except (TypeError, ValueError):
+            return default
+    return positive("GROUP_AD_FIRST_AFTER", 5), positive("GROUP_AD_EVERY", 10)
