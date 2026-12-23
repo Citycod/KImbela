@@ -21,7 +21,7 @@
   }
 
   function observe(root) {
-    if (!root || !root.matches || !root.matches('[data-sponsored-card]')) return;
+    if (!root || !root.matches || !root.matches('[data-sponsored-card], [data-ad-id][data-ad-placement]')) return;
     const adId = root.dataset.adKind + ':' + root.dataset.adId;
     if (tracked.get(root) === adId) return;
     if (tracked.has(root)) {
@@ -81,10 +81,10 @@
   function observeTree(root) {
     if (root.nodeType !== Node.ELEMENT_NODE) return;
     observe(root);
-    root.querySelectorAll('[data-sponsored-card]').forEach(observe);
+    root.querySelectorAll('[data-sponsored-card], [data-ad-id][data-ad-placement]').forEach(observe);
   }
 
-  document.querySelectorAll('[data-sponsored-card]').forEach(observe);
+  document.querySelectorAll('[data-sponsored-card], [data-ad-id][data-ad-placement]').forEach(observe);
   document.addEventListener('click', (event) => {
     const placement = event.target.closest?.('[data-ad-id][data-ad-placement]');
     if (placement) send(placement.dataset.adId, 'click', true, placement.dataset.adKind);

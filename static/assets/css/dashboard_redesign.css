@@ -1514,6 +1514,9 @@ body.has-top-banner .hero-ad-wrap {
 }
 
 @media (max-width: 768px) {
+  .shell.kb-dashboard-layout > .kb-right-sidebar {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
   .kb-dashboard-layout {
     padding-left: 0.75rem;
     padding-right: 0.75rem;
@@ -3640,4 +3643,127 @@ html.drawer-open body {
   height: auto;
   aspect-ratio: 8 / 3;
   object-fit: contain;
+}
+
+/* Paid sidebar and vertical placements, restored in the right rail. */
+.dashboard-compact-ad {
+  width: 100%;
+  max-width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.dashboard-compact-ad-link {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  color: inherit;
+  text-decoration: none;
+}
+.dashboard-compact-ad-media {
+  display: block;
+  flex: 0 0 42%;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+}
+.dashboard-compact-ad-media img,
+.dashboard-compact-ad-media video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.dashboard-compact-ad-copy {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0.75rem;
+}
+.dashboard-compact-ad-label,
+.dashboard-compact-ad-cta {
+  font-size: max(12px, 0.75rem);
+}
+.dashboard-compact-ad-copy strong {
+  font-size: max(12px, 0.9rem);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 768px) {
+  .kb-dashboard-layout,
+  .kb-main-content,
+  .kb-right-sidebar,
+  .kb-carousel-banner,
+  .dashboard-compact-ad {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  .kb-carousel-banner,
+  .kb-carousel-track-wrapper,
+  .kb-carousel-slide {
+    width: 100% !important;
+    aspect-ratio: 16 / 6 !important;
+    min-height: 0 !important;
+    max-height: none !important;
+  }
+  .kb-carousel-slide.kb-carousel-slide-artwork {
+    aspect-ratio: 16 / 6 !important;
+  }
+  .kb-carousel-full-img,
+  .kb-carousel-slide .dashboard-ad-image,
+  .kb-carousel-slide .kb-carousel-friends-img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+  }
+  .kb-carousel-dots {
+    bottom: 0 !important;
+    gap: 0 !important;
+  }
+  .kb-carousel-dot,
+  .kb-carousel-dot.active {
+    width: 36px !important;
+    height: 36px !important;
+    display: grid !important;
+    place-items: center !important;
+    background: transparent !important;
+  }
+  .kb-carousel-dot::after {
+    content: '';
+    display: block;
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: #cbd5e1;
+  }
+  .kb-carousel-dot.active::after {
+    width: 20px;
+    background: var(--kb-primary);
+  }
+  .kb-carousel-slide [data-ad-placement] .kb-hero-pill,
+  .kb-carousel-slide .kb-hero-pill {
+    font-size: 12px !important;
+  }
+  .dashboard-compact-ad {
+    aspect-ratio: 16 / 7 !important;
+    height: auto !important;
+    max-height: 160px !important;
+    margin: 0 !important;
+  }
+  .dashboard-compact-ad-media {
+    flex-basis: 40%;
+  }
+  .dashboard-compact-ad-copy {
+    padding: 0.5rem 0.75rem;
+  }
+  .dashboard-compact-ad-label,
+  .dashboard-compact-ad-copy strong,
+  .dashboard-compact-ad-cta {
+    font-size: max(12px, 0.75rem) !important;
+  }
 }

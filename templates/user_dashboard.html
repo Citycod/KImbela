@@ -386,7 +386,7 @@ placement='dashboard-top') %}
           <div class="kb-carousel-slide kb-carousel-slide-ad slide" role="group" aria-roledescription="slide" aria-label="4: Sponsored advertisement" data-ad-id="{{ top_banner_new.id }}" data-ad-placement="dashboard-top">
             <div class="kb-carousel-decor-wave" aria-hidden="true"></div>
             <div class="kb-carousel-content cap">
-              <span class="kb-hero-pill sp" style="display:none">SPONSORED</span>
+              <span class="kb-hero-pill sp">Sponsored</span>
               <h2 class="kb-carousel-title kb-hero-title">{{ top_banner_new.title }}</h2>
               {% if top_banner_new.description %}<p class="kb-carousel-desc kb-hero-desc">{{ top_banner_new.description }}</p>{% endif %}
               <a href="{{ top_banner_url_new }}" class="kb-carousel-cta kb-hero-cta cta" target="_blank" rel="noopener">{{ top_banner_new.call_to_action or 'Learn More' }}</a>
@@ -545,25 +545,6 @@ placement='dashboard-top') %}
       }
     </style>
 
-    {% set mobile_banner_candidates = [] %}
-    {% for key, label, placement in [
-      ('sidebar_banner', 'Sidebar Boost', 'dashboard-sidebar'),
-      ('vertical_banner', 'Vertical Feature', 'dashboard-vertical'),
-      ('spotlight_banner', 'Spotlight Card', 'dashboard-spotlight')
-    ] %}
-      {% set ad = dashboard_ads.get(key) if dashboard_ads else None %}
-      {% set banner = {'image_url': ad.image_url, 'title': ad.title, 'media_type': ad.media_type, 'video_mime': ad.video_mime} if ad else None %}
-      {% set candidate = {'key': key.replace('_banner', '').replace('spotlight', 'spotlight'), 'label': label, 'headline': ad.title if ad else label, 'banner': banner, 'href': ad.target_url if ad else '#', 'ad_id': ad.id if ad else None, 'placement': placement} %}
-      {% set _ = mobile_banner_candidates.append(candidate) %}
-    {% endfor %}
-    {% for key, label, image_name, headline in [
-      ('feed-community', 'Kimbela Community', 'banner-feed-scroll.jpeg', 'Discover a vibrant community on Kimbela'),
-      ('feed-connections', 'Kimbela Connections', 'banner-feed-connections.jpeg', 'Connections that make sense on Kimbela')
-    ] %}
-      {% set banner = {'image_url': url_for('static', filename='assets/img/' ~ image_name), 'title': headline, 'media_type': 'image'} %}
-      {% set candidate = {'key': key, 'label': label, 'headline': headline, 'banner': banner, 'href': url_for('user.groups_page'), 'ad_id': None, 'placement': None} %}
-      {% set _ = mobile_banner_candidates.append(candidate) %}
-    {% endfor %}
     <!-- POSTS FEED (uses existing feed div via JS) -->
     <div id="posts-feed" data-has-more="{{ has_more|tojson }}" data-next-cursor="{{ next_cursor }}">
       <!-- PEOPLE YOU MAY KNOW -->
@@ -1103,6 +1084,30 @@ placement='dashboard-top') %}
       </a>
       {% endif %}
     </div>
+
+    {% for key, placement in [('sidebar_banner', 'dashboard-sidebar'), ('vertical_banner', 'dashboard-vertical')] %}
+      {% set compact_ad = dashboard_ads.get(key) if dashboard_ads else None %}
+      {% if compact_ad %}
+      <section class="dashboard-compact-ad card" data-ad-id="{{ compact_ad.id }}" data-ad-placement="{{ placement }}" aria-label="Sponsored advertisement">
+        <a class="dashboard-compact-ad-link" href="{{ compact_ad.target_url }}" target="_blank" rel="noopener">
+          <span class="dashboard-compact-ad-media">
+            {% if compact_ad.media_type == 'video' %}
+            <video class="dashboard-ad-video" autoplay muted loop playsinline preload="metadata" aria-label="{{ compact_ad.title }}">
+              <source src="{{ compact_ad.image_url }}" type="{{ compact_ad.video_mime }}">
+            </video>
+            {% else %}
+            <img class="dashboard-ad-image" src="{{ compact_ad.image_url }}" alt="{{ compact_ad.title }}" loading="eager">
+            {% endif %}
+          </span>
+          <span class="dashboard-compact-ad-copy">
+            <span class="dashboard-compact-ad-label">Sponsored</span>
+            <strong>{{ compact_ad.title }}</strong>
+            <span class="dashboard-compact-ad-cta">{{ compact_ad.call_to_action }}</span>
+          </span>
+        </a>
+      </section>
+      {% endif %}
+    {% endfor %}
 
     <!-- Card 4: Trending Topics Card -->
     <div class="kb-right-trending-card">
