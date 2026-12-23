@@ -68,3 +68,32 @@ def test_house_feed_events_are_deduplicated_by_kind_and_bucket(db, user):
     assert not record_feed_promotion_event("house", 1, user, "impression", now)
     assert record_feed_promotion_event("house", 2, user, "impression", now)
     assert FeedPromotionEvent.query.filter_by(user_id=user.id, ad_kind="house").count() == 2
+
+
+def test_private_and_matchmaking_groups_have_no_ad_slots(client, db, user, app, monkeypatch):
+    admin_viewer = User(
+        first_name="Demo", last_name="Admin", email="group-ad-admin@example.test",
+        phone_number="+2348000000113", country="Nigeria", city="Lagos", state="Lagos",
+        dob=date(1990, 1, 1), gender="Female", marital_status="Single",
+        password_hash="test-only", is_active=True, is_admin=True,
+    )
+    db.session.add(admin_viewer)
+    db.session.flush()
+    private = Group(name="Private ad test", created_by=user.id, is_private=True, is_active=True)
+    matchmaking = Group(name="Protected matchmaking ad test", created_by=user.id,
+                        is_private=False, is_active=True)
+    db.session.add_all([private, matchmaking])
+    db.session.flush()
+    private.members.append(admin_viewer)
+    for group in (private, matchmaking):
+        for number in range(5):
+            db.session.add(Post(content=f"Private post {number}", author_id=user.id, group_id=group.id))
+    db.session.commit()
+    monkeypatch.setitem(app.config, "MATCHMAKING_GROUP_ID", matchmaking.id)
+    with client.session_transaction() as session:
+        session["_user_id"] = str(admin_viewer.id)
+        session["_fresh"] = True
+    for group in (private, matchmaking):
+        response = client.get(f"/groups/{group.id}")
+        assert response.status_code == 200
+        assert b'sponsored-feed-card' not in response.data
