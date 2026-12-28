@@ -2073,20 +2073,33 @@ def handle_ajax_post_upload():
 
         return jsonify(response_data)
 
-    except Exception as e:
-        current_app.logger.exception("Error in AJAX post upload: %s", e)
+    except RequestEntityTooLarge:
         db.session.rollback()
-
-        # Check if it's a request entity too large error
-        import werkzeug
-
-        if isinstance(e, werkzeug.exceptions.RequestEntityTooLarge):
-            return jsonify(
-                {"success": False, "error": "File is too large! Maximum size is 100MB."}
-            ), 413
-
         return jsonify(
-            {"success": False, "error": "An error occurred while creating the post."}
+            {"success": False, "error": "File is too large! Maximum size is 100MB."}
+        ), 413
+    except Exception:
+        db.session.rollback()
+        media_file = locals().get("media_file")
+        media_type = getattr(media_file, "content_type", None)
+        from utils.video_service import is_video_upload
+        is_video = is_video_upload(media_file)
+        current_app.logger.exception(
+            "AJAX post upload failed: user_id=%s path=%s content_length=%s media_type=%s video=%s",
+            current_user.id,
+            request.path,
+            request.content_length,
+            media_type,
+            is_video,
+        )
+        return jsonify(
+            {
+                "success": False,
+                "error": (
+                    "We couldn't process your video. Please retry the upload."
+                    if is_video else "We couldn't create your post. Please try again."
+                ),
+            }
         ), 500
 
 
