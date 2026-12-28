@@ -8,6 +8,7 @@ and atomic placement in the VPS uploads directory.
 
 from __future__ import annotations
 
+import io
 import json
 import logging
 import os
@@ -90,7 +91,21 @@ def _stream_to_temp_file(media_file, tmp_dir: str) -> Tuple[str, int]:
     total_bytes = 0
 
     try:
-        with os.fdopen(fd, "wb") as dest:
+        try:
+            # Eventlet replaces os.fdopen with GreenPipe, which is incompatible
+            # with Python 3.14's IO internals. io.open wraps the mkstemp fd
+            # with a standard buffered file and owns it until the with exits.
+            dest = io.open(fd, "wb", closefd=True)
+        except BaseException:
+            # If wrapping fails before ownership transfers, mkstemp's fd is
+            # still ours. Do not mask the original error if it was closed.
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+            raise
+
+        with dest:
             stream = getattr(media_file, "stream", None)
             if stream is not None and hasattr(stream, "read"):
                 while True:
@@ -121,21 +136,16 @@ def _stream_to_temp_file(media_file, tmp_dir: str) -> Tuple[str, int]:
                     "unreadable_media",
                     "Uploaded file stream is invalid.",
                 )
-    except Exception:
-        if os.path.exists(temp_path):
-            try:
-                os.remove(temp_path)
-            except OSError:
-                pass
+        if total_bytes == 0:
+            raise VideoValidationError("empty_file", "The uploaded video file is empty.")
+    except BaseException:
+        try:
+            os.remove(temp_path)
+        except FileNotFoundError:
+            pass
+        except OSError:
+            logger.warning("Could not remove failed temporary video upload", exc_info=True)
         raise
-
-    if total_bytes == 0:
-        if os.path.exists(temp_path):
-            try:
-                os.remove(temp_path)
-            except OSError:
-                pass
-        raise VideoValidationError("empty_file", "The uploaded video file is empty.")
 
     return temp_path, total_bytes
 

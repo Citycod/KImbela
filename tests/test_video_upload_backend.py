@@ -23,8 +23,11 @@ import io
 import os
 import shutil
 import struct
+import subprocess
+import sys
 import tempfile
 import uuid
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 import pytest
 from werkzeug.datastructures import FileStorage
@@ -569,3 +572,160 @@ def test_video_upload_rejected_when_storage_is_low(monkeypatch):
     with pytest.raises(VideoProcessingError) as error:
         service.process_and_store_feed_video(upload)
     assert error.value.code == "storage_full"
+
+
+def test_temp_video_stream_bypasses_eventlet_fdopen_and_closes_file(tmp_path, monkeypatch):
+    import utils.video_service as service
+
+    chunks = [b"a" * 4096, b"b" * 4096]
+    real_mkstemp = service.tempfile.mkstemp
+    descriptors = []
+
+    def capture_fd(*args, **kwargs):
+        fd, path = real_mkstemp(*args, **kwargs)
+        descriptors.append(fd)
+        return fd, path
+
+    class ChunkStream:
+        def __init__(self):
+            self.calls = []
+
+        def read(self, size):
+            self.calls.append(size)
+            return chunks.pop(0) if chunks else b""
+
+    stream = ChunkStream()
+    upload = FileStorage(stream=stream, filename="short.mp4", content_type="video/mp4")
+    with monkeypatch.context() as patched:
+        patched.setattr(service.tempfile, "mkstemp", capture_fd)
+        patched.setattr(service.os, "fdopen", lambda *args, **kwargs: (_ for _ in ()).throw(
+            AttributeError("'GreenFileIO' object has no attribute '_isatty_open_only'")
+        ))
+        path, size = service._stream_to_temp_file(upload, str(tmp_path))
+
+    assert size == 8192
+    assert stream.calls == [service.CHUNK_SIZE] * 3
+    with pytest.raises(OSError):
+        os.fstat(descriptors[0])
+    assert (tmp_path / os.path.basename(path)).read_bytes() == b"a" * 4096 + b"b" * 4096
+    os.remove(path)
+
+
+def test_temp_video_stream_with_eventlet_monkey_patch_in_subprocess():
+    # Eventlet patches process-wide modules, so keep it out of the pytest process.
+    child_code = """
+import eventlet
+eventlet.monkey_patch()
+
+import errno
+import os
+import tempfile
+from types import SimpleNamespace
+import utils.video_service as service
+
+assert os.fdopen.__module__ == "eventlet.green.os"
+real_mkstemp = service.tempfile.mkstemp
+descriptors = []
+
+def capture_fd(*args, **kwargs):
+    fd, path = real_mkstemp(*args, **kwargs)
+    descriptors.append(fd)
+    return fd, path
+
+def incompatible_fdopen(*args, **kwargs):
+    raise AttributeError("'GreenFileIO' object has no attribute '_isatty_open_only'")
+
+class ChunkStream:
+    def __init__(self):
+        self.chunks = [b"a" * 4096, b"b" * 4096]
+        self.calls = []
+
+    def read(self, size):
+        self.calls.append(size)
+        return self.chunks.pop(0) if self.chunks else b""
+
+service.tempfile.mkstemp = capture_fd
+# If the upload helper reintroduces os.fdopen, this raises the original error.
+service.os.fdopen = incompatible_fdopen
+with tempfile.TemporaryDirectory() as tmp_dir:
+    stream = ChunkStream()
+    path, size = service._stream_to_temp_file(SimpleNamespace(stream=stream), tmp_dir)
+    assert size == 8192
+    assert stream.calls == [service.CHUNK_SIZE] * 3
+    try:
+        os.fstat(descriptors[0])
+    except OSError as exc:
+        assert exc.errno == errno.EBADF
+    else:
+        raise AssertionError("Successful upload left its descriptor open")
+    with service.io.open(path, "rb") as saved:
+        assert saved.read() == b"a" * 4096 + b"b" * 4096
+    os.remove(path)
+"""
+    env = os.environ.copy()
+    env["PYTHON_DOTENV_DISABLED"] = "1"
+    result = subprocess.run(
+        [sys.executable, "-c", child_code],
+        cwd=Path(__file__).resolve().parents[1],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_temp_video_stream_closes_descriptor_and_removes_file_if_read_fails(tmp_path, monkeypatch):
+    import utils.video_service as service
+
+    real_mkstemp = service.tempfile.mkstemp
+    descriptors = []
+
+    def capture_fd(*args, **kwargs):
+        fd, path = real_mkstemp(*args, **kwargs)
+        descriptors.append(fd)
+        return fd, path
+
+    class FailingStream:
+        def __init__(self):
+            self.calls = 0
+
+        def read(self, size):
+            self.calls += 1
+            if self.calls == 1:
+                return b"partial video"
+            raise OSError("Input stream failed")
+
+    with monkeypatch.context() as patched:
+        patched.setattr(service.tempfile, "mkstemp", capture_fd)
+        with pytest.raises(OSError, match="Input stream failed"):
+            service._stream_to_temp_file(FileStorage(stream=FailingStream()), str(tmp_path))
+
+    with pytest.raises(OSError):
+        os.fstat(descriptors[0])
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_temp_video_stream_closes_descriptor_and_removes_file_if_open_fails(tmp_path, monkeypatch):
+    import utils.video_service as service
+
+    real_mkstemp = service.tempfile.mkstemp
+    descriptors = []
+
+    def capture_fd(*args, **kwargs):
+        fd, path = real_mkstemp(*args, **kwargs)
+        descriptors.append(fd)
+        return fd, path
+
+    with monkeypatch.context() as patched:
+        patched.setattr(service.tempfile, "mkstemp", capture_fd)
+        patched.setattr(service.io, "open", lambda *args, **kwargs: (_ for _ in ()).throw(
+            OSError("Cannot wrap descriptor")
+        ))
+        with pytest.raises(OSError, match="Cannot wrap descriptor"):
+            service._stream_to_temp_file(FileStorage(stream=io.BytesIO(b"video")), str(tmp_path))
+
+    with pytest.raises(OSError):
+        os.fstat(descriptors[0])
+    assert list(tmp_path.iterdir()) == []
