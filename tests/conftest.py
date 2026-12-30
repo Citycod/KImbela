@@ -6,40 +6,45 @@ import pytest
 
 @pytest.fixture(scope="session")
 def app():
-    os.environ.setdefault("FLASK_ENV", "development")
-    os.environ.setdefault("SECRET_KEY", "test-secret-key")
-    os.environ.setdefault("ENABLE_DEBUG_ROUTES", "0")
-
     fd, db_path = tempfile.mkstemp(suffix=".db")
     os.close(fd)
-    os.environ["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{db_path}"
-
     upload_dir = tempfile.TemporaryDirectory(prefix="kimbela-test-uploads-")
-    app_config = importlib.import_module("app_config")
-    test_app = app_config.create_app()
-    test_app.config.update(
-        TESTING=True,
-        WTF_CSRF_ENABLED=False,
-        BASE_URL="",
-        UPLOAD_FOLDER=upload_dir.name,
-        RESEND_API_KEY="",
-    )
-
-    from extensions import db
-
-    with test_app.app_context():
-        db.create_all()
-
-    yield test_app
-
-    with test_app.app_context():
-        db.drop_all()
-
-    upload_dir.cleanup()
     try:
-        os.remove(db_path)
-    except OSError:
-        pass
+        with pytest.MonkeyPatch.context() as test_env:
+            test_env.setenv("PYTHON_DOTENV_DISABLED", "1")
+            test_env.setenv("FLASK_ENV", "development")
+            test_env.setenv("SECRET_KEY", "test-secret-key")
+            test_env.setenv("ENABLE_DEBUG_ROUTES", "0")
+            test_env.setenv("SQLALCHEMY_DATABASE_URI", f"sqlite:///{db_path}")
+            test_env.setenv("FLW_PUBLIC_KEY", "FLWPUBK_TEST-pytest-only")
+            test_env.setenv("FLW_SECRET_KEY", "FLWSECK_TEST-pytest-only")
+
+            app_config = importlib.import_module("app_config")
+            test_app = app_config.create_app()
+            test_app.config.update(
+                TESTING=True,
+                WTF_CSRF_ENABLED=False,
+                BASE_URL="",
+                UPLOAD_FOLDER=upload_dir.name,
+                RESEND_API_KEY="",
+            )
+
+            from extensions import db
+
+            with test_app.app_context():
+                db.create_all()
+
+            try:
+                yield test_app
+            finally:
+                with test_app.app_context():
+                    db.drop_all()
+    finally:
+        upload_dir.cleanup()
+        try:
+            os.remove(db_path)
+        except OSError:
+            pass
 
 
 @pytest.fixture()
