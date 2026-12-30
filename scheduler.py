@@ -6,6 +6,7 @@ from apscheduler.triggers.interval import IntervalTrigger
 from contextlib import contextmanager
 from datetime import datetime, timedelta
 import logging
+import os
 import signal
 import threading
 import time
@@ -19,6 +20,8 @@ from tzlocal import get_localzone
 
 logger = logging.getLogger(__name__)
 scheduler = None
+preview_notification_scheduler = None
+preview_notification_scheduler_lock = threading.Lock()
 AI_PERSONA_ACTIVITY_INTERVAL_HOURS = 24
 AI_ACTIVITY_STARTUP_DELAY = timedelta(minutes=1)
 AI_MEMBERSHIP_ACTIVITY_LOCK = threading.Lock()
@@ -1316,8 +1319,8 @@ def resume_scheduler():
     return False
 
 
-def check_and_create_birthday_notifications(now_utc=None):
-    """Find local-day birthdays first, then deliver one digest per recipient."""
+def check_and_create_birthday_notifications(now_utc=None, *, send_push=True):
+    """Create local-day birthday digests; optionally deliver reminder pushes."""
     import pytz
 
     now = now_utc or datetime.now(pytz.UTC)
@@ -1357,10 +1360,49 @@ def check_and_create_birthday_notifications(now_utc=None):
                 )
                 if row_for_push is None:
                     row_for_push = row
-            send_birthday_reminder_push(member, row_for_push, notification)
+            if send_push:
+                send_birthday_reminder_push(member, row_for_push, notification)
         except Exception:
             db.session.rollback()
             logger.exception("Birthday reminder processing failed for recipient %s", member.id)
+
+
+def init_preview_notification_scheduler(app):
+    """Start only the in-app birthday job in an explicitly enabled preview process."""
+    global preview_notification_scheduler
+
+    if os.environ.get("KIMBELA_PREVIEW") != "1":
+        raise RuntimeError("Preview birthday scheduler requires KIMBELA_PREVIEW=1")
+    with preview_notification_scheduler_lock:
+        if scheduler and scheduler.running:
+            raise RuntimeError("Preview birthday scheduler cannot share a production scheduler process")
+        if preview_notification_scheduler and preview_notification_scheduler.running:
+            return preview_notification_scheduler
+
+        preview_notification_scheduler = BackgroundScheduler(
+            daemon=True,
+            timezone=get_localzone(),
+            job_defaults={
+                "coalesce": True,
+                "max_instances": 1,
+                "misfire_grace_time": 300,
+            },
+        )
+
+        @preview_notification_scheduler.scheduled_job(
+            "cron", minute=10, id="preview_birthday_in_app_notifications"
+        )
+        def create_preview_birthday_notifications():
+            with app.app_context():
+                try:
+                    check_and_create_birthday_notifications(send_push=False)
+                except Exception:
+                    db.session.rollback()
+                    logger.exception("Error creating preview in-app birthday notifications")
+
+        preview_notification_scheduler.start()
+        logger.info("Preview in-app birthday notification scheduler started")
+        return preview_notification_scheduler
 
 def _install_shutdown_signal_handlers(stop_event):
     """Install process signal handlers and return the previous handlers."""
