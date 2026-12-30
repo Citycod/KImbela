@@ -146,3 +146,46 @@ def test_page_state_returns_at_most_fifty_without_gaps(client, user, db):
     second = client.get(f"/api/notifications/page-state?after={cursor}").get_json()
     assert len(second["notifications"]) == 5
     assert len({row["id"] for row in first["notifications"] + second["notifications"]}) == 55
+
+
+def test_page_state_refreshes_existing_message_without_a_new_id(client, user, db):
+    from tests.test_message_notification_coalescing import _sender, _send
+
+    sender = _sender(db, "Polling")
+    _, notification_id = _send(db, sender, user, 1)
+    _login(client, user)
+    initial = client.get(f"/api/notifications/page-state?after=0&known={notification_id}").get_json()
+    assert [row["id"] for row in initial["notifications"]] == [notification_id]
+    original_time = initial["updates"][0]["created_at"]
+
+    _, same_notification_id = _send(db, sender, user, 2)
+    assert same_notification_id == notification_id
+    notification = db.session.get(Notification, notification_id)
+    notification.message = "Polling Sender sent another message"
+    notification.created_at = datetime(2026, 12, 30, 12, 0)
+    other_user_notification = Notification(
+        user_id=sender.id, actor_id=user.id, type="info",
+        message="Only the sender may see this", is_read=False,
+    )
+    db.session.add(other_user_notification)
+    db.session.commit()
+
+    state = client.get(
+        f"/api/notifications/page-state?after={notification_id}&known={notification_id},{other_user_notification.id}"
+    ).get_json()
+    assert state["notifications"] == []
+    assert len(state["updates"]) == 1
+    refreshed = state["updates"][0]
+    assert refreshed["id"] == notification_id
+    assert refreshed["message"] == "Polling Sender sent another message"
+    assert refreshed["created_at"] != original_time
+    assert refreshed["display_time"] == "Dec 30, 2026 at 12:00 PM"
+    assert refreshed["is_read"] is False
+
+    notification.is_read = True
+    notification.created_at = None
+    db.session.commit()
+    state = client.get(f"/api/notifications/page-state?after={notification_id}&known={notification_id}").get_json()
+    assert state["updates"][0]["is_read"] is True
+    assert state["updates"][0]["created_at"] is None
+    assert state["updates"][0]["display_time"] is None
