@@ -206,12 +206,9 @@ def _ensure_site_settings_table():
 
 
 def _marketplace_payments_enabled():
-    _ensure_site_settings_table()
-    default_enabled = current_app.config.get("MARKETPLACE_PAYMENTS_ENABLED", False)
-    stored_value = SiteSetting.get_value("marketplace_payments_enabled")
-    if stored_value is None:
-        return default_enabled
-    return str(stored_value).lower() in {"1", "true", "yes", "on"}
+    from marketplace.market import marketplace_payments_enabled
+
+    return marketplace_payments_enabled()
 
 
 def _require_super_admin_json():
@@ -316,6 +313,7 @@ def admin_dashboard():
     total_comments = Comment.query.count()
     total_reports = ReportedContent.query.count()
     marketplace_payments_enabled = _marketplace_payments_enabled()
+    from payments.preview_free_mode import preview_checkout_available
 
     now = utcnow()
     day_start = datetime(now.year, now.month, now.day)
@@ -686,6 +684,7 @@ def admin_dashboard():
         analytics_days=analytics_days,
         now=now,
         marketplace_payments_enabled=marketplace_payments_enabled,
+        preview_checkout_available=preview_checkout_available(),
     )
 
 
@@ -798,11 +797,13 @@ def admin_toggle_marketplace_payments():
     else:
         enabled = str(raw_enabled).strip().lower() in {"1", "true", "yes", "on"}
 
+    from payments.preview_free_mode import preview_checkout_available
+    if not preview_checkout_available():
+        return jsonify({"success": False, "error": "Test payment mode is available only on local or preview."}), 403
+
     try:
         _ensure_site_settings_table()
-        SiteSetting.set_value(
-            "marketplace_payments_enabled", "1" if enabled else "0"
-        )
+        SiteSetting.set_value("marketplace_payments_enabled", "1" if enabled else "0")
         db.session.commit()
         return jsonify({"success": True, "enabled": enabled})
     except Exception as e:
@@ -1982,11 +1983,14 @@ def admin_ads():
         campaign_query = campaign_query.filter_by(status=status_filter)
     campaigns = campaign_query.order_by(AdCampaign.created_at.desc()).limit(30).all()
 
+    from payments.preview_free_mode import preview_free_mode
+
     return render_template(
         "admin_ads.html",
         ads=ads,
         campaigns=campaigns,
         status_filter=status_filter,
+        preview_free_mode=preview_free_mode(),
     )
 
 
@@ -2143,7 +2147,8 @@ def admin_approve_ad_campaign(campaign_id):
     if not current_user.is_super_admin:
         return jsonify({"success": False, "error": "Access denied"}), 403
     campaign = AdCampaign.query.filter_by(id=campaign_id).populate_existing().with_for_update().first_or_404()
-    if campaign.payment_status != "paid" or campaign.status != "in_review":
+    from payments.preview_free_mode import preview_free_mode
+    if (campaign.payment_status != "paid" and not (campaign.payment_status == "preview_free" and preview_free_mode())) or campaign.status != "in_review":
         return jsonify({"success": False, "error": "Campaign is not awaiting review"}), 409
     now = utcnow()
     campaign.status = "active"
@@ -2167,7 +2172,8 @@ def admin_reject_ad_campaign(campaign_id):
     if not reason:
         return jsonify({"success": False, "error": "Rejection reason is required"}), 400
     campaign = AdCampaign.query.filter_by(id=campaign_id).populate_existing().with_for_update().first_or_404()
-    if campaign.payment_status != "paid" or campaign.status != "in_review":
+    from payments.preview_free_mode import preview_free_mode
+    if (campaign.payment_status != "paid" and not (campaign.payment_status == "preview_free" and preview_free_mode())) or campaign.status != "in_review":
         return jsonify({"success": False, "error": "Campaign is not awaiting review"}), 409
     campaign.status = "rejected"
     campaign.rejection_reason = reason

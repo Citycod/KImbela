@@ -61,7 +61,7 @@ def _valid_campaign_input(daily_budget, duration_days, placement):
 
 
 def _campaign_can_checkout(campaign):
-    return campaign.payment_status != "paid" and campaign.status not in {"rejected", "expired", "archived"}
+    return campaign.payment_status not in {"paid", "preview_free"} and campaign.status not in {"rejected", "expired", "archived"}
 
 
 def _valid_public_upload(file, allowed_types, max_bytes):
@@ -476,6 +476,13 @@ def public_initiate_payment():
         user = User.query.get(campaign.user_id)
         if not user:
             return jsonify({"success": False, "error": "Campaign owner not found"}), 404
+
+        from .preview_free_mode import preview_free_mode
+        if preview_free_mode():
+            campaign.payment_status = "preview_free"
+            campaign.status = "in_review"
+            db.session.commit()
+            return jsonify({"success": True, "free_preview": True, "payment_url": url_for("payments.ad_packages", _external=True)})
 
         from .payment_service_ad import AdCampaignPaymentService
 
@@ -1525,6 +1532,13 @@ def initiate_payment():
 
         if not _campaign_can_checkout(campaign):
             return jsonify({"success": False, "error": "Campaign cannot be paid"}), 400
+
+        from .preview_free_mode import preview_free_mode
+        if preview_free_mode():
+            campaign.payment_status = "preview_free"
+            campaign.status = "in_review"
+            db.session.commit()
+            return jsonify({"success": True, "free_preview": True, "payment_url": url_for("admin.admin_ads", _external=True) if current_user.is_super_admin else url_for("payments.ad_packages", _external=True)})
 
         print(
             f"🟡 [INITIATE PAYMENT] Campaign found: {campaign.title}, User: {current_user.email}"

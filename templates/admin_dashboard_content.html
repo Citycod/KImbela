@@ -5,7 +5,7 @@
         <p class="text-xs uppercase tracking-widest text-slate-400">Marketplace control</p>
         <h3 class="mt-1 text-base font-semibold text-slate-900">Posting payment mode</h3>
         <p class="mt-1 text-xs text-slate-500">
-          Switch between free unlimited publishing and the original paid-posting workflow.
+          On local and preview, switch marketplace posting, ad campaigns, Find Your Match, and Boost Your Profile between free testing and paid checkout.
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-3">
@@ -15,17 +15,14 @@
         >
           {{ 'Paid posting enabled' if marketplace_payments_enabled else 'Free posting enabled' }}
         </span>
-        <button
-          type="button"
-          id="marketplacePaymentsToggle"
+        {% if preview_checkout_available %}
+        <button type="button" id="marketplacePaymentsToggle"
           data-enabled="{{ 'true' if marketplace_payments_enabled else 'false' }}"
-          class="inline-flex items-center gap-2 rounded-xl {{ 'bg-rose-600 hover:bg-rose-700' if marketplace_payments_enabled else 'bg-slate-900 hover:bg-slate-800' }} px-4 py-2 text-xs font-semibold text-white transition-colors"
-          onclick="toggleMarketplacePayments()"
-        >
-          <span id="marketplacePaymentsToggleText">
-            {{ 'Switch To Free Posting' if marketplace_payments_enabled else 'Switch To Paid Posting' }}
-          </span>
+          class="inline-flex items-center gap-2 rounded-xl bg-slate-900 hover:bg-slate-800 px-4 py-2 text-xs font-semibold text-white transition-colors"
+          onclick="toggleMarketplacePayments()">
+          <span id="marketplacePaymentsToggleText">{{ 'Switch To Free Posting' if marketplace_payments_enabled else 'Switch To Paid Posting' }}</span>
         </button>
+        {% endif %}
       </div>
     </div>
   </div>
@@ -52,6 +49,36 @@
       <p class="mt-1 text-xs text-slate-500">All time revenue</p>
     </div>
   </div>
+
+  <script>
+    async function toggleMarketplacePayments() {
+      const button = document.getElementById('marketplacePaymentsToggle');
+      const label = document.getElementById('marketplacePaymentsToggleText');
+      const status = document.getElementById('marketplacePaymentsStatus');
+      if (!button || !label || !status || button.disabled) return;
+      const enabled = button.dataset.enabled !== 'true';
+      button.disabled = true;
+      const previous = label.textContent;
+      label.textContent = 'Updating...';
+      try {
+        const response = await fetch('/admin/settings/marketplace-payments', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.csrfToken || '' },
+          body: JSON.stringify({ enabled }),
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.error || 'Unable to update payment mode');
+        button.dataset.enabled = result.enabled ? 'true' : 'false';
+        status.textContent = result.enabled ? 'Paid posting enabled' : 'Free posting enabled';
+        label.textContent = result.enabled ? 'Switch To Free Posting' : 'Switch To Paid Posting';
+      } catch (error) {
+        label.textContent = previous;
+        alert(error.message || 'Unable to update payment mode');
+      } finally {
+        button.disabled = false;
+      }
+    }
+  </script>
 
   <div class="grid gap-6 lg:grid-cols-2">
     <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-6 shadow-sm">
@@ -201,60 +228,6 @@
     </div>
     {% endif %}
   </section>
-
-  <script>
-    async function toggleMarketplacePayments() {
-      const button = document.getElementById("marketplacePaymentsToggle");
-      const status = document.getElementById("marketplacePaymentsStatus");
-      const label = document.getElementById("marketplacePaymentsToggleText");
-
-      if (!button || !status || !label) {
-        return;
-      }
-
-      const currentlyEnabled = button.dataset.enabled === "true";
-      const nextEnabled = !currentlyEnabled;
-      const originalLabel = label.textContent;
-
-      button.disabled = true;
-      label.textContent = "Updating...";
-
-      try {
-        const response = await fetch("/admin/settings/marketplace-payments", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "X-CSRFToken": window.csrfToken || "",
-          },
-          body: JSON.stringify({ enabled: nextEnabled }),
-        });
-
-        const result = await response.json();
-        if (!response.ok || !result.success) {
-          throw new Error(result.error || "Failed to update marketplace mode");
-        }
-
-        button.dataset.enabled = nextEnabled ? "true" : "false";
-        status.textContent = nextEnabled
-          ? "Paid posting enabled"
-          : "Free posting enabled";
-        status.className = nextEnabled
-          ? "rounded-full px-3 py-1 text-xs font-medium bg-rose-100 text-rose-700"
-          : "rounded-full px-3 py-1 text-xs font-medium bg-emerald-100 text-emerald-700";
-        button.className = nextEnabled
-          ? "inline-flex items-center gap-2 rounded-xl bg-rose-600 hover:bg-rose-700 px-4 py-2 text-xs font-semibold text-white transition-colors"
-          : "inline-flex items-center gap-2 rounded-xl bg-slate-900 hover:bg-slate-800 px-4 py-2 text-xs font-semibold text-white transition-colors";
-        label.textContent = nextEnabled
-          ? "Switch To Free Posting"
-          : "Switch To Paid Posting";
-      } catch (error) {
-        label.textContent = originalLabel;
-        alert(error.message || "Failed to update marketplace mode");
-      } finally {
-        button.disabled = false;
-      }
-    }
-  </script>
 
   <div class="grid gap-6 lg:grid-cols-2">
     <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-6 shadow-sm">

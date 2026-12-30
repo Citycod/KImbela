@@ -687,7 +687,7 @@
                       {% endif %}
                     </td>
                     <td class="py-4">
-                      {% if campaign.status == 'in_review' and campaign.payment_status == 'paid' %}
+                      {% if campaign.status == 'in_review' and (campaign.payment_status == 'paid' or (preview_free_mode and campaign.payment_status == 'preview_free')) %}
                       <button class="rounded-lg border px-3 py-1 text-xs font-medium" onclick="reviewAdCampaign({{ campaign.id }}, 'approve')">Approve</button>
                       <button class="rounded-lg border px-3 py-1 text-xs font-medium" onclick="reviewAdCampaign({{ campaign.id }}, 'reject')">Reject</button>
                       {% endif %}

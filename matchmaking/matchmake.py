@@ -247,10 +247,12 @@ def get_requests():
             f"{filters['state']}/{filters['city']}, sort='{filters['sort']}'"
         )
 
-        # Base query: only active, paid, and non-expired requests
+        from payments.preview_free_mode import preview_free_mode
+        active_payment_statuses = ["completed", "preview_free"] if preview_free_mode() else ["completed"]
+        # Base query: only active, verified, and non-expired requests
         query = MatchmakingRequest.query.filter(
             MatchmakingRequest.status == "active",
-            MatchmakingRequest.payment_status == "completed",
+            MatchmakingRequest.payment_status.in_(active_payment_statuses),
             MatchmakingRequest.end_date > utcnow(),
         )
 
@@ -776,12 +778,14 @@ def admin_matchmaking_users():
     access_by_user = get_matchmaking_access_map(user_ids)
     active_boosts = {}
     if user_ids:
+        from payments.preview_free_mode import preview_free_mode
+        active_payment_statuses = ["completed", "preview_free"] if preview_free_mode() else ["completed"]
         active_boosts = dict(
             db.session.query(MatchmakingRequest.user_id, func.count(MatchmakingRequest.id))
             .filter(
                 MatchmakingRequest.user_id.in_(user_ids),
                 MatchmakingRequest.status == "active",
-                MatchmakingRequest.payment_status == "completed",
+                MatchmakingRequest.payment_status.in_(active_payment_statuses),
                 MatchmakingRequest.end_date > utcnow(),
             )
             .group_by(MatchmakingRequest.user_id)
