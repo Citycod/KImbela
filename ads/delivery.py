@@ -12,6 +12,7 @@ from sqlalchemy.orm import joinedload
 from extensions import db
 from models import AdCampaign, SponsoredAd, User
 from ads.security import safe_destination_url, safe_media_url
+from payments.preview_free_mode import preview_free_mode
 
 
 def _age(viewer, now):
@@ -105,7 +106,8 @@ def eligible_campaigns(viewer, placements, now):
     if "sponsored" in placements:
         placement_filter = or_(placement_filter, AdCampaign.placement.is_(None))
     query = AdCampaign.query.filter(
-        AdCampaign.status == "active", AdCampaign.payment_status == "paid",
+        AdCampaign.status == "active",
+        AdCampaign.payment_status.in_(["paid", "preview_free"] if preview_free_mode() else ["paid"]),
         AdCampaign.start_date <= now, AdCampaign.end_date > now,
         placement_filter,
     ).options(joinedload(AdCampaign.user)).order_by(AdCampaign.id.asc())

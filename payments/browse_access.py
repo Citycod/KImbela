@@ -41,11 +41,13 @@ def find_browse_payment(tx_ref):
 
 def get_matchmaking_access_status(user_id, now=None):
     now = now or utcnow()
+    from .preview_free_mode import preview_free_mode
+    statuses = ["completed", "preview_free"] if preview_free_mode() else ["completed"]
     transaction = (
         PaymentTransaction.query.filter(
             PaymentTransaction.user_id == user_id,
             PaymentTransaction.transaction_type == BROWSE_TRANSACTION_TYPE,
-            PaymentTransaction.status == "completed",
+            PaymentTransaction.status.in_(statuses),
         )
         .order_by(PaymentTransaction.updated_at.desc(), PaymentTransaction.id.desc())
         .first()
@@ -79,6 +81,9 @@ def get_matchmaking_access_map(user_ids, now=None):
     if not user_ids:
         return states
 
+    from .preview_free_mode import preview_free_mode
+    statuses = ["completed", "preview_free"] if preview_free_mode() else ["completed"]
+
     completed_at = func.max(
         func.coalesce(PaymentTransaction.updated_at, PaymentTransaction.created_at)
     )
@@ -87,7 +92,7 @@ def get_matchmaking_access_map(user_ids, now=None):
         .filter(
             PaymentTransaction.user_id.in_(user_ids),
             PaymentTransaction.transaction_type == MATCHMAKING_ACCESS_TRANSACTION_TYPE,
-            PaymentTransaction.status == "completed",
+            PaymentTransaction.status.in_(statuses),
         )
         .group_by(PaymentTransaction.user_id)
         .all()
@@ -221,6 +226,21 @@ class BrowseAccessPaymentService(BasePaymentService):
                 "redirect_url": url_for("match.view_requests"),
                 "expires_at": access["expires_at"].isoformat(),
             }
+
+        from .preview_free_mode import preview_free_mode
+        if preview_free_mode():
+            transaction = PaymentTransaction(
+                user_id=user.id, amount=0, currency="USD", gateway="preview_free",
+                gateway_reference=f"PREVIEW_BROWSE_{user.id}_{secrets.token_hex(8)}",
+                gateway_status="preview_free", status="preview_free",
+                transaction_type=BROWSE_TRANSACTION_TYPE,
+                description="Free preview Find Your Match access",
+            )
+            db.session.add(transaction)
+            db.session.commit()
+            return {"success": True, "free_preview": True,
+                    "redirect_url": url_for("match.view_requests"),
+                    "expires_at": (transaction.updated_at + timedelta(days=BROWSE_ACCESS_DAYS)).isoformat()}
 
         try:
             from .pricing import checkout_amount_from_usd

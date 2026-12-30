@@ -141,9 +141,10 @@ def seller_status_options(service):
 
 
 def marketplace_payments_enabled():
-    # Marketplace listings are free while the paid service is suspended.
-    # Preserve existing payment settings and records for a possible relaunch.
-    return False
+    from payments.preview_free_mode import preview_checkout_available
+    if not preview_checkout_available():
+        # Keep the existing production suspension in force.
+        return False
     default_enabled = current_app.config.get("MARKETPLACE_PAYMENTS_ENABLED", False)
     try:
         SiteSetting.__table__.create(bind=db.engine, checkfirst=True)

@@ -18,6 +18,7 @@ from models import (
     User,
 )
 from payments.browse_access import BROWSE_ACCESS_DAYS, BROWSE_TRANSACTION_TYPE
+from payments.preview_free_mode import preview_free_mode
 from time_utils import utcnow
 from utils.matchmaking_group import can_view_group, is_matchmaking_group
 
@@ -136,8 +137,8 @@ def visible_paid_matchmaking_profiles(viewer, group, *, page=1, per_page=12, now
         and_(
             MatchmakingPayments.matchmaking_request_id == MatchmakingRequest.id,
             MatchmakingPayments.user_id == MatchmakingRequest.user_id,
-            MatchmakingPayments.status == "completed",
-            MatchmakingPayments.payment_status == "paid",
+            MatchmakingPayments.status.in_(["completed", "preview_free"] if preview_free_mode() else ["completed"]),
+            MatchmakingPayments.payment_status.in_(["paid", "preview_free"] if preview_free_mode() else ["paid"]),
         )
     )
     boost_candidates = select(
@@ -152,7 +153,7 @@ def visible_paid_matchmaking_profiles(viewer, group, *, page=1, per_page=12, now
         MatchmakingRequest.end_date.label("expires_at"),
     ).where(
         MatchmakingRequest.status == "active",
-        MatchmakingRequest.payment_status == "completed",
+        MatchmakingRequest.payment_status.in_(["completed", "preview_free"] if preview_free_mode() else ["completed"]),
         MatchmakingRequest.end_date.isnot(None),
         MatchmakingRequest.end_date > now,
         verified_boost_payment,
@@ -171,7 +172,7 @@ def visible_paid_matchmaking_profiles(viewer, group, *, page=1, per_page=12, now
         literal(None).label("expires_at"),
     ).where(
         PaymentTransaction.transaction_type == BROWSE_TRANSACTION_TYPE,
-        PaymentTransaction.status == "completed",
+        PaymentTransaction.status.in_(["completed", "preview_free"] if preview_free_mode() else ["completed"]),
         find_activated_at > now - timedelta(days=BROWSE_ACCESS_DAYS),
     )
 
@@ -280,7 +281,7 @@ def featured_boosts_for_viewer(viewer, *, page=1, per_page=12, now=None):
         )
         .filter(
             MatchmakingRequest.status == "active",
-            MatchmakingRequest.payment_status == "completed",
+            MatchmakingRequest.payment_status.in_(["completed", "preview_free"] if preview_free_mode() else ["completed"]),
             MatchmakingRequest.end_date > now,
         )
         .group_by(MatchmakingRequest.user_id)
@@ -289,8 +290,8 @@ def featured_boosts_for_viewer(viewer, *, page=1, per_page=12, now=None):
     payment_verified = exists().where(
         and_(
             MatchmakingPayments.matchmaking_request_id == MatchmakingRequest.id,
-            MatchmakingPayments.status == "completed",
-            MatchmakingPayments.payment_status == "paid",
+            MatchmakingPayments.status.in_(["completed", "preview_free"] if preview_free_mode() else ["completed"]),
+            MatchmakingPayments.payment_status.in_(["paid", "preview_free"] if preview_free_mode() else ["paid"]),
         )
     )
     blocks = User._blocked_users

@@ -96,6 +96,47 @@ def _listing_form(category, **overrides):
     return data
 
 
+def test_admin_payment_mode_toggle_changes_marketplace_and_preview_free_state(app, db, client):
+    from models import SiteSetting
+    from marketplace.market import marketplace_payments_enabled
+    from payments.preview_free_mode import preview_free_mode
+
+    admin = _make_user(db, super_admin=True)
+    _login(client, admin)
+    app.config["PREVIEW_FREE_CHECKOUT_ALLOWED"] = True
+    try:
+        SiteSetting.set_value("marketplace_payments_enabled", "0")
+        db.session.commit()
+        dashboard = client.get("/admin_dashboard")
+        assert dashboard.status_code == 200
+        assert b"Free posting enabled" in dashboard.data
+        assert b"Switch To Paid Posting" in dashboard.data
+        assert marketplace_payments_enabled() is False
+        assert preview_free_mode() is True
+
+        paid = client.post("/admin/settings/marketplace-payments", json={"enabled": True})
+        assert paid.status_code == 200
+        assert paid.get_json() == {"success": True, "enabled": True}
+        assert marketplace_payments_enabled() is True
+        assert preview_free_mode() is False
+        assert b"Switch To Free Posting" in client.get("/admin_dashboard").data
+
+        free = client.post("/admin/settings/marketplace-payments", json={"enabled": False})
+        assert free.status_code == 200
+        assert free.get_json() == {"success": True, "enabled": False}
+        assert marketplace_payments_enabled() is False
+        assert preview_free_mode() is True
+
+        app.config["PREVIEW_FREE_CHECKOUT_ALLOWED"] = False
+        assert preview_free_mode() is False
+        rejected = client.post("/admin/settings/marketplace-payments", json={"enabled": True})
+        assert rejected.status_code == 403
+    finally:
+        app.config["PREVIEW_FREE_CHECKOUT_ALLOWED"] = False
+        SiteSetting.set_value("marketplace_payments_enabled", "0")
+        db.session.commit()
+
+
 def test_fixed_price_requires_positive_number_and_valid_price_saves(db, client):
     from models import MarketplaceService
 

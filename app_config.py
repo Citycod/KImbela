@@ -32,6 +32,8 @@ def create_app():
     app.config["MARKETPLACE_PAYMENTS_ENABLED"] = (
         os.getenv("MARKETPLACE_PAYMENTS_ENABLED", "0") == "1"
     )
+    app.config["PREVIEW_FREE_CHECKOUT_ALLOWED"] = os.getenv("PREVIEW_FREE_CHECKOUT_ALLOWED") == "1"
+    app.config["KIMBELA_DEPLOYMENT_ROLE"] = os.getenv("KIMBELA_DEPLOYMENT_ROLE", "")
     app.config["FLUTTERWAVE_PUBLIC_KEY"] = (
         os.getenv("FLUTTERWAVE_PUBLIC_KEY") or os.getenv("FLW_PUBLIC_KEY")
     )

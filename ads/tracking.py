@@ -8,6 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from extensions import db
 from models import AdCampaign, AdEvent
 from .delivery import _matches, configured_views_per_usd, purchased_view_limit
+from payments.preview_free_mode import preview_free_mode
 from time_utils import utcnow
 
 
@@ -103,7 +104,7 @@ def record_ad_event(campaign_id, viewer, event_type, now=None):
         if (
             campaign is None
             or campaign.status != "active"
-            or campaign.payment_status != "paid"
+            or (campaign.payment_status != "paid" and not (campaign.payment_status == "preview_free" and preview_free_mode()))
             or campaign.start_date is None
             or campaign.end_date is None
             or campaign.start_date > now

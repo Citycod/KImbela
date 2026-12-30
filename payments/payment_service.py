@@ -651,6 +651,40 @@ class MatchmakingPaymentService(BasePaymentService):
                     "error": "Payment ownership or package validation failed",
                 }
 
+            from .preview_free_mode import preview_free_mode
+            if preview_free_mode():
+                import secrets
+                from time_utils import utcnow
+                if matchmaking_request.payment_status == "preview_free":
+                    existing = MatchmakingPayments.query.filter_by(
+                        matchmaking_request_id=matchmaking_request.id,
+                        payment_status="preview_free",
+                    ).order_by(MatchmakingPayments.id.desc()).first()
+                    if existing:
+                        return {"success": True, "free_preview": True,
+                                "payment_url": url_for("match.view_requests", _external=True),
+                                "payment_id": existing.id,
+                                "gateway_reference": existing.gateway_reference}
+                now = utcnow()
+                reference = f"PREVIEW_BOOST_{matchmaking_request.id}_{secrets.token_hex(8)}"
+                payment = MatchmakingPayments(
+                    user_id=user.id, matchmaking_request_id=matchmaking_request.id,
+                    package_id=package.id, amount=0, currency="USD",
+                    gateway="preview_free", gateway_reference=reference,
+                    gateway_status="preview_free", status="preview_free",
+                    payment_status="preview_free", description="Free preview profile boost",
+                )
+                matchmaking_request.status = "active"
+                matchmaking_request.payment_status = "preview_free"
+                matchmaking_request.payment_gateway = "preview_free"
+                matchmaking_request.start_date = now
+                matchmaking_request.end_date = now + timedelta(days=package.duration_days)
+                db.session.add(payment)
+                db.session.commit()
+                return {"success": True, "free_preview": True,
+                        "payment_url": url_for("match.view_requests", _external=True),
+                        "payment_id": payment.id, "gateway_reference": reference}
+
             # The browser and legacy package row are deliberately not price
             # authorities. They continue to identify the request and its
             # existing duration/features only.
