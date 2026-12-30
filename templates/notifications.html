@@ -29,6 +29,7 @@
     <div id="notification-history" class="divide-y divide-gray-100">
       {% for notification in notifications %}
       <div data-notification-id="{{ notification.id }}"
+        data-notification-time="{{ notification.created_at.isoformat() ~ 'Z' if notification.created_at else '' }}"
         class="flex items-start gap-3 px-4 py-4 transition hover:bg-purple-50 sm:px-6 {% if not notification.is_read %}bg-orange-50{% endif %}">
         <img
           src="{{ notification_details[notification.id].actor_avatar }}"
@@ -37,8 +38,8 @@
         <span class="min-w-0 flex-1">
           <a href="{{ url_for('user.open_notification', notification_id=notification.id) }}"
             class="block text-sm font-medium leading-6 text-gray-900">{{ notification_details[notification.id].message }}</a>
-          <time class="mt-1 block text-xs text-gray-500" datetime="{{ notification_display_times[notification.id].isoformat() }}">
-            {{ notification_display_times[notification.id].strftime('%b %d, %Y at %I:%M %p') }}
+          <time class="mt-1 block text-xs text-gray-500" {% if notification_display_times.get(notification.id) %}datetime="{{ notification_display_times[notification.id].isoformat() }}"{% endif %}>
+            {{ notification_display_times[notification.id].strftime('%b %d, %Y at %I:%M %p') if notification_display_times.get(notification.id) else 'Time unavailable' }}
           </time>
         </span>
         {% if not notification.is_read %}
@@ -74,11 +75,13 @@
   const counts = document.getElementById('notification-counts');
   const isLatest = {{ is_latest_page|tojson }};
   let newestId = {{ latest_notification_id|tojson }};
+  let knownOffset = 0;
   const csrfToken = {{ csrf_token|tojson }};
 
   function renderRow(item) {
     const row = document.createElement('div');
     row.dataset.notificationId = item.id;
+    row.dataset.notificationTime = item.created_at || '';
     row.className = 'flex items-start gap-3 px-4 py-4 transition hover:bg-purple-50 sm:px-6';
     if (!item.is_read) row.classList.add('bg-orange-50');
     const avatar = document.createElement('img');
@@ -92,8 +95,8 @@
     link.textContent = item.message;
     link.className = 'block text-sm font-medium leading-6 text-gray-900';
     const time = document.createElement('time');
-    time.dateTime = item.created_at;
-    time.textContent = new Date(item.created_at).toLocaleString();
+    if (item.display_time_iso) time.dateTime = item.display_time_iso;
+    time.textContent = item.display_time || 'Time unavailable';
     time.className = 'mt-1 block text-xs text-gray-500';
     body.append(link, time);
     row.append(avatar, body);
@@ -108,17 +111,54 @@
     return row;
   }
 
+  function updateRow(row, item) {
+    const oldTime = row.dataset.notificationTime || '';
+    row.dataset.notificationTime = item.created_at || '';
+    const avatar = row.querySelector('img');
+    avatar.src = item.actor_avatar;
+    avatar.alt = item.actor_name;
+    const link = row.querySelector('a');
+    link.href = item.url;
+    link.textContent = item.message;
+    const time = row.querySelector('time');
+    if (item.display_time_iso) time.dateTime = item.display_time_iso;
+    else time.removeAttribute('datetime');
+    time.textContent = item.display_time || 'Time unavailable';
+    row.classList.toggle('bg-orange-50', !item.is_read);
+    let button = row.querySelector('.mark-notification-read');
+    if (item.is_read && button) button.remove();
+    if (!item.is_read && !button) {
+      button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.notificationId = item.id;
+      button.className = 'mark-notification-read text-xs font-semibold text-orange-600';
+      button.textContent = 'Mark read';
+      row.append(button);
+    }
+    if (isLatest && item.created_at && oldTime !== row.dataset.notificationTime) list.prepend(row);
+  }
+
   async function refresh() {
     if (document.visibilityState === 'hidden') return;
     try {
-      const response = await fetch(`/api/notifications/page-state?after=${newestId}`, {cache: 'no-store'});
+      const visibleIds = Array.from(list.children, row => row.dataset.notificationId).filter(Boolean);
+      const known = visibleIds.slice(knownOffset, knownOffset + 50).join(',');
+      knownOffset = visibleIds.length ? (knownOffset + 50) % visibleIds.length : 0;
+      const response = await fetch(`/api/notifications/page-state?after=${newestId}&known=${encodeURIComponent(known)}`, {cache: 'no-store'});
       if (!response.ok) return;
       const data = await response.json();
       counts.textContent = `${data.total} total · ${data.unread} unread`;
+      for (const item of (data.updates || []).sort((a, b) =>
+        (Date.parse(a.created_at || 0) || 0) - (Date.parse(b.created_at || 0) || 0))) {
+        const row = list.querySelector(`[data-notification-id="${item.id}"]`);
+        if (row) updateRow(row, item);
+      }
       if (isLatest && data.notifications.length) {
         const fragment = document.createDocumentFragment();
         for (const item of data.notifications) {
-          if (!list.querySelector(`[data-notification-id="${item.id}"]`)) fragment.append(renderRow(item));
+          const row = list.querySelector(`[data-notification-id="${item.id}"]`);
+          if (row) updateRow(row, item);
+          else fragment.append(renderRow(item));
           newestId = Math.max(newestId, item.id);
         }
         list.prepend(fragment);

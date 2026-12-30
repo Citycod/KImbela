@@ -217,6 +217,10 @@ def test_group_notification_page_rejects_nonmembers_and_protects_matchmaking(
 
     login_user(client, member)
     assert client.get(f"/groups/{private_group.id}/notifications").status_code == 200
+    assert client.get(f"/groups/{matchmaking.id}/notifications").status_code == 403
+
+    member.is_admin = True
+    db.session.commit()
     assert client.get(f"/groups/{matchmaking.id}/notifications").status_code == 200
 
 

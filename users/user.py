@@ -4171,8 +4171,9 @@ def notifications_page():
     except pytz.UnknownTimeZoneError:
         viewer_tz = pytz.UTC
     display_times = {
-        record.id: pytz.UTC.localize(record.created_at).astimezone(viewer_tz)
-        for record in notifications
+        record.id: (record.created_at if record.created_at.tzinfo else
+                    pytz.UTC.localize(record.created_at)).astimezone(viewer_tz)
+        for record in notifications if record.created_at is not None
     }
 
     return render_template(
@@ -4195,7 +4196,7 @@ def notifications_page():
 @user.route("/api/notifications/page-state")
 @login_required
 def notification_page_state():
-    """Return saved rows since the last seen ID and current page counters."""
+    """Return new rows and current snapshots of visible rows for live updates."""
     after_id = max(0, request.args.get("after", 0, type=int))
     query = Notification.query.filter_by(user_id=current_user.id)
     records = (query.filter(Notification.id > after_id)
@@ -4206,16 +4207,41 @@ def notification_page_state():
     unread = Notification.query.filter_by(
         user_id=current_user.id, is_read=False
     ).count()
-    return jsonify({
-        "total": total,
-        "unread": unread,
-        "notifications": [{
+    known_ids = []
+    for raw_id in request.args.get("known", "")[:1000].split(","):
+        if raw_id.isdigit():
+            known_ids.append(int(raw_id))
+        if len(known_ids) >= 50:
+            break
+    known_ids = list(dict.fromkeys(known_ids))
+    updates = (Notification.query.filter(
+        Notification.user_id == current_user.id,
+        Notification.id.in_(known_ids),
+    ).options(joinedload(Notification.actor)).all() if known_ids else [])
+    import pytz
+    try:
+        viewer_tz = pytz.timezone(current_user.timezone or "UTC")
+    except pytz.UnknownTimeZoneError:
+        viewer_tz = pytz.UTC
+
+    def snapshot(record):
+        when = record.created_at
+        utc_time = (when if when.tzinfo else pytz.UTC.localize(when)) if when else None
+        local_time = utc_time.astimezone(viewer_tz) if utc_time else None
+        return {
             "id": record.id,
             **notification_page_details(record),
             "is_read": bool(record.is_read),
-            "created_at": record.created_at.isoformat() + "Z",
+            "created_at": utc_time.astimezone(pytz.UTC).isoformat().replace("+00:00", "Z") if utc_time else None,
+            "display_time": local_time.strftime("%b %d, %Y at %I:%M %p") if local_time else None,
+            "display_time_iso": local_time.isoformat() if local_time else None,
             "url": url_for("user.open_notification", notification_id=record.id),
-        } for record in records],
+        }
+    return jsonify({
+        "total": total,
+        "unread": unread,
+        "notifications": [snapshot(record) for record in records],
+        "updates": [snapshot(record) for record in updates],
     })
 
 
