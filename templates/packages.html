@@ -663,7 +663,7 @@
             
             <div class="mb-3">
               <label for="targetUrl" class="block text-primary font-medium mb-1 text-sm">Target URL</label>
-              <input type="url" class="text-input" 
+              <input type="text" inputmode="url" class="text-input"
                      id="targetUrl" placeholder="https://example.com/your-landing-page" required>
             </div>
             
@@ -847,6 +847,7 @@
       </div>
     </div>
 
+    <script src="{{ url_for('static', filename='assets/js/ad_destination_url.js') }}"></script>
     <script>
       document.addEventListener('DOMContentLoaded', function() {
         const budgetSlider = document.getElementById('budgetSlider');
@@ -1391,7 +1392,7 @@
           const days = parseInt(daysInput.value);
           const title = adTitle.value.trim();
           const description = adDescription.value.trim();
-          const url = targetUrl.value.trim();
+          const url = normalizeAdDestinationUrl(targetUrl.value);
           const cta = callToAction.value;
           const currency = currencySelect.value;
           
@@ -1419,9 +1420,10 @@
             return;
           }
           if (!url) {
-            showNotification('Target URL is required', 'error');
+            showNotification('Enter a valid destination domain or http(s) URL', 'error');
             return;
           }
+          targetUrl.value = url;
           if (isNaN(budget) || budget < 2) {
             showNotification('Invalid daily budget', 'error');
             return;

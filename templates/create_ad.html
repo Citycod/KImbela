@@ -394,7 +394,8 @@
                   Target URL <span class="text-red-500">*</span>
                 </label>
                 <input
-                  type="url"
+                  type="text"
+                  inputmode="url"
                   id="targetUrl"
                   name="target_url"
                   class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
@@ -635,6 +636,7 @@
       </div>
     </div>
 
+    <script src="{{ url_for('static', filename='assets/js/ad_destination_url.js') }}"></script>
     <script>
       // Get package ID from URL or localStorage
       const urlParams = new URLSearchParams(window.location.search);
@@ -764,6 +766,10 @@
 
           try {
             // Prepare form data
+            const targetUrlInput = document.getElementById("targetUrl");
+            const targetUrl = normalizeAdDestinationUrl(targetUrlInput.value);
+            if (!targetUrl) throw new Error("Enter a valid destination domain or http(s) URL");
+            targetUrlInput.value = targetUrl;
             const formData = new FormData();
             formData.append("package_id", packageId);
             formData.append("title", document.getElementById("adTitle").value);
@@ -773,7 +779,7 @@
             );
             formData.append(
               "target_url",
-              document.getElementById("targetUrl").value,
+              targetUrl,
             );
             formData.append(
               "call_to_action",

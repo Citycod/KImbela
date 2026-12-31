@@ -699,7 +699,7 @@
                   </div>
                   <div>
                     <label for="targetUrl" class="block text-lg font-semibold mb-3 text-primary">Target URL *</label>
-                    <input type="url" class="w-full px-4 py-3 border-2 border-border-color rounded-xl text-sm focus:ring-2 focus:ring-accent focus:border-transparent transition-all duration-300"
+                    <input type="text" inputmode="url" class="w-full px-4 py-3 border-2 border-border-color rounded-xl text-sm focus:ring-2 focus:ring-accent focus:border-transparent transition-all duration-300"
                            id="targetUrl" placeholder="https://example.com/your-landing-page" required>
                   </div>
                   <div>
@@ -967,6 +967,7 @@
       </div>
     </div>
 
+    <script src="{{ url_for('static', filename='assets/js/ad_destination_url.js') }}"></script>
     <script>
       // Interests list
       const INTERESTS_LIST = [
@@ -1402,11 +1403,13 @@
         switch(step) {
           case 1:
             const title = document.getElementById('adTitle').value;
-            const url = document.getElementById('targetUrl').value;
+            const urlInput = document.getElementById('targetUrl');
+            const url = normalizeAdDestinationUrl(urlInput.value);
             if (!title || !url) {
-              showNotification('Please fill in all required fields (Title and URL)', 'error');
+              showNotification('Enter an ad title and a valid destination domain or http(s) URL', 'error');
               return false;
             }
+            urlInput.value = url;
             return true;
           case 2:
             // Targeting is optional, so always valid
@@ -1424,7 +1427,7 @@
           package_id: selectedPackageId,
           title: document.getElementById('adTitle').value,
           description: document.getElementById('adDescription').value,
-          target_url: document.getElementById('targetUrl').value,
+          target_url: normalizeAdDestinationUrl(document.getElementById('targetUrl').value),
           image: uploadedImageUrl,
           call_to_action: document.getElementById('callToAction').value,
           audience: document.querySelector('input[name="audience"]:checked')?.value || 'all',

@@ -166,7 +166,7 @@
 
         <div>
           <label class="text-sm font-semibold text-slate-700">Destination URL</label>
-          <input id="targetUrl" type="url" placeholder="https://yourbrand.com"
+          <input id="targetUrl" type="text" inputmode="url" placeholder="https://yourbrand.com"
             class="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm focus:border-accent focus:outline-none" />
         </div>
 
@@ -313,6 +313,7 @@
     </div>
   </div>
 
+  <script src="{{ url_for('static', filename='assets/js/ad_destination_url.js') }}"></script>
   <script>
     const placement = "{{ placement }}";
     const uploadUrl = "{{ upload_image_url or url_for('payments.upload_dashboard_ad_image', placement=placement) }}";
@@ -571,7 +572,8 @@
     launchButton.addEventListener('click', () => {
       const title = document.getElementById('adTitle').value.trim();
       const description = document.getElementById('adDescription').value.trim();
-      const targetUrl = document.getElementById('targetUrl').value.trim();
+      const targetUrlInput = document.getElementById('targetUrl');
+      const targetUrl = normalizeAdDestinationUrl(targetUrlInput.value);
       const dailyBudget = getDailyBudgetUsd();
       const durationDays = parseInt(daysInput.value || 0, 10);
       const callToAction = document.getElementById('callToAction').value;
@@ -592,9 +594,10 @@
       return;
     }
     if (!targetUrl) {
-      alert('Please enter a destination URL.');
+      alert('Please enter a valid destination domain or http(s) URL.');
       return;
     }
+    targetUrlInput.value = targetUrl;
     if (['dashboard-sidebar', 'dashboard-vertical', 'dashboard-spotlight'].includes(placement)) {
       if (!uploadedImageUrl && !uploadedVideoUrl) {
         alert('Please upload an image or video for your sidebar ad.');

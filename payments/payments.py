@@ -26,7 +26,7 @@ import cloudinary.uploader
 import os, requests
 import math
 from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
-from ads.security import valid_destination_url, valid_media_url, safe_destination_url, safe_media_url
+from ads.security import normalize_destination_url, valid_destination_url, valid_media_url, safe_destination_url, safe_media_url
 from email_service import EmailService
 from resend_mail import Message
 import json
@@ -372,7 +372,7 @@ def public_create_campaign():
         duration_days = data.get("duration_days")
         title = data.get("title")
         description = data.get("description")
-        target_url = data.get("target_url")
+        target_url = normalize_destination_url(data.get("target_url"))
         call_to_action = data.get("call_to_action", "Learn More")
         image = data.get("image", "")
         currency = "USD"
@@ -1312,7 +1312,7 @@ def create_campaign():
         duration_days = data.get("duration_days")
         title = data.get("title")
         description = data.get("description")
-        target_url = data.get("target_url")
+        target_url = normalize_destination_url(data.get("target_url"))
         call_to_action = data.get("call_to_action", "Learn More")
         image = data.get("image", "")
         currency = "USD"
