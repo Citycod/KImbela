@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+
+{% block head %}
+<title>{{ campaign.title }} - Ad performance - Kimbela</title>
+<style>
+  .ad-page { max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; font-family: inherit; color: #1f2937; }
+  .ad-page a { color: #F64A50; }
+  .ad-performance-card { margin-top: 18px; background: white; border: 1px solid #e5e7eb; border-radius: 14px; overflow: hidden; }
+  .ad-performance-card img, .ad-performance-card video { display: block; width: 100%; max-height: 430px; object-fit: contain; background: #f3f4f6; }
+  .ad-performance-body { padding: 20px; }
+  .ad-performance-body h1 { margin: 0 0 8px; font-size: 1.6rem; }
+  .ad-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin: 18px 0; }
+  .ad-metric { border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px; }
+  .ad-metric strong { display: block; font-size: 1.4rem; }
+  .ad-metric span { color: #4b5563; font-size: .85rem; }
+  .ad-performance-meta { display: flex; flex-wrap: wrap; gap: 8px 20px; color: #4b5563; font-size: .9rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<main class="ad-page">
+  <a href="{{ url_for('payments.my_ad_campaigns') }}">My ads</a>
+  <article class="ad-performance-card">
+    {% if media_url %}
+      {% set media_path = media_url.split('?')[0]|lower %}
+      {% if media_path.endswith(('.mp4', '.webm', '.mov', '.m4v')) %}
+      <video controls preload="metadata"><source src="{{ media_url }}">Your browser does not support this video.</video>
+      {% else %}
+      <img src="{{ media_url }}" alt="Creative for {{ campaign.title }}">
+      {% endif %}
+    {% endif %}
+    <div class="ad-performance-body">
+      <h1>{{ campaign.title }}</h1>
+      {% if campaign.description %}<p>{{ campaign.description }}</p>{% endif %}
+      <div class="ad-performance-meta">
+        <span>Status: {{ campaign.status|replace('_', ' ')|title }}</span>
+        <span>Payment: {{ campaign.payment_status|replace('_', ' ')|title }}</span>
+        <span>Placement: {{ campaign.placement or 'sponsored' }}</span>
+        <span>Starts: {{ campaign.start_date.strftime('%b %d, %Y') if campaign.start_date else 'After approval' }}</span>
+        <span>Ends: {{ campaign.end_date.strftime('%b %d, %Y') if campaign.end_date else 'Not scheduled' }}</span>
+      </div>
+      <div class="ad-metrics">
+        <div class="ad-metric"><strong>{{ campaign.impressions or 0 }}</strong><span>Counted views</span></div>
+        <div class="ad-metric"><strong>{{ campaign.clicks or 0 }}</strong><span>Clicks</span></div>
+        <div class="ad-metric"><strong>{{ '%.2f'|format((campaign.clicks or 0) * 100 / campaign.impressions) if campaign.impressions else '0.00' }}%</strong><span>Click rate</span></div>
+      </div>
+      <p>Your own views and admin views do not count toward these figures.</p>
+      {% if destination_url != '#' %}<a href="{{ destination_url }}" target="_blank" rel="noopener noreferrer">{{ campaign.call_to_action or 'Visit destination' }}</a>{% endif %}
+    </div>
+  </article>
+</main>
+{% endblock %}

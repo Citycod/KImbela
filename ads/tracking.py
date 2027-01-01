@@ -114,6 +114,15 @@ def record_ad_event(campaign_id, viewer, event_type, now=None):
             db.session.rollback()
             return False
 
+        # Owners and staff may inspect live creative without consuming paid delivery.
+        if (
+            campaign.user_id == viewer.id
+            or getattr(viewer, "is_admin", False)
+            or getattr(viewer, "is_super_admin", False)
+        ):
+            db.session.rollback()
+            return False
+
         views_per_usd = configured_views_per_usd()
         view_limit = purchased_view_limit(campaign, views_per_usd)
         if (

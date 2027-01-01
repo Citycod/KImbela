@@ -290,6 +290,10 @@ placement='dashboard-top') %}
         <svg class="ic"><use href="#i-mega"/></svg>
         <span class="lbl">Create ads</span>
       </a>
+      <a class="item" href="{{ url_for('payments.my_ad_campaigns') }}" data-label="My ads">
+        <svg class="ic"><use href="#i-mega"/></svg>
+        <span class="lbl">My ads</span>
+      </a>
       <a class="item" href="{{ url_for('payments.donate') }}" data-label="Partner">
         <svg class="ic"><use href="#i-users"/></svg>
         <span class="lbl">Partner</span>
@@ -1464,6 +1468,11 @@ placement='dashboard-top') %}
         <i class="bi bi-megaphone-fill mr-3 text-lg group-hover:scale-110 group-hover:rotate-12 transition-all duration-300"
           style="color: #f59e0b"></i>
         <span class="font-medium group-hover:text-indigo-700 transition-colors duration-300">Create ads</span>
+      </a>
+      <a href="{{ url_for('payments.my_ad_campaigns') }}"
+        class="sidebar-item flex items-center p-3 rounded-lg text-fb-text mb-2">
+        <i class="bi bi-graph-up mr-3 text-lg" style="color: #F64A50"></i>
+        <span class="font-medium">My ads</span>
       </a>
 
       <!-- View Match Requests -->

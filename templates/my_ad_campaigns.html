@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+
+{% block head %}
+<title>My ads - Kimbela</title>
+<style>
+  .ad-page { max-width: 960px; margin: 0 auto; padding: 24px 16px 48px; font-family: inherit; color: #1f2937; }
+  .ad-page a { color: #F64A50; }
+  .ad-page-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 24px; }
+  .ad-page-header h1 { margin: 0; font-size: 1.7rem; }
+  .ad-page-header .ad-create-link { background: #F64A50; color: white; padding: 10px 16px; border-radius: 10px; text-decoration: none; font-weight: 700; }
+  .ad-list { display: grid; gap: 14px; }
+  .ad-list-item { background: white; border: 1px solid #e5e7eb; border-radius: 14px; padding: 18px; }
+  .ad-list-item h2 { font-size: 1.1rem; margin: 0 0 8px; }
+  .ad-list-details { display: flex; flex-wrap: wrap; gap: 8px 20px; color: #4b5563; font-size: .9rem; }
+  .ad-list-link { display: inline-block; margin-top: 12px; font-weight: 700; }
+  .ad-pagination { display: flex; justify-content: space-between; margin-top: 24px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<main class="ad-page">
+  <div class="ad-page-header">
+    <div>
+      <a href="{{ url_for('user.user_dashboard') }}">Dashboard</a>
+      <h1>My ads</h1>
+    </div>
+    <a class="ad-create-link" href="{{ url_for('payments.ad_packages') }}">Create ads</a>
+  </div>
+  <div class="ad-list">
+    {% for campaign in campaigns.items %}
+    <article class="ad-list-item">
+      <h2>{{ campaign.title }}</h2>
+      <div class="ad-list-details">
+        <span>Status: {{ campaign.status|replace('_', ' ')|title }}</span>
+        <span>Payment: {{ campaign.payment_status|replace('_', ' ')|title }}</span>
+        <span>Placement: {{ campaign.placement or 'sponsored' }}</span>
+        <span>Counted views: {{ campaign.impressions or 0 }}</span>
+        <span>Clicks: {{ campaign.clicks or 0 }}</span>
+      </div>
+      <a class="ad-list-link" href="{{ url_for('payments.ad_campaign_performance', campaign_id=campaign.id) }}">View ad and performance</a>
+    </article>
+    {% else %}
+    <p>No campaigns yet.</p>
+    {% endfor %}
+  </div>
+  <nav class="ad-pagination" aria-label="Campaign pages">
+    {% if campaigns.has_prev %}<a href="{{ url_for('payments.my_ad_campaigns', page=campaigns.prev_num) }}">Previous</a>{% endif %}
+    {% if campaigns.has_next %}<a href="{{ url_for('payments.my_ad_campaigns', page=campaigns.next_num) }}">Next</a>{% endif %}
+  </nav>
+</main>
+{% endblock %}

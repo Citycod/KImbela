@@ -45,6 +45,10 @@
       </div>
     </div>
   </div>
+  {% elif sponsored_item and sponsored_item.kind|default('') == 'house' %}
+  <div class="w-full overflow-hidden" style="aspect-ratio: 8 / 3;">
+    <img src="{{ sponsored_item.image_url }}" alt="{{ sponsored_item.title }}" class="block w-full h-full object-cover" loading="eager" fetchpriority="high">
+  </div>
   {% elif sponsored_item %}
   <div class="p-4 sm:p-5 flex flex-col md:flex-row items-center md:items-start gap-4">
     {% if sponsored_item.image_url %}

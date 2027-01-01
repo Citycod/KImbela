@@ -194,6 +194,36 @@ def ad_packages():
     )
 
 
+@payments.route("/my-ad-campaigns")
+@login_required
+def my_ad_campaigns():
+    page = max(1, request.args.get("page", 1, type=int) or 1)
+    campaigns = (
+        AdCampaign.query.filter_by(user_id=current_user.id)
+        .order_by(AdCampaign.created_at.desc(), AdCampaign.id.desc())
+        .paginate(page=page, per_page=20, error_out=False)
+    )
+    return render_template("my_ad_campaigns.html", campaigns=campaigns)
+
+
+@payments.route("/ad-campaigns/<int:campaign_id>/performance")
+@login_required
+def ad_campaign_performance(campaign_id):
+    campaign = db.session.get(AdCampaign, campaign_id)
+    if campaign is None or (
+        campaign.user_id != current_user.id
+        and not current_user.is_admin
+        and not current_user.is_super_admin
+    ):
+        abort(404)
+    return render_template(
+        "ad_campaign_performance.html",
+        campaign=campaign,
+        media_url=safe_media_url(campaign.image),
+        destination_url=safe_destination_url(campaign.target_url),
+    )
+
+
 
 
 @payments.route("/ads/request", methods=["GET", "POST"])

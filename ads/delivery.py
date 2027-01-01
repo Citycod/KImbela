@@ -49,6 +49,22 @@ def _target_values(value):
 def _matches(ad, viewer, now, blocked_advertisers=None):
     if not viewer:
         return False
+    if getattr(viewer, "is_ai_persona", False):
+        return False
+    if blocked_advertisers is not None:
+        if ad.user_id in blocked_advertisers:
+            return False
+    else:
+        try:
+            if ad.user and (viewer.is_blocked_by(ad.user) or ad.user.is_blocked_by(viewer)): return False
+        except (AttributeError, TypeError):
+            pass
+    if (
+        ad.user_id == viewer.id
+        or getattr(viewer, "is_admin", False)
+        or getattr(viewer, "is_super_admin", False)
+    ):
+        return True
     age = _age(viewer, now)
     for field, actual in (("target_gender", viewer.gender), ("target_country", viewer.country), ("target_state", viewer.state), ("target_city", viewer.city)):
         value = getattr(ad, field, None)
@@ -85,16 +101,6 @@ def _matches(ad, viewer, now, blocked_advertisers=None):
             return False
     if ad.target_age_min and (age is None or age < ad.target_age_min): return False
     if ad.target_age_max and (age is None or age > ad.target_age_max): return False
-    if ad.user_id == viewer.id: return False
-    if blocked_advertisers is not None:
-        if ad.user_id in blocked_advertisers:
-            return False
-    else:
-        try:
-            if ad.user and (viewer.is_blocked_by(ad.user) or ad.user.is_blocked_by(viewer)): return False
-        except (AttributeError, TypeError):
-            pass
-    if getattr(viewer, "is_admin", False) or getattr(viewer, "is_ai_persona", False): return False
     return True
 
 
@@ -114,7 +120,7 @@ def eligible_campaigns(viewer, placements, now):
     ads = query.all()
     if not ads:
         return []
-    advertiser_ids = {ad.user_id for ad in ads if ad.user_id != viewer.id}
+    advertiser_ids = {ad.user_id for ad in ads}
     blocks = User._blocked_users
     blocked_rows = db.session.query(blocks.c.blocker_id, blocks.c.blocked_id).filter(
         or_(

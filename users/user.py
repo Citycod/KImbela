@@ -1260,14 +1260,23 @@ def get_active_sponsored_items_for_user(viewer, current_time=None):
             }
         )
 
+    fallback_items = []
     if not matched_campaigns:
         from ads.delivery import feed_candidates
-        matched_campaigns = feed_candidates(viewer, current_time)
+        candidates = feed_candidates(viewer, current_time)
+        matched_campaigns = [item for item in candidates if item.get("kind") == "campaign"]
+        fallback_items = [item for item in candidates if item.get("kind") != "campaign"]
 
     # 2. Verified Boost Profiles
     from utils.matchmaking_boosts import featured_boosts_for_viewer
 
     boost_page = featured_boosts_for_viewer(viewer, now=current_time, per_page=6)
+    if boost_page.pages > 1:
+        selected_page = random.randint(1, boost_page.pages)
+        if selected_page != 1:
+            boost_page = featured_boosts_for_viewer(
+                viewer, now=current_time, page=selected_page, per_page=6
+            )
     boosted_items = []
     if boost_page and boost_page.items:
         for boost in boost_page.items:
@@ -1320,21 +1329,36 @@ def get_active_sponsored_items_for_user(viewer, current_time=None):
                 }
             )
 
+    primary_items, secondary_items = matched_campaigns or fallback_items, boosted_items
+    if boosted_items and not matched_campaigns:
+        # Verified boosts get the first sponsored slot only when no paid campaign qualifies.
+        primary_items, secondary_items = boosted_items, fallback_items
+
     c_idx, b_idx = 0, 0
-    while c_idx < len(matched_campaigns) or b_idx < len(boosted_items):
-        if c_idx < len(matched_campaigns):
-            item = matched_campaigns[c_idx]
+    while c_idx < len(primary_items) or b_idx < len(secondary_items):
+        if c_idx < len(primary_items):
+            item = primary_items[c_idx]
             if item["id"] not in seen_ids:
                 seen_ids.add(item["id"])
                 items.append(item)
             c_idx += 1
-        if b_idx < len(boosted_items):
-            item = boosted_items[b_idx]
+        if b_idx < len(secondary_items):
+            item = secondary_items[b_idx]
             if item["id"] not in seen_ids:
                 seen_ids.add(item["id"])
                 items.append(item)
             b_idx += 1
 
+    return items
+
+
+def get_group_sponsored_items_for_user(group, viewer, current_time=None):
+    """Use the home-feed boost selection in accessible group feeds."""
+    if is_matchmaking_group(group):
+        return []
+    items = get_active_sponsored_items_for_user(viewer, current_time)
+    if group.is_private:
+        return [item for item in items if item["is_boost"]]
     return items
 
 
@@ -5144,11 +5168,11 @@ def group_detail(group_id):
                 if all(comment.id != focus_comment.id for comment in visible_comments):
                     visible_comments.insert(0, focus_comment)
 
-    from ads.delivery import feed_candidates, group_feed_cadence
+    from ads.delivery import group_feed_cadence
     group_ad_first, group_ad_every = group_feed_cadence()
     group_feed_ads = (
-        feed_candidates(current_user, utcnow())
-        if can_view_group_content and not group.is_private and not protected_matchmaking_group
+        get_group_sponsored_items_for_user(group, current_user, utcnow())
+        if can_view_group_content and not protected_matchmaking_group
         else []
     )
 
@@ -5594,14 +5618,14 @@ def get_group_posts(group_id):
             }
         )
 
-    from ads.delivery import feed_candidates, group_feed_cadence
+    from ads.delivery import group_feed_cadence
     group_ad_first, group_ad_every = group_feed_cadence()
     posts_html = render_template(
         "_group_posts_partial.html",
         group=group,
         sponsored_items=(
-            feed_candidates(current_user, utcnow())
-            if not group.is_private and not is_matchmaking_group(group) else []
+            get_group_sponsored_items_for_user(group, current_user, utcnow())
+            if not is_matchmaking_group(group) else []
         ),
         feed_offset=max(0, request.args.get("seen", 0, type=int)),
         feed_first_after=group_ad_first,

@@ -14,7 +14,13 @@ HOUSE_BANNERS = {1: "banner-feed-scroll.jpeg", 2: "banner-feed-connections.jpeg"
 def record_feed_promotion_event(ad_kind, ad_id, viewer, event_type, now=None):
     if ad_kind not in {"admin", "house"} or event_type not in {"impression", "click"}:
         return False
-    if not viewer or not getattr(viewer, "is_authenticated", False) or getattr(viewer, "is_ai_persona", False):
+    if (
+        not viewer
+        or not getattr(viewer, "is_authenticated", False)
+        or getattr(viewer, "is_ai_persona", False)
+        or getattr(viewer, "is_admin", False)
+        or getattr(viewer, "is_super_admin", False)
+    ):
         return False
     now = now or utcnow()
     if ad_kind == "admin":
